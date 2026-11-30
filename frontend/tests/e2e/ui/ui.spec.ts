@@ -624,6 +624,32 @@ test.describe('island names', () => {
     await expect(page.locator('#island-labels')).toBeHidden()
   })
 
+  test('no sign covers an island or another sign, and the border of an island follows its worst building', async ({ town, page }) => {
+    await town.open()
+    await page.evaluate(() => { const c = (window as any).city; c.stage.focus(c.stage.controls.target.clone(), 400, true) })
+    await town.step(4)
+    const seen = await page.evaluate(() => {
+      const c = (window as any).city
+      c.step(0.2)
+      const shown = c.islandLabels.names().filter((n: any) => n.shown)
+      const boxes = shown.map((n: any) => { const r = document.querySelector(`#island-labels [data-id="${n.id}"]`)!.getBoundingClientRect(); return { id: n.id, x: r.x, y: r.y, w: r.width, h: r.height } })
+      // each island's middle on the screen: no sign may sit over it
+      const middles = c.town.islandLabels().map((l: any) => { const v = new c.THREE.Vector3(l.x, 0.6, l.z).project(c.stage.camera); return { id: l.id, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight } })
+      return { boxes, middles }
+    })
+    expect(seen.boxes.map((b: any) => b.id)).toEqual(expect.arrayContaining(['aa', 'bb', 'cc'])) // third parties outside the screen have no sign
+    for (const b of seen.boxes) {
+      for (const m of seen.middles) expect(m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h, `${b.id} sign covers the middle of ${m.id}`).toBe(false)
+      for (const o of seen.boxes) if (o.id !== b.id) expect(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h, `${b.id} and ${o.id} signs overlap`).toBe(false)
+    }
+    expect((await town.island('aa')).health).toBe('green')
+    await town.effect('aa.orders-api', 'Down')
+    await town.until('aa.orders-api', (n) => n.state === 'Down')
+    await town.step(3)
+    expect((await town.island('aa')).health).toBe('red')
+    expect((await town.island('bb')).health).toBe('green')
+  })
+
   test('the ground under an island is told apart from the sea, by name', async ({ town, page }) => {
     await town.open()
     const spot = await page.evaluate(() => {

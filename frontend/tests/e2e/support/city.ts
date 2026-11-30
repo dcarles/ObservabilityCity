@@ -45,6 +45,8 @@ export interface IslandStatus {
   /** The kind of every building on the island (Api, Worker, Database, ...). */
   kinds: string[]
   configError: string | null
+  /** The colour of the island's health border: the worst beacon of its buildings. */
+  health: 'green' | 'amber' | 'red'
   /** A bridge to the hub, a pier, and a sea lane for boats from the Service Bus port. */
   bridge: boolean
   pier: boolean

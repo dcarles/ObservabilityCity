@@ -91,7 +91,7 @@ export class VendorIsland {
     this.rx = rx
     this.rz = rz
     this.gateZ = gateZ
-    this.root.add(buildIslandBody(outline))
+    this.root.add(buildIslandBody(outline, true))
 
     const decor = new THREE.Group()
     this.root.add(decor)
