@@ -14,8 +14,8 @@ internal static class QueueWaits
     public static (double? Seconds, bool Stalled) Of(QueueReading q)
     {
         if (q.Backlog is not { } waiting || q.OutPerSecond is not { } rate) return (null, false);
-        if (waiting < 1) return (0, false);
-        if (rate <= 0) return (null, true);
+        if (waiting <= 0) return (0, false);
+        if (rate <= 0) return waiting < 1 ? (0, false) : (null, true);
         return (waiting / rate, false);
     }
 
@@ -48,6 +48,7 @@ internal static class QueueWaits
     /// <summary>A span in the words a person says it: seconds, minutes, hours with a decimal, or days.</summary>
     public static string Span(double seconds)
     {
+        if (seconds < 1) return $"{Math.Round(seconds * 1000).ToString(CultureInfo.InvariantCulture)} ms";
         if (seconds < 90) return $"{Math.Round(seconds).ToString(CultureInfo.InvariantCulture)} s";
         if (seconds < 90 * 60) return $"{Math.Round(seconds / 60).ToString(CultureInfo.InvariantCulture)} min";
         var hours = seconds / 3600;

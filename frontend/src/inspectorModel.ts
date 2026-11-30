@@ -543,8 +543,10 @@ export function messagesPerSecond(nodes: readonly Pick<NodeSnapshot, 'queues' | 
  */
 /** What a queue's row says about waiting: how long a message arriving now waits and how fast the consumers take messages out, or that nothing is taken out. Null when the rate is not measured or nothing waits. */
 function queueWaitText(q: NonNullable<NodeSnapshot['queues']>[number]): string | null {
-  if (q.outPerSecond == null || q.backlog == null || q.backlog < 1) return null
+  if (q.backlog == null) return null
+  if (q.outPerSecond == null) return null
   if (q.stalled) return 'none being processed'
+  if (q.backlog <= 0) return 'nothing waiting'
   return q.waitSeconds != null ? `a new message waits about ${formatWait(q.waitSeconds)} (${messageRate(q.outPerSecond)} msg/s processed)` : null
 }
 
