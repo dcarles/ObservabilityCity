@@ -140,6 +140,7 @@ export function formatAge(seconds: number): string {
 /** How long a message arriving now waits, as a person says it: seconds, minutes, hours with a decimal, or days (the same words the server's reason uses). */
 export function formatWait(seconds: number): string {
   const trim = (v: number) => String(Number(v.toFixed(1)))
+  if (seconds < 1) return `${Math.round(seconds * 1000)} ms`
   if (seconds < 90) return `${Math.round(seconds)} s`
   if (seconds < 5400) return `${Math.round(seconds / 60)} min`
   const hours = seconds / 3600

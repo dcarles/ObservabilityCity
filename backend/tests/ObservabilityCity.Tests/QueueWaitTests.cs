@@ -52,6 +52,16 @@ public class QueueWaitTests
     }
 
     [Fact]
+    public void A_fraction_of_a_message_waiting_is_a_wait_in_milliseconds_not_zero()
+    {
+        var (seconds, stalled) = QueueWaits.Of(Queue("q", 0.2, 190));
+        Assert.False(stalled);
+        Assert.Equal(0.2 / 190, seconds!.Value, 6);
+        Assert.Equal("1 ms", QueueWaits.Span(seconds.Value));
+        Assert.Equal((0, false), QueueWaits.Of(Queue("q", 0.2, 0))); // less than one message and none taken out: nothing is stuck
+    }
+
+    [Fact]
     public void A_queue_whose_rate_or_backlog_is_not_measured_has_no_wait()
     {
         Assert.Equal((null, false), QueueWaits.Of(Queue("q", 500, null)));
@@ -59,6 +69,8 @@ public class QueueWaitTests
     }
 
     [Theory]
+    [InlineData(0.3, "300 ms")]
+    [InlineData(0.004, "4 ms")]
     [InlineData(40, "40 s")]
     [InlineData(600, "10 min")]
     [InlineData(17206, "4.8 h")]
