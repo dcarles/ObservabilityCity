@@ -120,8 +120,10 @@ foreach (var (folder, registry) in loaded)
             ? new ObservabilityCity.Core.Apis.ApiCatalogue(view, scopeStore, name => set.Sources.OfType<ObservabilityCity.Core.Apis.IApiCatalogueSource>().FirstOrDefault(s => s.Name == name), TimeProvider.System)
             : DemoApis(view);
         // only a live environment has a past worth keeping; a demo town's data is made up
-        var history = fake is null && historyOptions.Enabled ? new FileHistoryStore(Path.Combine(historyOptions.FolderFor(folder, registry.Town.Id), environmentId), historyOptions.Interval, startupLogs.CreateLogger<FileHistoryStore>()) : null;
-        var rebuiltHistory = history is null ? null : new FileHistoryStore(Path.Combine(history.Root, "rebuilt"), historyOptions.Interval, startupLogs.CreateLogger<FileHistoryStore>());
+        // the environment's folder holds one folder for each store, and each holds its day folders and its own index folder
+        var historyFolder = Path.Combine(historyOptions.FolderFor(folder, registry.Town.Id), environmentId);
+        var history = fake is null && historyOptions.Enabled ? new FileHistoryStore(Path.Combine(historyFolder, "recorded"), historyOptions.Interval, startupLogs.CreateLogger<FileHistoryStore>()) : null;
+        var rebuiltHistory = history is null ? null : new FileHistoryStore(Path.Combine(historyFolder, "rebuilt"), historyOptions.Interval, startupLogs.CreateLogger<FileHistoryStore>());
         // each environment may keep its own number of days (history.days in its file); the rest of the History section is the app's
         var envHistory = historyOptions.ForDays(registry.Environments.FirstOrDefault(e => e.Id == environmentId)?.HistoryDays);
         runtimes.Add(new EnvironmentRuntime(registry.Town.Id, environmentId, view, fake, state, snapshots, store, logs, set.Sources, set.Problems, scopeStore, discovered, readings) { Apis = apis, History = history, RebuiltHistory = rebuiltHistory, HistorySettings = history is null ? null : envHistory });
