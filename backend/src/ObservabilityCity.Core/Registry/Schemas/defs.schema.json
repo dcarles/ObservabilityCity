@@ -59,6 +59,31 @@
         "red": { "type": "number", "description": "Turns red at or above this value." }
       }
     },
+    "waitLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amber", "red"],
+      "description": "The longest a new message may wait before a worker picks it up (a queue's backlog divided by the messages a second its consumers take out): amber and red, each a number and a unit (10m, 1h, 8h).",
+      "properties": {
+        "amber": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$", "description": "A wait at or above this turns the worker amber." },
+        "red": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$", "description": "The line past it; not shorter than amber." }
+      }
+    },
+    "waitWindows": {
+      "type": "array",
+      "description": "Daily time windows with their own wait limit, for example a nightly batch. The first window that holds at the time of the reading gives the limit; outside every window the layer's own maxWait (or the next layer's) applies.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "amber", "red"],
+        "properties": {
+          "at": { "type": "string", "pattern": "^[0-9]{1,2}:[0-9]{2}-[0-9]{1,2}:[0-9]{2}$", "description": "A daily time range on a 24-hour clock, for example 01:00-05:00. It may cross midnight (22:00-02:00)." },
+          "zone": { "type": "string", "description": "The time zone the range is read in, for example Europe/London. Default UTC." },
+          "amber": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$" },
+          "red": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$" }
+        }
+      }
+    },
     "resourceThresholds": {
       "description": "Thresholds for CPU, memory or data store utilisation, or the word off: they are still shown but never make a system amber or red.",
       "oneOf": [
@@ -76,7 +101,9 @@
         "errors": { "$ref": "#/$defs/thresholds", "description": "Share of failed requests (0 to 1)." },
         "resources": { "$ref": "#/$defs/resourceThresholds", "description": "CPU, memory or data store utilisation (0 to 1), or the word off to show them without ever judging them." },
         "throttle": { "$ref": "#/$defs/thresholds", "description": "Share of throttled requests (0 to 1)." },
-        "backlog": { "$ref": "#/$defs/thresholds", "description": "Age of the oldest waiting message, in seconds." }
+        "backlog": { "$ref": "#/$defs/thresholds", "description": "Age of the oldest waiting message, in seconds." },
+        "maxWait": { "$ref": "#/$defs/waitLimit" },
+        "maxWaitWindows": { "$ref": "#/$defs/waitWindows" }
       }
     },
     "defaults": {

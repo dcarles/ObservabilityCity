@@ -402,6 +402,10 @@
                       "$ref": "#/$defs/entityMetric",
                       "description": "The messages that arrive in an entity; their rate sets how many boats sail."
                     },
+                    "outgoing": {
+                      "$ref": "#/$defs/entityMetric",
+                      "description": "The messages taken out of an entity by its consumers (added up by total). With the backlog it gives how long a new message waits, which a worker's maxWait limit judges."
+                    },
                     "deadLetterLink": {
                       "$ref": "#/$defs/entityLink",
                       "description": "Where a consumer's dead letters open in your support tool."

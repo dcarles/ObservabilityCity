@@ -50,6 +50,8 @@
           "resources": { "$ref": "defs.schema.json#/$defs/resourceThresholds" },
           "throttle": { "$ref": "defs.schema.json#/$defs/thresholds" },
           "backlog": { "$ref": "defs.schema.json#/$defs/thresholds" },
+          "maxWait": { "$ref": "defs.schema.json#/$defs/waitLimit" },
+          "maxWaitWindows": { "$ref": "defs.schema.json#/$defs/waitWindows" },
           "calls": {
             "type": "array",
             "description": "Systems this one calls directly. Cars drive only along these links.",

@@ -36,18 +36,19 @@ public class DegradedRuleCaseTests
         ["memory"] = (Api, r => r with { Memory = 0.9 }),
         ["oldest-message"] = (Worker, r => r with { OldestMessageSeconds = 120 }),
         ["waiting-count"] = (Worker, r => r with { QueueDepth = 424 }),
+        ["queue-wait"] = (Worker, r => r with { QueueDepth = 258086, Queues = [new QueueReading("sbq-aa-orders-batch", 258086, 0, 114, OutPerSecond: 15)] }), // 4.8 hours at 15 a second, past the 10 minutes of this town
         ["store"] = (Db, r => r with { Utilisation = 0.95 }),
     };
 
     public static IEnumerable<object[]> Rules => DegradedRules.All.Select(r => new object[] { r.Id });
 
-    /// <summary>The mini town with a waiting-count line for workers, which the rule needs to apply.</summary>
-    private static string TownWithCountLine()
+    /// <summary>The mini town with a waiting-count line for workers, which the rule needs to apply, and for the queue-wait rule a wait limit as well.</summary>
+    private static string TownWithCountLine(bool withWait)
     {
         var target = Path.Combine(Path.GetTempPath(), "oc-rules-" + Guid.NewGuid().ToString("N"));
         CopyDirectory(TestPaths.MiniTown, target);
         var defaults = Path.Combine(target, "defaults.yaml");
-        File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("backlog: { amber: 60, red: 300 } }", "backlog: { amber: 60, red: 300 }, backlogCount: { amber: 100, red: 1000 } }"));
+        File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("backlog: { amber: 60, red: 300 } }", "backlog: { amber: 60, red: 300 }, backlogCount: { amber: 100, red: 1000 }" + (withWait ? ", maxWait: { amber: 10m, red: 1h }" : "") + " }"));
         return target;
     }
 
@@ -60,7 +61,7 @@ public class DegradedRuleCaseTests
 
     private static NodeSnapshot Build(string rule)
     {
-        var folder = TownWithCountLine();
+        var folder = TownWithCountLine(rule == "queue-wait");
         try
         {
             var registry = RegistryLoader.Load(folder);

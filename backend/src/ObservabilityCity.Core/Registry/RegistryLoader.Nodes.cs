@@ -94,6 +94,15 @@ public static partial class RegistryLoader
         var resourcesOff = (s.Resources ?? pillar?.Resources ?? app?.Resources)?.Off == true;
         if (resourcesOff) origins["resources"] = new SettingOrigin(s.Resources is not null ? SettingLayer.System : pillar?.Resources is not null ? SettingLayer.Pillar : SettingLayer.App, s.Resources is not null || pillar?.Resources is not null ? fileName : "defaults.yaml");
 
+        // the wait limit: the system's own layer, its pillar's, then the app's; a problem in a shared layer is listed once, not once for every system under it
+        var waitErrors = new List<string>();
+        var waitRules = new WaitRules([
+            WaitRules.Parse(s.MaxWait, s.MaxWaitWindows, $"{fileName}: '{s.Id}'", waitErrors),
+            WaitRules.Parse(pillar?.MaxWait, pillar?.MaxWaitWindows, $"{fileName}: defaults {role}", waitErrors),
+            WaitRules.Parse(app?.MaxWait, app?.MaxWaitWindows, $"defaults.yaml: {role}", waitErrors)]);
+        foreach (var e in waitErrors.Distinct()) if (!errors.Contains(e)) errors.Add(e);
+        if (!waitRules.Any) waitRules = null;
+
         return new RegistryNode(
             s.Id,
             s.Name ?? s.Id[(dot + 1)..],
@@ -116,6 +125,7 @@ public static partial class RegistryLoader
             MinCalls = Math.Max(1, (int)Resolve("minCalls", d => d?.MinCalls, s.MinCalls)),
             BacklogCountAmber = OptionalNumber(d => d?.BacklogCount?.Amber, s.BacklogCount?.Amber),
             BacklogCountRed = OptionalNumber(d => d?.BacklogCount?.Red, s.BacklogCount?.Red),
+            MaxWait = waitRules,
             DiscoverLinks = ResolveFlag("discoverLinks", d => d?.DiscoverLinks, s.DiscoverLinks, true),
             GatewayCalls = s.GatewayCalls,
             ServiceCode = s.ServiceCode,

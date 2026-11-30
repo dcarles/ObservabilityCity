@@ -6,7 +6,7 @@ import type { ConfigValue, HealthState, ScheduleSnapshot, IncidentSnapshot, JobS
 import { inboundSplitText } from './inbound'
 import { isThrottled, limitRange, partLabel, partName, throttleWho, worstPart } from './tenants'
 import { isAbsent, isUnmonitored, QUIET_TEXT } from './signals'
-import { formatAge, formatCount, formatMs, formatRate, plaqueText, resourceUse } from './visuals'
+import { formatAge, formatCount, formatMs, formatRate, formatWait, plaqueText, resourceUse } from './visuals'
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'stale' | ''
 
@@ -98,7 +98,15 @@ export function reasons(n: NodeSnapshot, cloud?: string | null): string[] {
     out.push(who ? `Turning away requests (throttled): ${who}.` : `Turning away ${pct(n.throttled!, 1)} of requests (throttled).`)
   }
   if (!isAbsent(n, 'backlog') && (n.oldestMessageSeconds ?? 0) >= n.backlogAmber && (n.oldestMessageSeconds ?? 0) > 0) out.push(`The oldest message has waited ${formatAge(n.oldestMessageSeconds!)}, past the ${formatAge(n.backlogAmber)} line.`)
-  if (!isAbsent(n, 'backlog') && n.backlogCountAmber != null && (n.queueDepth ?? 0) >= n.backlogCountAmber) out.push(`${formatCount(n.queueDepth!)} message${n.queueDepth === 1 ? ' is' : 's are'} waiting, past the line of ${formatCount(n.backlogCountAmber)}.`)
+  // the wait of a queue: how long a message arriving now waits (the backlog over the rate the consumers take messages out), judged when a limit holds and a queue has the rate; the count is judged only when the wait cannot be
+  const byWait = judgesByWait(n)
+  if (byWait && !isAbsent(n, 'backlog')) {
+    const over = queuesOverWait(n)
+    const shown = over.slice(0, 3).map((q) => q.stalled ? `${q.name}: ${formatCount(q.backlog ?? 0)} messages are waiting and none are being processed.` : `${q.name}: a new message waits about ${formatWait(q.waitSeconds!)}, past the limit of ${formatWait(n.waitAmberSeconds!)}.`)
+    if (over.length > shown.length) shown.push(`${over.length - shown.length} more queues are over the limit.`)
+    out.push(...shown)
+  }
+  if (!byWait && !isAbsent(n, 'backlog') && n.backlogCountAmber != null && (n.queueDepth ?? 0) >= n.backlogCountAmber) out.push(`${formatCount(n.queueDepth!)} message${n.queueDepth === 1 ? ' is' : 's are'} waiting, past the line of ${formatCount(n.backlogCountAmber)}.`)
   if (!isAbsent(n, 'deadLetters') && (n.deadLetters ?? 0) > 0) out.push(`${formatCount(n.deadLetters!)} message${n.deadLetters === 1 ? ' is' : 's are'} in the dead-letter queue.`)
   // a rule the server knows and this list does not must never leave an amber system "nothing to flag": say what the server says (tests/unit/degradedRules.test.ts keeps the lists in step)
   if (out.length === 0 && n.state === 'Degraded' && n.reason) out.push(`${n.reason.charAt(0).toUpperCase()}${n.reason.slice(1)}.`)
@@ -471,6 +479,19 @@ export function messageRate(perSecond: number): string {
   return perSecond >= 10 ? `${Math.round(perSecond)}` : perSecond >= 1 ? perSecond.toFixed(1) : perSecond.toFixed(2)
 }
 
+/** Whether the system is judged by how long a message waits: a limit holds now and at least one queue has both its backlog and the rate its consumers take messages out. */
+export function judgesByWait(n: Pick<NodeSnapshot, 'waitAmberSeconds' | 'queues'>): boolean {
+  return n.waitAmberSeconds != null && (n.queues ?? []).some((q) => q.backlog != null && q.outPerSecond != null)
+}
+
+/** The queues over the wait limit: the stalled ones first (most waiting first), then the longest waits. */
+export function queuesOverWait(n: Pick<NodeSnapshot, 'waitAmberSeconds' | 'queues'>): NonNullable<NodeSnapshot['queues']> {
+  const line = n.waitAmberSeconds
+  if (line == null) return []
+  return (n.queues ?? []).filter((q) => q.stalled === true || (q.waitSeconds != null && q.waitSeconds >= line))
+    .sort((a, b) => Number(b.stalled === true) - Number(a.stalled === true) || (a.stalled === true ? (b.backlog ?? 0) - (a.backlog ?? 0) : (b.waitSeconds ?? 0) - (a.waitSeconds ?? 0)))
+}
+
 /** How many of a queue's busiest kinds of message the drawer lists before the rest go behind "more". */
 export const TYPES_SHOWN = 5
 
@@ -520,9 +541,16 @@ export function messagesPerSecond(nodes: readonly Pick<NodeSnapshot, 'queues' | 
  * The queues a consumer reads, worst first (most dead letters, then the biggest backlog), as rows. A number nothing measures is left out of the words, and a
  * link that is not a web address is dropped. Nothing for a system that reads no queue.
  */
+/** What a queue's row says about waiting: how long a message arriving now waits and how fast the consumers take messages out, or that nothing is taken out. Null when the rate is not measured or nothing waits. */
+function queueWaitText(q: NonNullable<NodeSnapshot['queues']>[number]): string | null {
+  if (q.outPerSecond == null || q.backlog == null || q.backlog < 1) return null
+  if (q.stalled) return 'none being processed'
+  return q.waitSeconds != null ? `a new message waits about ${formatWait(q.waitSeconds)} (${messageRate(q.outPerSecond)} msg/s processed)` : null
+}
+
 export function queueRows(n: Pick<NodeSnapshot, 'queues'>): QueueRow[] {
   const rows = (n.queues ?? []).map((q) => {
-    const parts = [q.backlog != null ? `${Math.round(q.backlog)} waiting` : null, q.deadLetters != null ? `${Math.round(q.deadLetters)} dead` : null, q.perSecond != null ? `${messageRate(q.perSecond)} msg/s` : null].filter((p): p is string => p !== null)
+    const parts = [q.backlog != null ? `${Math.round(q.backlog)} waiting` : null, q.deadLetters != null ? `${Math.round(q.deadLetters)} dead` : null, q.perSecond != null ? `${messageRate(q.perSecond)} msg/s` : null, queueWaitText(q)].filter((p): p is string => p !== null)
     const web = (l?: ResourceLink | null) => (l && l.name !== '' && /^https?:\/\//i.test(l.url) ? l : null)
     // dead letters in several regions: each region has its own count and its own support tool, so the one link for all is not shown
     const regions = (q.deadLetterRegions ?? []).filter((r) => r.count > 0).map((r) => ({ region: regionLabel(r), count: Math.round(r.count), link: web(r.link) }))

@@ -88,7 +88,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.service-bus",
@@ -141,7 +143,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.egress",
@@ -194,7 +198,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.customer-db",
@@ -247,7 +253,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -400,7 +408,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "aa.audit-cache",
@@ -453,7 +463,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "aa.orders-worker",
@@ -508,7 +520,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "aa.tools-cron",
@@ -578,7 +592,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "aa.orders-db",
@@ -852,7 +868,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -989,7 +1007,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "bb.billing-db",
@@ -1108,7 +1128,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "bb.shared-db",
@@ -1192,7 +1214,9 @@
               "limit": 4000,
               "idle": null
             }
-          ]
+          ],
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],

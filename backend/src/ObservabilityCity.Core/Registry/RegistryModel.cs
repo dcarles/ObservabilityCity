@@ -247,6 +247,9 @@ public sealed record RegistryNode(
     public double? BacklogCountAmber { get; init; }
     public double? BacklogCountRed { get; init; }
 
+    /// <summary>How long a new message may wait before a worker picks it up, from the system, its pillar's defaults and the app defaults (see <see cref="WaitRules"/>). Null: no layer says, so the count is judged as before.</summary>
+    public WaitRules? MaxWait { get; init; }
+
     /// <summary>For a data store with one database per tenant: its name with {tenant} where the tenant id goes. Null for everything else.</summary>
     public string? TenantPattern { get; init; }
 

@@ -114,6 +114,8 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 | `throttle` | no | `0.001` / `0.02` | `amber` and `red` for the share of throttled requests (0 to 1). |
 | `backlog` | no | `60` / `300` | `amber` and `red` for the age of the oldest waiting message, in seconds. |
 | `backlogCount` | no | none | `amber` and `red` for the number of messages waiting for a consumer, for a broker that reports counts and not ages (`servicebus`). Without it the count is shown but not judged. |
+| `maxWait` | no | none | `amber` and `red` for how long a new message may wait before a worker picks it up: a queue's backlog divided by the messages a second its consumers take out (see below). Each is a number and a unit (`10m`, `1h`, `8h`). When it holds and a queue has the rate, the worker is judged by it and `backlogCount` is not used. |
+| `maxWaitWindows` | no | none | A list of daily time windows, each with its own `maxWait` limit (see below). |
 | `minCalls` | no | `1` | The fewest calls in a window that make the error share and latency worth judging. With fewer the system is quiet, not red. |
 | `discoverLinks` | no | `true` | Whether link discovery looks for the calls systems of this role make. Only an `api` or a `worker` makes calls worth finding; it does nothing in an environment without a `links` block. |
 
@@ -122,6 +124,35 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 |---|---|---|---|
 | `amber` | no | none | Value at which the light turns amber. |
 | `red` | no | none | Value at which the light turns red. |
+
+### The wait limit (`maxWait`)
+A worker's queues are judged by how long a message that arrives now would wait before a worker picks it up: the queue's messages waiting divided by the messages a second its consumers take out (the broker source's `outgoing` metric). It is the same for a queue that never empties and for one that drains, and a big batch on fast workers is a short wait, so the count alone never decides. Messages waiting while none are taken out is a stall: the worker is amber for as long as it lasts. A queue with nothing waiting is quiet.
+
+A worker is amber when any of its queues waits as long as `amber`; the reason names the queue (up to three, then how many more). `red` is the line past it. The limit comes from the first layer that has one: the system, its pillar's `defaults`, then `defaults.yaml`. Inside a layer, a window that holds at the time of the reading comes before the layer's own `maxWait`. Without a limit, or when no queue of the system has both its backlog and the rate taken out, the worker is judged by `backlogCount` as before.
+
+```yaml
+# defaults.yaml: a new message may wait up to 10 minutes
+worker: { ..., maxWait: { amber: 10m, red: 1h } }
+```
+```yaml
+# a pillar's defaults, or one system: a nightly batch may take hours
+maxWaitWindows:
+  - { at: "01:00-05:00", zone: Europe/London, amber: 8h, red: 24h }
+```
+
+<!-- file: WaitLimitFile -->
+| Key | Required | Default | Meaning |
+|---|---|---|---|
+| `amber` | yes | | A wait at or above this turns the worker amber: a number and a unit (`30s`, `10m`, `1h`, `1d`). |
+| `red` | yes | | The line past it; not shorter than `amber`. |
+
+<!-- file: WaitWindowFile -->
+| Key | Required | Default | Meaning |
+|---|---|---|---|
+| `at` | yes | | A daily time range on a 24-hour clock, `HH:mm-HH:mm`, for example `01:00-05:00`. It may cross midnight (`22:00-02:00`). The two times must differ. |
+| `zone` | no | `UTC` | The time zone the range is read in, a name of the machine's time zone database such as `Europe/London`. |
+| `amber` | yes | | The wait that turns the worker amber while the window holds. |
+| `red` | yes | | The line past it. |
 
 `resources` takes the same `amber` and `red`, or the word `off`:
 
@@ -171,6 +202,8 @@ One island. The file name is the group id. `pillars/` is the older name of the f
 | `throttle` | no | role default | Throttling thresholds. |
 | `backlog` | no | role default | Backlog thresholds. |
 | `backlogCount` | no | role default | Thresholds for the number of messages waiting for this system. |
+| `maxWait` | no | role default | The longest a new message may wait for this system's queues, as for the role defaults. |
+| `maxWaitWindows` | no | role default | Daily time windows with their own wait limit for this system. |
 | `minCalls` | no | role default | See above. |
 | `discoverLinks` | no | pillar or role default | See above. Set `false` on a system whose calls should only be the declared ones. |
 | `signals` | no | none | Signal → source name (or `none`) for this system alone. Signal names are listed under the environment's `signals`. |
@@ -454,13 +487,14 @@ signals: { backlog: messaging, deadLetters: messaging }
 | `backlog` | no | none | The metric of the messages waiting in an entity. |
 | `deadLetter` | no | none | The metric of the dead-lettered messages of an entity. |
 | `throughput` | no | none | The metric of the messages that arrive in an entity, usually incoming messages added up by `total`. Their rate (per second over the window) sets how many boats sail to the consumer; without it the boats follow the consumer's request rate. |
+| `outgoing` | no | none | The metric of the messages taken out of an entity by its consumers, usually outgoing messages added up by `total` (never `last`). Its rate (per second over the window) with the backlog is how long a new message waits, which a worker's `maxWait` limit judges. Without it the count is judged as before. |
 | `deadLetterLink` | no | none | `{ name, url }`: an address that opens one queue's dead letters in your queue explorer, shown for each queue in its consumer's drawer. The url is a template over `{queue}`, `{group}` (older name `{pillar}`), `{service}` (the codes of the scope rules), `{system}` and `{environment}`. Without it, no link. |
 | `deadLetterLinks` | no | none | A list of `{ region, name, url }`: one queue-explorer address for each region, for a broker whose namespaces are in more than one region and a tool for each. A queue's dead letters in a region open the entry of that region (the region is matched ignoring case against the region of the namespace that holds them, as `scope.regions` and the resource rule give it). A region with no entry uses `deadLetterLink`. Each region may be given once. |
 | `queueLink` | no | none | `{ name, url }`: an address that opens one queue's own page in your cloud portal (its counts, traffic and so on), shown for each queue in its consumer's drawer next to the dead-letter link. The url starts with `https://` (or `http://`) written out and is a template over `{namespaceResourceId}` (the resource id of the namespace that holds the queue, slashes kept), `{queue}`, `{region}` (the region of that namespace), `{group}` (older name `{pillar}`), `{service}`, `{system}`, `{environment}` and your `variables`; every other value is percent-encoded. A queue in the namespaces of several regions gets one link for each, with the region's name added. A queue whose namespace is not known, or whose address needs a word that is not there, gets none. |
 | `flows` | no | none | Entities that carry a whole pillar's traffic, a list of `{ match, direction }`: the rate of their `throughput` (messages a second over the source's `window`) is what that pillar sends to other pillars (`sent`) or receives from them (`received`). Several entities of one pillar (the same name in each region) add up. The name says only the pillar, never the other end, so these are totals per pillar, not pairs. They need `throughput`. The dashboard and the town show them; without `flows` neither shows a flow. |
 | `patterns` | yes | | The shapes of entity names, tried in order: a regular expression with the group `service` (the code of the system that reads the entity; it must belong to one system of the kind only, or the entity is left out), optionally `group` (older name `pillar`: the code or id of the reader's group; without it the reader may be in any group), and optionally both `producerGroup` (older name `producerPillar`) and `producer` (the code of the group and of the service that publish it). An entity whose name says its publisher is a route: the town adds that service's topic and the reader's subscription to what the pillar files say, on every poll, so queues teams add later appear without a config change. A queue Azure Monitor sends nothing for in one poll keeps its place with no numbers. |
 
-At least one of `backlog`, `deadLetter` or `throughput` is required.
+At least one of `backlog`, `deadLetter`, `throughput` or `outgoing` is required.
 
 <!-- file: EntityLinkFile -->
 | Key | Required | Default | Meaning |
@@ -487,7 +521,7 @@ At least one of `backlog`, `deadLetter` or `throughput` is required.
 | `match` | yes | | A regular expression with the named group `group` (older name `pillar`): the group's code (or id). |
 | `direction` | yes | | `sent` (what arrives in this entity is what the pillar sends to the other pillars) or `received` (what the other pillars send to it). |
 
-The thresholds that turn a waiting count amber and red are `backlogCount` in the defaults.
+The thresholds that turn a waiting count amber and red are `backlogCount` in the defaults. With the `outgoing` metric a worker is judged by how long a new message waits instead, see [The wait limit](#the-wait-limit-maxwait).
 
 ### links
 Finds the calls the systems really make, from the dependency data in the telemetry, and adds them to the declared `calls` and `gatewayCalls`. Without this block an environment has only the declared links.

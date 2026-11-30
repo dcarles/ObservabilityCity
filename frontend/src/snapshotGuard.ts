@@ -27,7 +27,7 @@ const SIGNAL_OF: Record<string, string> = {
 }
 
 /** Numbers a source may leave out. Anything that is not a finite number becomes null. */
-const OPTIONAL_NUMBERS = ['cpu', 'memory', 'utilisation', 'throttled', 'queueDepth', 'oldestMessageSeconds', 'deadLetters', 'outsideRequestsPerSecond', 'backlogCountAmber', 'backlogCountRed'] as const
+const OPTIONAL_NUMBERS = ['cpu', 'memory', 'utilisation', 'throttled', 'queueDepth', 'oldestMessageSeconds', 'deadLetters', 'outsideRequestsPerSecond', 'backlogCountAmber', 'backlogCountRed', 'waitAmberSeconds', 'waitRedSeconds'] as const
 
 export interface Checked {
   /** The repaired snapshot, or null when nothing in it can be drawn. */
@@ -323,6 +323,8 @@ function checkNode(n: unknown, groupId: string, ids: Set<string>, problems: stri
     ? n.queues.filter(isObject).filter((q) => typeof q.name === 'string' && q.name !== '')
       .map((q) => ({
         name: q.name as string, backlog: optionalNumber(q.backlog), deadLetters: optionalNumber(q.deadLetters), perSecond: optionalNumber(q.perSecond),
+        // how fast the consumers take messages out, how long a message arriving now waits, and whether messages wait with none taken out: null when nothing measures the rate
+        outPerSecond: optionalNumber(q.outPerSecond), waitSeconds: optionalNumber(q.waitSeconds), stalled: typeof q.stalled === 'boolean' ? q.stalled : null,
         link: isObject(q.link) && typeof q.link.name === 'string' && q.link.name !== '' && typeof q.link.url === 'string' && /^https?:\/\//i.test(q.link.url) ? { name: q.link.name, url: q.link.url } : null,
         // the kinds of message it handled: null when nothing measures them; one without a name or a rate cannot be shown
         types: Array.isArray(q.types)
