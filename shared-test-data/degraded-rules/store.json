@@ -47,5 +47,7 @@
   "backlogCountRed": null,
   "serviceCode": null,
   "routes": null,
-  "methods": null
+  "methods": null,
+  "limit": null,
+  "parts": null
 }

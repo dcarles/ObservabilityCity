@@ -377,7 +377,7 @@ export class Inspector {
   }
 
   private tenantBlock(n: NodeSnapshot): string {
-    if (!n.tenants) return ''
+    if (!n.tenants) return this.partsBlock(n)
     const sum = yardSummary(n.tenants, this.host.view(), n.throttleAmber)
     const onRows = overviewLinks(this.detail?.scope, this.tenantsShown(n).map((u) => u.name))?.onRows
     return `<h4>Tenants <small>${escapeHtml(sum.text)}${sum.note ? ` · ${escapeHtml(sum.note)}` : ''}</small></h4>` +
@@ -391,6 +391,15 @@ export class Inspector {
         const lines = parts.lines.map((p) => `<div class="row part"><span>${escapeHtml(p.name)}${p.kind === 'Dedicated' ? ` (${escapeHtml(partLabel(n))})` : ''}</span><span class="${p.tone}">${p.figures}</span></div>`).join('')
         return row + lines + (parts.note ? `<div class="row part"><span>${escapeHtml(parts.note)}</span><span></span></div>` : '')
       }).join('')
+  }
+
+  /** A database with no tenants that is split into parts: the parts in trouble, and how many are fine, under a heading naming what the engine calls a piece. Nothing when all are fine. */
+  private partsBlock(n: NodeSnapshot): string {
+    const label = partLabel(n)
+    const parts = partLines(n, label)
+    if (!parts) return ''
+    const lines = parts.lines.map((p) => `<div class="row part"><span>${escapeHtml(p.name)}${p.kind === 'Dedicated' ? ` (${escapeHtml(label)})` : ''}</span><span class="${p.tone}">${p.figures}</span></div>`).join('')
+    return `<h4>${escapeHtml(`${label.charAt(0).toUpperCase()}${label.slice(1)}s`)}</h4>${lines}${parts.note ? `<div class="row part"><span>${escapeHtml(parts.note)}</span><span></span></div>` : ''}`
   }
 
   private links(): string {

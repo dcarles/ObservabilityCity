@@ -10,4 +10,4 @@ aa.audit-cache:         { rps: 120, p99Ms: 2, minInstances: 1, perInstanceRps: 4
 aa.tools-cron:          { rps: 0.2, p99Ms: 2000, minInstances: 1 }
 bb.billing-api:         { rps: 30, p99Ms: 150, minInstances: 2, perInstanceRps: 40 }
 bb.billing-db:          { rps: 60, p99Ms: 20, minInstances: 1, perInstanceRps: 120 }
-bb.shared-db:           { rps: 30, p99Ms: 20, minInstances: 1, perInstanceRps: 120 }
+bb.shared-db:           { rps: 30, p99Ms: 20, minInstances: 1, perInstanceRps: 120, parts: [lookups, rates] }

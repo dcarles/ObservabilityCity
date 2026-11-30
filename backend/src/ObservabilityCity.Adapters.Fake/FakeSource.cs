@@ -194,6 +194,8 @@ public sealed class FakeSource(
             double? cpu = null, memory = null, utilisation = null, throttled = null, errorThrottle = null;
             double load = down ? 0 : saturation;
             List<TenantReading>? tenantReadings = null;
+            List<PartReading>? ownParts = null;
+            double? ownLimit = null;
             if (!down && isStore)
             {
                 // A data store is provisioned for a ceiling, so what matters is how much of it is used and what gets turned away.
@@ -243,6 +245,24 @@ public sealed class FakeSource(
                         errorThrottle = customers.Max(r => r.Parts is { Count: > 0 } ps ? ps[0].Throttled ?? 0 : r.Throttled ?? 0);
                     }
                 }
+                else if (node.TenantPattern is null && p.Parts is { Count: > 0 } ownNames)
+                {
+                    // a database with no tenant databases, split into parts: its shared pool and each piece with capacity of its own, as a tenant's database is
+                    ownLimit = FakeLimits[StableHash(node.Id + "/limit") % FakeLimits.Length];
+                    double PartUse(string? name)
+                    {
+                        var hit = fx.Where(e => e.Kind == FakeEffectKind.Saturate && e.Part is not null && string.Equals(e.Part, name, StringComparison.OrdinalIgnoreCase)).Sum(e => 0.9 * e.Intensity);
+                        return Math.Clamp(rps / provisioned * (name is null ? 1 : 0.7) + saturate + hit, 0, 1.2);
+                    }
+                    double Throttle(double use) => use > 0.95 ? Math.Min(0.6, (use - 0.95) * 2.4) : 0;
+                    ownParts = [new PartReading("", PartKind.Shared, PartUse(null), Throttle(PartUse(null)), rps * 0.7, ownLimit)];
+                    foreach (var name in ownNames)
+                        ownParts.Add(new PartReading(name, PartKind.Dedicated, PartUse(name), Throttle(PartUse(name)), rps * 0.3 / ownNames.Count, ownLimit));
+                    utilisation = ownParts.Max(x => x.Utilisation!.Value);
+                    throttled = ownParts.Max(x => x.Throttled!.Value);
+                    // a dedicated container turning requests away only fails the calls that use it: the shared pool's own figure drives the errors
+                    errorThrottle = ownParts[0].Throttled;
+                }
                 load = utilisation!.Value;
                 errors = Math.Clamp(errors + (errorThrottle ?? throttled!.Value) * 0.2, 0, 1);
             }
@@ -280,7 +300,8 @@ public sealed class FakeSource(
             var jobs = node.Kind != NodeKind.Function ? null : FakeJobs(node, now, fx.Any(e => e.Kind == FakeEffectKind.Errors), down);
             result[node.Id] = new NodeReading(now, !down, current, healthy, load, rps, errors, p99, cpu, memory, utilisation, throttled, queueDepth, oldest, deadLetters, tenantReadings,
                 App: node.Kind == NodeKind.Function ? AppState.Running : null, Jobs: jobs, Regions: RegionsOf(p.Regions, down ? 0 : current, cpu, memory),
-                Routes: node.Kind == NodeKind.Api && !down ? FakeRoutes(node, rps, errors) : null);
+                Routes: node.Kind == NodeKind.Api && !down ? FakeRoutes(node, rps, errors) : null,
+                Limit: ownLimit, Parts: ownParts);
         }
 
         // What each pillar with messaging sends and receives, as a broker would report it: the traffic of the services that publish and of the workers that read, over a five minute window

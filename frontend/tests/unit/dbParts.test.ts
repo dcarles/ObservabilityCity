@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { buildDashboard } from '../../src/dashboard/model'
 import { pillarHtml, type UiState } from '../../src/dashboard/render'
-import { tenantHot, reasons } from '../../src/inspectorModel'
+import { tenantHot, reasons, overviewRows } from '../../src/inspectorModel'
 import { checkSnapshot } from '../../src/snapshotGuard'
 import { ALL_TENANTS, hotParts, partLabel, partLines, partsFineText, throttleWho, worstPart } from '../../src/tenants'
 import type { NodeSnapshot, PartSnapshot, Snapshot, TenantUnitSnapshot } from '../../src/types'
 
 // A database the source splits into the pieces that have capacity of their own: the shared pool, and one piece (a container) throttling while the rest is fine.
 const part = (name: string, kind: PartSnapshot['kind'], state: PartSnapshot['state'], utilisation: number, throttled: number): PartSnapshot =>
-  ({ name, kind, state, utilisation, throttled, requestsPerSecond: 1, limit: kind === 'Shared' ? 2000 : 1000 })
+  ({ name, kind, state, utilisation, throttled, requestsPerSecond: 1, limit: kind === 'Shared' ? 2000 : 1000, idle: null })
 const PARTS = [
   part('', 'Shared', 'Healthy', 0.3, 0),
   part('entries', 'Dedicated', 'Healthy', 0.4, 0),
@@ -22,7 +22,11 @@ const unit = (parts: PartSnapshot[] | undefined, state: TenantUnitSnapshot['stat
 /** The golden town, with the parts its units carry taken off: each test puts back only the ones it needs. */
 const fixture = (): Snapshot => {
   const s = structuredClone(JSON.parse(readFileSync(resolve(__dirname, '../../../shared-test-data/snapshots/tenants-town.json'), 'utf8')) as Snapshot)
-  for (const n of s.groups.flatMap((g) => g.nodes)) for (const u of n.tenants ?? []) delete (u as { parts?: unknown }).parts
+  for (const n of s.groups.flatMap((g) => g.nodes)) {
+    for (const u of n.tenants ?? []) delete (u as { parts?: unknown }).parts
+    n.parts = null
+    n.limit = null
+  }
   return s
 }
 const topOf = (db: NodeSnapshot): TenantUnitSnapshot => db.tenants!.find((t) => t.parts)!
@@ -122,6 +126,61 @@ describe('the dashboard under a database split into parts', () => {
   it('shows nothing extra for a database without parts', () => {
     const row = rowOf(fixture())
     expect(row.tenants!.every((t) => t.parts.length === 0)).toBe(true)
+  })
+})
+
+/** The town's shared database, which has no tenant databases, split into parts as the backend would send it, one container in trouble. */
+function splitShared(): Snapshot {
+  const s = fixture()
+  const db = s.groups.flatMap((g) => g.nodes).find((n) => n.id === 'bb.shared-db')!
+  db.engine = { id: 'cosmos', name: 'Cosmos DB', type: 'document', typeName: 'Document', partLabel: 'container' }
+  db.state = 'Degraded'
+  db.utilisation = 0.99
+  db.throttled = 0.5
+  db.limit = 4000
+  db.parts = [part('', 'Shared', 'Healthy', 0.3, 0), part('lookups', 'Dedicated', 'Healthy', 0.4, 0), part('rates', 'Dedicated', 'Down', 1, 0.5)]
+  return s
+}
+const sharedDb = (s: Snapshot): NodeSnapshot => s.groups.flatMap((g) => g.nodes).find((n) => n.id === 'bb.shared-db')!
+
+describe('a database with no tenants that is split into parts', () => {
+  it('shows what it is provisioned at, and names the container in the throttled figure and in the trouble text', () => {
+    const db = sharedDb(splitShared())
+    const rows = overviewRows(db)
+    expect(rows.find((r) => r.label === 'Provisioned')?.value).toBe('4,000')
+    expect(rows.find((r) => r.label === 'Throttled')?.value).toBe('50.0% · rates')
+    const text = tenantHot(db, 'past the red line of 95%')!
+    expect(text).toContain('Container rates is at 100% of its capacity')
+    expect(text).toContain('turning away 50.0% of its requests')
+    expect(text).toContain('the rest of it is fine')
+    expect(reasons(db).join(' ')).toContain('rates')
+  })
+
+  it('has no provisioned row, and no part words, when it is not split', () => {
+    const db = sharedDb(fixture())
+    expect(overviewRows(db).some((r) => r.label === 'Provisioned')).toBe(false)
+    expect(tenantHot(db, 'past')).toBeNull()
+  })
+
+  it('puts its limit and the containers in trouble on its own dashboard row', () => {
+    const d = buildDashboard(splitShared(), ALL_TENANTS)
+    const row = d.pillars.flatMap((p) => p.groups.flatMap((g) => g.rows)).find((r) => r.id === 'bb.shared-db')!
+    expect(row.ruMax).toEqual({ limit: 4000, tenant: '' })
+    expect(row.ownParts.map((p) => p.name)).toEqual(['rates'])
+    expect(row.ownPartsFine).toBe(2)
+    const ui: UiState = { openPillars: new Set(d.pillars.map((p) => p.id)), groups: new Map(d.pillars.flatMap((p) => p.groups.map((g) => [g.key, true] as const))), databases: new Map(), connections: new Set(), sections: new Set() }
+    const html = d.pillars.map((p) => pillarHtml(p, ui)).join('')
+    expect(html).toContain('data-part="rates"')
+    expect(html).toContain('2 other containers fine')
+    expect(html).not.toContain('data-part="lookups"')
+  })
+
+  it('keeps its limit and parts through the snapshot guard', () => {
+    const { snapshot, problems } = checkSnapshot(structuredClone(splitShared()))
+    expect(problems).toEqual([])
+    const db = sharedDb(snapshot!)
+    expect(db.limit).toBe(4000)
+    expect(db.parts?.map((p) => p.name)).toEqual(['', 'lookups', 'rates'])
   })
 })
 

@@ -86,7 +86,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.broker",
@@ -137,7 +139,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -282,7 +286,9 @@
               "perSecond": 0.46920821114369504,
               "share": 0.014662756598240474
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ord.orders-worker",
@@ -335,7 +341,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ord.orders-db",
@@ -386,7 +394,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -540,7 +550,9 @@
               "perSecond": 0.44906444906444903,
               "share": 0.018711018711018712
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "bil.billing-worker",
@@ -593,7 +605,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "bil.billing-db",
@@ -644,7 +658,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -737,7 +753,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "shp.shipping-db",
@@ -788,7 +806,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],

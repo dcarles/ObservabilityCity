@@ -66,11 +66,20 @@ public sealed partial class SnapshotBuilder
         var utilisation = r.Utilisation;
         var throttled = r.Throttled;
         if (tenants is not null) (utilisation, throttled) = Aggregate(n, tenants, r);
+        // a database with no tenant databases that the source splits into parts is judged by its parts, as a tenant's database is
+        var parts = tenants is null && r.Parts is { Count: > 0 } ? DatabaseParts.Snapshots(n, r.Parts, false) : null;
+        var partsState = parts is null ? (HealthState?)null : DatabaseParts.StateOf(parts);
+        if (partsState == HealthState.Degraded)
+        {
+            // amber only because dedicated parts are in trouble: counted below the red line, so the beacon is not red for it
+            utilisation = utilisation is { } u ? Math.Min(u, n.ResourceRed * 0.999) : utilisation;
+            throttled = throttled is { } th ? Math.Min(th, n.ThrottleRed * 0.999) : throttled;
+        }
 
         // Down: no response, every job failed, or instances counted and not one healthy.
         // Degraded: errors, slow, unhealthy instances, a resource running hot, a data store turning requests away, or a consumer running late.
         var noneHealthy = r.InstancesTotal > 0 && r.InstancesHealthy == 0;
-        var rules = new RuleInput(n, r, jobs, utilisation, throttled, tenants);
+        var rules = new RuleInput(n, r, jobs, utilisation, throttled, tenants, parts);
         var health = !r.Up || jobHealth == HealthState.Down || noneHealthy ? HealthState.Down
             : DegradedRules.Tripped(rules) ? HealthState.Degraded
             : HealthState.Healthy;
@@ -78,7 +87,7 @@ public sealed partial class SnapshotBuilder
         return new NodeSnapshot(n.Id, n.Name, n.Kind, n.Service, n.External, health, r.InstancesTotal, r.InstancesHealthy,
             r.Load, r.Cpu, r.Memory, utilisation, throttled, r.QueueDepth, r.OldestMessageSeconds, r.DeadLetters, r.RequestsPerSecond, r.ErrorRate, r.P99Ms, n.SlaP99Ms, n.ErrorAmber, n.ErrorRed,
             n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r.At, tenants, absent, quiet, ServiceCode: n.ShownServiceCode,
-            Routes: RouteSummary.TopRoutes(r.Routes), Methods: RouteSummary.ByMethod(r.Routes))
+            Routes: RouteSummary.TopRoutes(r.Routes), Methods: RouteSummary.ByMethod(r.Routes), Limit: tenants is null ? r.Limit : null, Parts: parts)
         {
             // an API's traffic is its measured total less what town systems send: the rest is outside, whichever building it is
             OutsideRequestsPerSecond = split?.Outside,

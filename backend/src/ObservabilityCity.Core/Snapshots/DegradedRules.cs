@@ -6,7 +6,7 @@ using ObservabilityCity.Core.Sources;
 namespace ObservabilityCity.Core.Snapshots;
 
 /// <summary>What the rules look at for one system: its thresholds, its merged reading, and the jobs, utilisation, throttling and tenants worked out from it.</summary>
-internal sealed record RuleInput(RegistryNode Node, NodeReading Reading, IReadOnlyList<JobSnapshot>? Jobs, double? Utilisation, double? Throttled, IReadOnlyList<TenantUnitSnapshot>? Tenants);
+internal sealed record RuleInput(RegistryNode Node, NodeReading Reading, IReadOnlyList<JobSnapshot>? Jobs, double? Utilisation, double? Throttled, IReadOnlyList<TenantUnitSnapshot>? Tenants, IReadOnlyList<PartSnapshot>? Parts = null);
 
 /// <summary>One reason a system is not healthy: a name, when it applies and the words that say so. The same rule decides the colour and writes the reason, so the two cannot disagree.</summary>
 internal sealed record DegradedRule(string Id, Func<RuleInput, bool> Trips, Func<RuleInput, string> Words);
@@ -50,7 +50,7 @@ internal static class DegradedRules
         var text = new List<string>();
         if (worst is not null) text.Add($"tenant {worst.Name}");
         // a database split into parts names the part in trouble and uses that part's own numbers
-        var part = DatabaseParts.Worst(worst?.Parts);
+        var part = DatabaseParts.Worst(worst?.Parts ?? i.Parts);
         if (part is not null)
         {
             text.Add(part.Kind == PartKind.Shared ? "shared throughput" : part.Name);

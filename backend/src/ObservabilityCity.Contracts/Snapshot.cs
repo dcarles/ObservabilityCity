@@ -89,6 +89,8 @@ public enum HealthState
 /// Absent lists the signals no source is configured for (requests, errors, latency, instances, cpu, memory, utilisation, throttled, backlog, deadLetters). They are not
 /// zero and not grey: the number in the matching field means nothing, health ignores it and the renderer shows nothing for it. A system whose signals are all absent has no
 /// source at all; it is Stale in State, but it is not grey and it is not counted as missing data.
+/// Limit and Parts are for a database that has no tenant databases of its own: the capacity provisioned for it, and the pieces it is split into (see <see cref="TenantUnitSnapshot"/>, which
+/// carries the same two for each tenant). Utilisation and Throttled are then the worst of its parts. Null when the source does not read them, or the database has tenants.
 /// </summary>
 public sealed record NodeSnapshot(
     string Id,
@@ -139,7 +141,9 @@ public sealed record NodeSnapshot(
     double? BacklogCountRed = null,
     string? ServiceCode = null,
     IReadOnlyList<RouteSnapshot>? Routes = null,
-    IReadOnlyList<MethodSnapshot>? Methods = null);
+    IReadOnlyList<MethodSnapshot>? Methods = null,
+    double? Limit = null,
+    IReadOnlyList<PartSnapshot>? Parts = null);
 
 /// <summary>
 /// What a database runs on, from town.yaml databaseEngines: Id as pillar files write it, Name as shown (Cosmos DB), Type the id of its family (document)

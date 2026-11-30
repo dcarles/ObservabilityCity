@@ -111,6 +111,34 @@ public class DatabasePartsTests
         AdapterContract.AssertReadings(readings, registry);
     }
 
+    /// <summary>The same town with accounts that name no tenant: a database with no tenant databases of its own, which keeps its limit and parts on itself.</summary>
+    private static RegistryCopy NoTenantTown()
+    {
+        var copy = CosmosTown();
+        copy.Replace("environments/prod.yaml", "pattern: '^(?<tenant>[0-9a-f]{32})-(?<pillar>[^-]+)-(?<service>[^-]+)$', tenantNameTag: tenant }", "pattern: '^[0-9a-f]{32}-(?<pillar>[^-]+)-(?<service>[^-]+)$' }");
+        return copy;
+    }
+
+    [Fact]
+    public async Task A_database_with_no_tenants_keeps_its_limit_and_its_parts_on_itself()
+    {
+        using var copy = NoTenantTown();
+        var http = new CannedHttp().Respond(r => Reply(r, Cosmos(), "CollectionName"));
+        var (source, registry) = await Platform(copy.Path, http);
+
+        var readings = await source.PollAsync(registry, CancellationToken.None);
+
+        var db = readings["bb.ledger-db"];
+        Assert.Null(db.Tenants);
+        Assert.Equal(["", "orders"], db.Parts!.Select(p => p.Name));
+        Assert.Equal(2000, db.Parts!.Single(p => p.Kind == PartKind.Shared).Limit);
+        Assert.Equal(0.5, db.Parts!.Single(p => p.Kind == PartKind.Dedicated).Throttled!.Value, 6);
+        // the database turns away what its worst part turns away, and has a provisioned size of its own
+        Assert.Equal(0.5, db.Throttled!.Value, 6);
+        Assert.Equal(2000, db.Limit);
+        AdapterContract.AssertReadings(readings, registry);
+    }
+
     [Fact]
     public async Task The_split_costs_no_more_questions_and_keeps_the_filter_of_the_throttled_ones()
     {
@@ -355,6 +383,84 @@ public class DatabasePartsTests
         var s = await Demo($"{Store}/audit-log", "entries", "audit-log");
 
         Assert.All(Db(s).Tenants!.Where(u => u.Kind == TenantKind.Customer), u => Assert.True(u.Parts!.Single(p => p.Name == "audit-log").Throttled > 0));
+    }
+
+    // ---- a database with no tenant databases of its own ----
+
+    private const string Shared = "bb.shared-db";
+
+    private static Snapshot SnapShared(IReadOnlyList<PartReading> parts)
+    {
+        var registry = RegistryLoader.Load(TestPaths.TenantsTown).ForEnvironment("prod");
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
+        var state = new LatestState();
+        state.Update(new Dictionary<string, NodeReading> { [Shared] = new NodeReading(clock.GetUtcNow(), true, 1, 1, 0.3, 10, 0, 20, Utilisation: parts.Max(p => p.Utilisation), Throttled: parts.Max(p => p.Throttled), Limit: 2000, Parts: parts) });
+        return new SnapshotBuilder(registry, state, clock) { Environment = "prod" }.Build();
+    }
+
+    private static NodeSnapshot SharedDb(Snapshot s) => s.Groups.SelectMany(g => g.Nodes).Single(n => n.Id == Shared);
+
+    [Fact]
+    public void A_database_with_no_tenants_is_amber_when_only_a_dedicated_part_is_past_the_red_line_and_names_it()
+    {
+        var db = SharedDb(SnapShared(Parts(0.3, 0, 1.0, 0.5)));
+
+        Assert.Equal(HealthState.Degraded, db.State);
+        Assert.Null(db.Tenants);
+        Assert.Equal(2000, db.Limit);
+        Assert.Equal(["", "audit-log", "entries"], db.Parts!.Select(p => p.Name));
+        Assert.Equal([HealthState.Healthy, HealthState.Down, HealthState.Healthy], db.Parts!.Select(p => p.State));
+        // held under the red line, so the building's beacon is amber and not red
+        Assert.True(db.Throttled < db.ThrottleRed);
+        Assert.True(db.Utilisation < db.ResourceRed);
+        Assert.Contains("audit-log", db.Reason);
+        Assert.Contains("50.0% throttled", db.Reason);
+    }
+
+    [Fact]
+    public void A_database_with_no_tenants_keeps_the_red_line_when_its_shared_pool_or_every_part_is_red()
+    {
+        var pool = SharedDb(SnapShared(Parts(1.0, 0.4, 0.3, 0)));
+        Assert.True(pool.Throttled >= pool.ThrottleRed);
+        Assert.Contains("shared throughput", pool.Reason);
+
+        var all = SharedDb(SnapShared([new PartReading("", PartKind.Shared, 1.0, 0.4, 5, 2000), new PartReading("rates", PartKind.Dedicated, 1.0, 0.5, 1, 1000)]));
+        Assert.True(all.Throttled >= all.ThrottleRed);
+    }
+
+    [Fact]
+    public void A_database_with_no_tenants_and_healthy_parts_is_healthy_and_still_lists_them()
+    {
+        var db = SharedDb(SnapShared(Parts(0.3, 0, 0.4, 0)));
+
+        Assert.Equal(HealthState.Healthy, db.State);
+        Assert.Equal(3, db.Parts!.Count);
+        Assert.Equal(2000, db.Limit);
+    }
+
+    [Fact]
+    public async Task The_demo_source_splits_a_database_with_no_tenants_and_saturating_one_part_leaves_it_amber()
+    {
+        using var copy = new RegistryCopy(TestPaths.TenantsTown);
+        var registry = RegistryLoader.Load(copy.Path).ForEnvironment("prod");
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
+        var fake = new FakeSource(FakeProfiles.Load(copy.Path), new FakeOptions(), clock) { Calm = true };
+        fake.Add($"{Shared}/rates", FakeEffectKind.Saturate, 1);
+        var state = new LatestState();
+        Snapshot s = null!;
+        for (var i = 0; i < 2; i++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            state.Update(await fake.PollAsync(registry, TestContext.Current.CancellationToken));
+            s = new SnapshotBuilder(registry, state, clock) { Environment = "prod" }.Build();
+        }
+
+        var db = SharedDb(s);
+        Assert.Equal(HealthState.Degraded, db.State);
+        Assert.Equal(["rates"], db.Parts!.Where(p => p.State != HealthState.Healthy).Select(p => p.Name));
+        Assert.Equal(0, db.Parts!.Single(p => p.Kind == PartKind.Shared).Throttled);
+        Assert.NotNull(db.Limit);
+        Assert.True(db.Throttled < db.ThrottleRed); // amber, not red
     }
 
     [Fact]

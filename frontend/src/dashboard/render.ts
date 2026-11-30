@@ -150,7 +150,7 @@ function latencyCell(r: Row): string {
 function loadCell(r: Row): string {
   if (r.type === 'DB') {
     if (r.ru == null) return '<span class="dim">–</span>'
-    const max = r.ruMax ? `<span class="mx">max ${num(r.ruMax.limit)}<i>${esc(r.ruMax.tenant)}</i></span>` : ''
+    const max = r.ruMax ? `<span class="mx">max ${num(r.ruMax.limit)}${r.ruMax.tenant ? `<i>${esc(r.ruMax.tenant)}</i>` : ''}</span>` : ''
     return capacityRow(`${meter(r.ru, CAPACITY_AMBER)}${max}`)
   }
   const per = (label: string, whole: number | null, key: 'cpu' | 'memory', amber: number): string => {
@@ -188,7 +188,9 @@ function rowHtml(r: Row, ui: UiState): string {
   const connRow = showConn && conn
     ? `<tr class="sub cxrow" data-system="${esc(r.id)}"><td></td><td colspan="6"><div class="cx"><div><span class="lbl">Called by</span>${chips(r.calledBy)}</div><div><span class="lbl">Calls</span>${chips(r.calls)}</div></div></td></tr>`
     : ''
-  return main + connRow + (tenants && open ? tenants.map((t) => tenantLine(t, r.partLabel)).join('') : '') + jobLines(r.jobs, r.id)
+  // a database with no tenants that is split into parts: the parts in trouble under its own row
+  const own = r.ownParts.map((p) => partLine(p, r.partLabel)).join('') + (r.ownPartsFine > 0 && r.ownParts.length > 0 ? `<tr class="sub part"><td class="ind3"><span class="dim">${r.ownPartsFine} other ${esc(r.partLabel)}${r.ownPartsFine === 1 ? '' : 's'} fine</span></td><td></td><td></td><td></td><td></td><td colspan="2"></td></tr>` : '')
+  return main + connRow + own + (tenants && open ? tenants.map((t) => tenantLine(t, r.partLabel)).join('') : '') + jobLines(r.jobs, r.id)
 }
 
 function groupHtml(g: Group, ui: UiState): string {

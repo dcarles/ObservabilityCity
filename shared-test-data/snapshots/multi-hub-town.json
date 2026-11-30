@@ -81,7 +81,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.partner-gateway",
@@ -132,7 +134,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.event-broker",
@@ -183,7 +187,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.task-broker",
@@ -234,7 +240,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.egress",
@@ -285,7 +293,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.customer-db",
@@ -336,7 +346,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.reference-db",
@@ -387,7 +399,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -529,7 +543,9 @@
               "perSecond": 0.46920821114369504,
               "share": 0.014662756598240474
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ord.orders-worker",
@@ -582,7 +598,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ord.orders-db",
@@ -633,7 +651,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -779,7 +799,9 @@
               "perSecond": 0.39077340569877883,
               "share": 0.016282225237449117
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "pay.payments-worker",
@@ -832,7 +854,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "pay.payments-db",
@@ -883,7 +907,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -1036,7 +1062,9 @@
               "perSecond": 0.26740947075208915,
               "share": 0.016713091922005572
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "stk.stock-worker",
@@ -1089,7 +1117,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "stk.stock-db",
@@ -1140,7 +1170,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -1259,7 +1291,9 @@
             "perSecond": 0.19538670284938942,
             "share": 0.016282225237449117
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "pay.payments-api"

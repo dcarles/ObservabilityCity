@@ -33,6 +33,18 @@ export function jobReasons(n: Pick<NodeSnapshot, 'jobs'>, now: number = Date.now
  * turning requests away, and how many more are over the amber line. Null when the store has no tenants or its busiest tenant is under the line (the plain wording then says what is wrong).
  */
 export function tenantHot(n: NodeSnapshot, past: string): string | null {
+  // a database with no tenants that is split into parts: the same words, without a tenant's name
+  if (!n.tenants && n.parts && n.utilisation != null && n.utilisation >= n.resourceAmber) {
+    const part = worstPart(n)
+    if (part && part.utilisation != null) {
+      const word = part.kind === 'Shared' ? partName(part) : `${partLabel(n)} ${part.name}`
+      const turning = (part.throttled ?? 0) >= n.throttleAmber && (part.throttled ?? 0) > 0 ? `, turning away ${pct(part.throttled!, 1)} of its requests` : ''
+      const hotCount = n.parts.filter((p) => p.state === 'Degraded' || p.state === 'Down').length
+      const rest = hotCount > 1 ? `; ${hotCount - 1} other ${partLabel(n)}${hotCount === 2 ? ' is' : 's are'} in trouble too` : n.parts.length > 1 ? '; the rest of it is fine' : ''
+      const pastPart = part.utilisation >= n.resourceRed ? `past the red line of ${pct(n.resourceRed)}` : part.utilisation >= n.resourceAmber ? `past the amber line of ${pct(n.resourceAmber)}` : past
+      return `${word.charAt(0).toUpperCase()}${word.slice(1)} is at ${pct(part.utilisation)} of its capacity (${pastPart})${turning}${rest}.`
+    }
+  }
   const live = (n.tenants ?? []).filter((u) => u.state !== 'Stale' && u.utilisation != null)
   if (live.length === 0) return null
   const sorted = [...live].sort((a, b) => b.utilisation! - a.utilisation!)
@@ -52,6 +64,13 @@ export function tenantHot(n: NodeSnapshot, past: string): string | null {
   const throttling = isThrottled(top, n.throttleAmber) ? `, turning away ${pct(top.throttled!, 1)} of its requests` : ''
   const others = sorted.slice(1).filter((u) => u.utilisation! >= n.resourceAmber).length
   return `${top.name} is at ${pct(top.utilisation!)} of its capacity (${past})${throttling}${others > 0 ? `; ${others} more tenant${others === 1 ? ' is' : 's are'} over the line` : ''}.`
+}
+
+/** The Overview's throttled figure for a database with no tenants that is split into parts: "32.8% · container audit-log". Null without parts in trouble. */
+function nodePartWho(n: NodeSnapshot): string | null {
+  const part = n.parts ? worstPart(n) : null
+  if (!part || part.throttled == null || n.throttled == null || n.throttled < n.throttleAmber || n.throttled <= 0) return null
+  return `${(n.throttled * 100).toFixed(1)}% · ${partName(part)}`
 }
 
 export function reasons(n: NodeSnapshot, cloud?: string | null): string[] {
@@ -75,7 +94,7 @@ export function reasons(n: NodeSnapshot, cloud?: string | null): string[] {
     out.push(tenantHot(n, past) ?? `Resources are at ${pct(use)}, ${past}.`)
   }
   if (!isAbsent(n, 'throttled') && (n.throttled ?? 0) >= n.throttleAmber && (n.throttled ?? 0) > 0) {
-    const who = throttleWho(n.tenants ?? [], n.throttleAmber)
+    const who = throttleWho(n.tenants ?? [], n.throttleAmber) ?? nodePartWho(n)
     out.push(who ? `Turning away requests (throttled): ${who}.` : `Turning away ${pct(n.throttled!, 1)} of requests (throttled).`)
   }
   if (!isAbsent(n, 'backlog') && (n.oldestMessageSeconds ?? 0) >= n.backlogAmber && (n.oldestMessageSeconds ?? 0) > 0) out.push(`The oldest message has waited ${formatAge(n.oldestMessageSeconds!)}, past the ${formatAge(n.backlogAmber)} line.`)
@@ -124,8 +143,8 @@ function ownRows(n: NodeSnapshot, nameOf: (id: string) => string, cloud?: string
   if (n.cpu != null && !isAbsent(n, 'cpu')) rows.push({ label: 'CPU', value: pct(n.cpu), tone: hot(n.cpu) })
   if (n.memory != null && !isAbsent(n, 'memory')) rows.push({ label: 'Memory', value: pct(n.memory), tone: hot(n.memory) })
   if (n.utilisation != null && !isAbsent(n, 'utilisation')) rows.push({ label: 'Capacity used', value: pct(n.utilisation), tone: hot(n.utilisation) })
-  if (n.throttled != null && !isAbsent(n, 'throttled')) rows.push({ label: 'Throttled', value: throttleWho(n.tenants ?? [], n.throttleAmber) ?? pct(n.throttled, 1), tone: n.throttled >= n.throttleRed ? 'bad' : n.throttled >= n.throttleAmber && n.throttled > 0 ? 'warn' : '' })
-  const provisioned = limitRange(n.tenants ?? [])
+  if (n.throttled != null && !isAbsent(n, 'throttled')) rows.push({ label: 'Throttled', value: throttleWho(n.tenants ?? [], n.throttleAmber) ?? nodePartWho(n) ?? pct(n.throttled, 1), tone: n.throttled >= n.throttleRed ? 'bad' : n.throttled >= n.throttleAmber && n.throttled > 0 ? 'warn' : '' })
+  const provisioned = limitRange(n.tenants ?? (n.limit != null ? [{ limit: n.limit }] : []))
   if (provisioned) rows.push({ label: 'Provisioned', value: provisioned, tone: '' })
   if (n.queueDepth != null && !isAbsent(n, 'backlog')) rows.push({ label: 'Waiting', value: `${formatRate(n.queueDepth)} messages`, tone: '' })
   if (n.oldestMessageSeconds != null && !isAbsent(n, 'backlog')) rows.push({ label: 'Oldest message', value: formatAge(n.oldestMessageSeconds), tone: n.oldestMessageSeconds >= n.backlogRed ? 'bad' : n.oldestMessageSeconds >= n.backlogAmber ? 'warn' : '' })

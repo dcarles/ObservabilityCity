@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema/story.schema.json
+id: reference-container-throttles
+name: One container of the shared reference database throttles
+description: A database with no tenants of its own is split into its shared capacity and a container with capacity of its own. The container throttles while the shared capacity stays fine, so only what uses that container suffers.
+steps:
+  - at: 0
+    caption: The shared reference database runs on shared capacity, with two containers that have capacity of their own.
+    camera: hub.reference-db
+  - at: 8
+    caption: A rate refresh floods the rates container.
+    camera: hub.reference-db
+    ramp:
+      - { target: "hub.reference-db/rates", kind: Saturate, from: 0, to: 1, over: 15 }
+  - at: 26
+    caption: Only rates is throttling. The shared capacity and the lookups container are fine, so the database is amber, not red.
+    camera: hub.reference-db
+  - at: 48
+    caption: The refresh ends and the container recovers.
+    camera: hub.reference-db
+    clear:
+      - { all: true }
+  - at: 58
+    caption: Back to normal.
+length: 62

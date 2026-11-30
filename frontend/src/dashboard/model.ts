@@ -113,6 +113,10 @@ export interface Row {
   tenants: TenantRow[] | null
   /** What the engine calls a piece of a database with capacity of its own (container), for the parts shown under a tenant. */
   partLabel: string
+  /** The parts in trouble of a database with no tenants that is split into parts, shown under its own row. Empty otherwise. */
+  ownParts: PartRow[]
+  /** How many of its own parts are fine, for "3 other containers fine". Zero when none is in trouble. */
+  ownPartsFine: number
   /** The tenant lines show by themselves: a tenant is at its amber line or throttling. */
   tenantsOpenByDefault: boolean
   /** The cloud's open health report for this system's resource ("Degraded", "Unavailable"), with since when and the cloud's name; null when the cloud reports nothing. */
@@ -317,7 +321,7 @@ function rowOf(n: NodeSnapshot, s: Snapshot, view: TenantView, links: ReturnType
     regions,
     cpu: absent('cpu') ? null : pct(n.cpu),
     memory: absent('memory') ? null : pct(n.memory),
-    ruMax: worstTenant?.limit != null ? { limit: worstTenant.limit, tenant: worstTenant.name } : null,
+    ruMax: worstTenant?.limit != null ? { limit: worstTenant.limit, tenant: worstTenant.name } : !tenants && db && n.limit != null && n.limit > 0 ? { limit: n.limit, tenant: '' } : null,
     ru: absent('utilisation') ? null : worstRu ?? pct(n.utilisation),
     backlog: absent('backlog') ? null : n.queueDepth ?? null,
     dlq: absent('deadLetters') ? null : n.deadLetters ?? null,
@@ -325,6 +329,8 @@ function rowOf(n: NodeSnapshot, s: Snapshot, view: TenantView, links: ReturnType
     calls: byRate(links.calls.get(n.id) ?? []),
     tenants,
     partLabel: partLabel(n),
+    ownParts: tenants ? [] : hotParts(n).map((p) => ({ name: partName(p), shared: p.kind === 'Shared', ru: pct(p.utilisation), throttled: pct(p.throttled), limit: p.limit != null && p.limit > 0 ? p.limit : null, level: p.state === 'Down' ? 'bad' : 'warn' } satisfies PartRow)),
+    ownPartsFine: !tenants && hotParts(n).length > 0 ? partsFine(n) : 0,
     tenantsOpenByDefault: tenants?.some((t) => t.hot) ?? false,
     cloudHealth: cloudHealthOf(n.id, s),
     jobs: (n.jobs ?? []).map((j) => ({ name: j.name, where: n.name, region: j.region ?? null, status: j.status, lastRun: j.lastRun ?? null })),
