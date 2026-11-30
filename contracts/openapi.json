@@ -1950,6 +1950,16 @@
               "$ref": "#/components/schemas/PartSnapshot"
             },
             "nullable": true
+          },
+          "waitAmberSeconds": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "waitRedSeconds": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         }
       },
@@ -2123,6 +2133,20 @@
             "items": {
               "$ref": "#/components/schemas/QueueLinkSnapshot"
             },
+            "nullable": true
+          },
+          "outPerSecond": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "waitSeconds": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "stalled": {
+            "type": "boolean",
             "nullable": true
           }
         }

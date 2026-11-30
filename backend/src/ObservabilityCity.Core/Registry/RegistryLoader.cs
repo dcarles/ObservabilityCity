@@ -43,7 +43,7 @@ public static partial class RegistryLoader
         "tenantPattern", "order", "default", "sources", "kind", "connection", "tenants", "exclude", "environments", "fake", "undeclaredTenants",
         "signals", "credentials", "credential", "pollSeconds", "timeoutSeconds", "lateAfterSeconds", "tenantId", "clientId", "clientSecretEnv",
         "scope", "inventory", "telemetryStore", "telemetryStoreId", "workspace", "workspaceId", "variables", "account", "subscription", "groupAccounts", "pillarAccounts", "pillars", "accounts", "telemetryStores", "workspaces", "assets", "cloud", "island", "group", "label", "shape", "instances", "types", "pattern", "roles", "serviceTag", "tenantNameTag",
-        "parts", "by", "ownThroughput", "pool", "telemetryRole", "queries", "links", "url", "nameLike", "tag", "key", "value", "code", "serviceCode", "telemetry", "minCalls", "query", "window", "discoverLinks", "regions", "tag", "names", "skew", "state", "running", "minDays", "keepFor", "firstRead", "interval", "ignoreHosts", "rules", "host", "path", "target", "gateway", "domains", "services", "internal", "match", "traffic", "shareWindow", "logs", "section", "resources",
+        "parts", "by", "ownThroughput", "pool", "telemetryRole", "queries", "links", "url", "nameLike", "tag", "key", "value", "code", "serviceCode", "telemetry", "minCalls", "query", "window", "discoverLinks", "regions", "tag", "names", "skew", "state", "running", "minDays", "keepFor", "firstRead", "interval", "ignoreHosts", "rules", "host", "path", "target", "gateway", "domains", "services", "internal", "match", "traffic", "shareWindow", "logs", "section", "resources", "maxWait", "maxWaitWindows", "zone", "at",
     ];
 
     // Last resort when defaults.yaml is missing or silent about a role.

@@ -88,7 +88,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.broker",
@@ -141,7 +143,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -288,7 +292,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "ord.orders-worker",
@@ -343,7 +349,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "ord.orders-db",
@@ -396,7 +404,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -552,7 +562,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "bil.billing-worker",
@@ -607,7 +619,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "bil.billing-db",
@@ -660,7 +674,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -755,7 +771,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "shp.shipping-db",
@@ -808,7 +826,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],

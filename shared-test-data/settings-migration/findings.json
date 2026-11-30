@@ -90,7 +90,7 @@
       "File": "environments/prod.yaml",
       "Line": 64,
       "Rule": "registry",
-      "Message": "environments/prod.yaml: source \u0027messaging\u0027 entities: it asks for no metric. Give backlog, deadLetter, throughput or any of them"
+      "Message": "environments/prod.yaml: source \u0027messaging\u0027 entities: it asks for no metric. Give backlog, deadLetter, throughput, outgoing or any of them"
     },
     {
       "Severity": "Warning",

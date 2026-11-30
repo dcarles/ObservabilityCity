@@ -328,6 +328,50 @@ public class MessagingSourceTests
     }
 
     [Fact]
+    public async Task The_messages_taken_out_of_a_queue_become_messages_a_second_over_the_window_and_the_wait_follows_from_them()
+    {
+        var folder = CopyWith(yaml => yaml.Replace("throughput: { metric: IncomingMessages, aggregation: total }", "throughput: { metric: IncomingMessages, aggregation: total }\n      outgoing: { metric: OutgoingMessages, aggregation: total }"));
+        try
+        {
+            var http = new CannedHttp().Respond(r =>
+            {
+                var query = Uri.UnescapeDataString(r.Uri!.Query);
+                // the metrics that are added up are asked for together: arrivals and what is taken out
+                if (!query.Contains("OutgoingMessages")) return CannedHttp.Reply("""{ "value": [] }""");
+                return CannedHttp.Reply("""
+                    { "value": [
+                      { "name": { "value": "IncomingMessages" }, "timeseries": [
+                        { "metadatavalues": [ { "name": { "value": "entityname" }, "value": "q-al-ord-in" } ], "data": [ { "total": 300 }, { "total": 300 }, { "total": 300 } ] } ] },
+                      { "name": { "value": "OutgoingMessages" }, "timeseries": [
+                        { "metadatavalues": [ { "name": { "value": "entityname" }, "value": "q-al-ord-in" } ], "data": [ { "total": 30 }, { "total": 30 }, { "total": 30 } ] } ] } ] }
+                    """);
+            });
+            var (source, registry) = await Messaging(folder, http);
+
+            var readings = await source.PollAsync(registry, CancellationToken.None);
+
+            var queue = Assert.Single(readings["aa.orders-worker"].Queues!);
+            Assert.Equal(6.0, queue.PerSecond!.Value, 3);
+            Assert.Equal(0.6, queue.OutPerSecond!.Value, 3); // 90 in each of two namespaces over the 5 minute window: 0.3 a second in each
+            Assert.Equal(100.0, QueueWaits.Of(queue with { Backlog = 60 }).Seconds!.Value, 3); // 60 waiting at 0.6 a second
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void The_messages_taken_out_are_added_up_like_the_arrivals_so_last_is_refused()
+    {
+        var folder = CopyWith(yaml => yaml.Replace("throughput: { metric: IncomingMessages, aggregation: total }", "throughput: { metric: IncomingMessages, aggregation: total }\n      outgoing: { metric: OutgoingMessages, aggregation: last }"));
+        try
+        {
+            var error = Assert.Throws<RegistryException>(() => RegistryLoader.Load(folder, TestAdapters.Azure));
+            Assert.Contains("outgoing", error.Message);
+            Assert.Contains("aggregation 'last'", error.Message);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public async Task A_read_split_by_queue_asks_Azure_for_every_queue_not_only_the_first_ten()
     {
         var http = new CannedHttp().Respond(_ => CannedHttp.Reply("""{ "value": [] }"""));

@@ -80,6 +80,7 @@ public sealed class ServiceBusSource(
         var spansRegions = namespaces.Select(n => n.Region).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
         var deadByRegion = spansRegions ? ReducedByRegion(read, config.DeadLetter) : null;
         var arrived = Reduced(read, config.Throughput);
+        var taken = Reduced(read, config.Outgoing);
         // the namespaces that hold each entity (the same name can be in the namespace of every region), for the link to the queue's own page
         var held = read.Where(s => s.NamespaceId is not null).GroupBy(s => s.Entity, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<QueueNamespaceReading>)g.DistinctBy(s => s.NamespaceId, StringComparer.OrdinalIgnoreCase).Select(s => new QueueNamespaceReading(s.NamespaceId!, s.Region)).ToList(), StringComparer.Ordinal);
@@ -87,7 +88,7 @@ public sealed class ServiceBusSource(
         var byNode = new Dictionary<string, (double Waiting, double Dead, bool HasWaiting, bool HasDead)>();
         var queues = new Dictionary<string, List<QueueReading>>();
         var unclaimed = 0;
-        foreach (var entity in backlog.Keys.Union(dead.Keys).Union(arrived.Keys).Order(StringComparer.Ordinal))
+        foreach (var entity in backlog.Keys.Union(dead.Keys).Union(arrived.Keys).Union(taken.Keys).Order(StringComparer.Ordinal))
         {
             var claim = Claim(registry, patterns, entity);
             if (claim is null) { unclaimed++; continue; }
@@ -107,7 +108,7 @@ public sealed class ServiceBusSource(
                 arrived.TryGetValue(entity, out var qa) ? Math.Round(qa / Window.TotalSeconds, 3) : null, claim.ProducerGroup, claim.ProducerService,
                 types is null ? null : types.GetValueOrDefault(entity).Types ?? [], types?.GetValueOrDefault(entity).Cut ?? 0,
                 deadByRegion is null || !deadByRegion.TryGetValue(entity, out var regions) ? null : regions.Where(r => Math.Round(r.Value) > 0).OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase).Select(r => new DeadLetterRegionReading(r.Key, Math.Round(r.Value))).ToList(),
-                held.GetValueOrDefault(entity)));
+                held.GetValueOrDefault(entity), taken.TryGetValue(entity, out var qo) ? Math.Round(qo / Window.TotalSeconds, 3) : null));
         }
         Unclaimed = unclaimed;
         var result = byNode.ToDictionary(kv => kv.Key, kv => new NodeReading(at, true, 0, 0, 0, 0, 0, 0,
@@ -293,7 +294,7 @@ public sealed class ServiceBusSource(
     private async Task<IReadOnlyList<EntitySeries>> ReadNamespace(EntitiesConfig config, ResolvedResource ns, DateTimeOffset at, CancellationToken ct, TimeSpan window)
     {
         var all = new List<EntitySeries>();
-        foreach (var group in new[] { config.Backlog, config.DeadLetter, config.Throughput }.Where(m => m is not null).GroupBy(m => m!.Aggregation))
+        foreach (var group in new[] { config.Backlog, config.DeadLetter, config.Throughput, config.Outgoing }.Where(m => m is not null).GroupBy(m => m!.Aggregation))
         {
             // Azure Monitor has no "last": it is asked for the maximum of each grain, and the newest grain's point is the one the entity reads
             var asked = group.Key.Equals("last", StringComparison.OrdinalIgnoreCase) ? "maximum" : group.Key;

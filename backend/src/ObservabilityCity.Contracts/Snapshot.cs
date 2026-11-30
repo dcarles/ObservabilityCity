@@ -84,6 +84,7 @@ public enum HealthState
 /// Reason is a short plain-text line saying why the state is Degraded or Down ("error rate 2.4%, p99 640 ms"), built with the same thresholds that decided the state; null for a healthy or grey system.
 /// BacklogCountAmber and BacklogCountRed are the number of waiting messages that turns the system amber (and the line past it), null when the system has no such rule: the reason
 /// the browser gives for an amber system has to name the same line.
+/// WaitAmberSeconds and WaitRedSeconds are the longest a new message may wait for this system's queues at the time of the reading (the limit that holds then, a daily window's or the system's own), null when no limit is set and the count is judged instead.
 /// ServiceCode is the short code config gives the system's service (<c>serviceCode</c>), null when it has none or it is the service's own name: the town shows it on the service's sign and
 /// search finds the system by it.
 /// Absent lists the signals no source is configured for (requests, errors, latency, instances, cpu, memory, utilisation, throttled, backlog, deadLetters). They are not
@@ -143,7 +144,9 @@ public sealed record NodeSnapshot(
     IReadOnlyList<RouteSnapshot>? Routes = null,
     IReadOnlyList<MethodSnapshot>? Methods = null,
     double? Limit = null,
-    IReadOnlyList<PartSnapshot>? Parts = null);
+    IReadOnlyList<PartSnapshot>? Parts = null,
+    double? WaitAmberSeconds = null,
+    double? WaitRedSeconds = null);
 
 /// <summary>
 /// What a database runs on, from town.yaml databaseEngines: Id as pillar files write it, Name as shown (Cosmos DB), Type the id of its family (document)
@@ -160,10 +163,12 @@ public sealed record SourceAgeSnapshot(string Source, int AgeSeconds, bool Fresh
 /// <summary>
 /// One queue a consumer reads: what waits in it and what is dead-lettered (each null when nothing measures it), and Link, the address that opens its dead letters in the
 /// support tool the environment names (entities.deadLetterLink), null when it names none. DeadLetterRegions says in which region the dead letters are, when the broker spans several.
+/// OutPerSecond is how many messages a second the consumers took out of the queue, WaitSeconds how long a message arriving now would wait before one is picked up (the backlog divided by that rate; null when it is not known or nothing is taken out), and Stalled says messages wait and none are taken out. All three are null when the source does not measure the rate.
 /// QueueLinks open the queue's own page in the cloud portal, one for each namespace that holds it (entities.queueLink), null when the environment names none.
 /// </summary>
 public sealed record QueueSnapshot(string Name, double? Backlog, double? DeadLetters, ResourceLink? Link = null, double? PerSecond = null,
-    IReadOnlyList<MessageTypeSnapshot>? Types = null, int? TypesCut = null, IReadOnlyList<DeadLetterRegionSnapshot>? DeadLetterRegions = null, IReadOnlyList<QueueLinkSnapshot>? QueueLinks = null);
+    IReadOnlyList<MessageTypeSnapshot>? Types = null, int? TypesCut = null, IReadOnlyList<DeadLetterRegionSnapshot>? DeadLetterRegions = null, IReadOnlyList<QueueLinkSnapshot>? QueueLinks = null,
+    double? OutPerSecond = null, double? WaitSeconds = null, bool? Stalled = null);
 
 /// <summary>The address of a queue's own page in the cloud portal, in one namespace. Label is the namespace's region as the environment calls it, null when the queue is in one namespace only.</summary>
 public sealed record QueueLinkSnapshot(string Name, string Url, string? Label = null);

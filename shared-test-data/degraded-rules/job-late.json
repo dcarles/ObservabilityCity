@@ -59,5 +59,7 @@
   "routes": null,
   "methods": null,
   "limit": null,
-  "parts": null
+  "parts": null,
+  "waitAmberSeconds": null,
+  "waitRedSeconds": null
 }

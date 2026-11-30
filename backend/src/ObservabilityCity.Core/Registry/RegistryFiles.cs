@@ -104,6 +104,10 @@ internal sealed class RoleDefaultsFile
     public ErrorThresholdsFile? Backlog { get; set; }
     /// <summary>When the number of messages waiting for a consumer turns amber and red, for a broker that reports counts and not ages. Off unless set.</summary>
     public ErrorThresholdsFile? BacklogCount { get; set; }
+    /// <summary>The longest a new message may wait before a worker picks it up (a queue's backlog divided by the rate its consumers take messages out), when it turns the worker amber and red: durations like 10m and 1h. Off unless set.</summary>
+    public WaitLimitFile? MaxWait { get; set; }
+    /// <summary>Daily time windows with their own wait limit, for example a nightly batch.</summary>
+    public List<WaitWindowFile>? MaxWaitWindows { get; set; }
     /// <summary>The fewest calls in a source's window that make the error share and latency worth judging. With fewer, the system is quiet.</summary>
     public int? MinCalls { get; set; }
     /// <summary>Whether link discovery looks for the calls systems of this role make (an api or a worker). Default yes.</summary>
@@ -131,6 +135,8 @@ internal sealed class SystemFile
     public ErrorThresholdsFile? Throttle { get; set; }
     public ErrorThresholdsFile? Backlog { get; set; }
     public ErrorThresholdsFile? BacklogCount { get; set; }
+    public WaitLimitFile? MaxWait { get; set; }
+    public List<WaitWindowFile>? MaxWaitWindows { get; set; }
     public int? MinCalls { get; set; }
     /// <summary>Whether link discovery looks for the calls this system makes. Without it, the pillar's or the defaults' choice.</summary>
     public bool? DiscoverLinks { get; set; }

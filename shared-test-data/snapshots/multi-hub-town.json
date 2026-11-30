@@ -83,7 +83,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.partner-gateway",
@@ -136,7 +138,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.event-broker",
@@ -189,7 +193,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.task-broker",
@@ -242,7 +248,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.egress",
@@ -295,7 +303,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.customer-db",
@@ -348,7 +358,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "hub.reference-db",
@@ -401,7 +413,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -545,7 +559,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "ord.orders-worker",
@@ -600,7 +616,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "ord.orders-db",
@@ -653,7 +671,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -801,7 +821,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "pay.payments-worker",
@@ -856,7 +878,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "pay.payments-db",
@@ -909,7 +933,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -1064,7 +1090,9 @@
             }
           ],
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "stk.stock-worker",
@@ -1119,7 +1147,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         },
         {
           "id": "stk.stock-db",
@@ -1172,7 +1202,9 @@
           "routes": null,
           "methods": null,
           "limit": null,
-          "parts": null
+          "parts": null,
+          "waitAmberSeconds": null,
+          "waitRedSeconds": null
         }
       ],
       "assets": [],
@@ -1293,7 +1325,9 @@
           }
         ],
         "limit": null,
-        "parts": null
+        "parts": null,
+        "waitAmberSeconds": null,
+        "waitRedSeconds": null
       },
       "calledBy": [
         "pay.payments-api"

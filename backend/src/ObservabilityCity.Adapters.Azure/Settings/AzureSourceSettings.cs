@@ -104,7 +104,8 @@ public sealed partial class AzureSourceSettings : SourceSettingsReader<AzureSour
             ToEntityMetric(f.Throughput),
             f.DeadLetterLinks.Count == 0 ? null : f.DeadLetterLinks.Select(l => new EntityRegionLink((l.Region ?? "").Trim(), new EntityLink(l.Name.Trim(), l.Url.Trim()))).ToList(),
             f.Flows.Count == 0 ? null : f.Flows.Select(x => new EntityFlow(x.Match, (x.Direction ?? "").Trim().ToLowerInvariant())).ToList(),
-            f.QueueLink is { } q ? new EntityLink(q.Name.Trim(), q.Url.Trim()) : null);
+            f.QueueLink is { } q ? new EntityLink(q.Name.Trim(), q.Url.Trim()) : null,
+            ToEntityMetric(f.Outgoing));
 
     private static EntityMetric? ToEntityMetric(EntityMetricFile? f) => f is null ? null : new EntityMetric(f.Metric.Trim(), f.Aggregation.Trim().ToLowerInvariant());
 
@@ -117,12 +118,12 @@ public sealed partial class AzureSourceSettings : SourceSettingsReader<AzureSour
         var rules = context.Scope.Resources.Select(r => r.Name).ToList();
         if (!rules.Contains(e.Resources))
             errors.Add($"{at}: resources '{e.Resources}' is not a rule of scope.resources.{(rules.Count == 0 ? " This file has no scope.resources." : $" Use {string.Join(", ", rules)}.")}{DidYouMean.Hint(e.Resources, rules)}");
-        if (e.Backlog is null && e.DeadLetter is null && e.Throughput is null) errors.Add($"{at}: it asks for no metric. Give backlog, deadLetter, throughput or any of them");
-        foreach (var (label, metric) in new[] { ("backlog", e.Backlog), ("deadLetter", e.DeadLetter), ("throughput", e.Throughput) })
+        if (e.Backlog is null && e.DeadLetter is null && e.Throughput is null && e.Outgoing is null) errors.Add($"{at}: it asks for no metric. Give backlog, deadLetter, throughput, outgoing or any of them");
+        foreach (var (label, metric) in new[] { ("backlog", e.Backlog), ("deadLetter", e.DeadLetter), ("throughput", e.Throughput), ("outgoing", e.Outgoing) })
         {
             if (metric is null) continue;
             if (string.IsNullOrWhiteSpace(metric.Metric)) errors.Add($"{at}.{label}: metric is empty; give the metric's name");
-            var allowed = label == "throughput" ? MetricGroup.Aggregations : MetricGroup.BrokerLevelAggregations; // last reads a level; a throughput is added up
+            var allowed = label is "throughput" or "outgoing" ? MetricGroup.Aggregations : MetricGroup.BrokerLevelAggregations; // last reads a level; a throughput is added up
             if (!allowed.Contains(metric.Aggregation.Trim().ToLowerInvariant()))
                 errors.Add($"{at}.{label}: aggregation '{metric.Aggregation}'. Use {string.Join(", ", allowed)}.{DidYouMean.Hint(metric.Aggregation, allowed)}");
         }
@@ -332,6 +333,8 @@ public sealed class EntitiesFile
     public EntityLinkFile? QueueLink { get; set; }
     /// <summary>The messages that arrive in an entity, for example a metric of incoming messages added up by total. Their rate sets how many boats sail to the consumer.</summary>
     public EntityMetricFile? Throughput { get; set; }
+    /// <summary>The messages taken out of an entity by its consumers, for example a metric of outgoing messages added up by total. With the backlog it gives how long a new message waits (the backlog divided by this rate), which the worker's maxWait limit judges.</summary>
+    public EntityMetricFile? Outgoing { get; set; }
     /// <summary>Entity name patterns, tried in order: the first that matches decides whose the entity is. An entity no pattern matches is left out.</summary>
     public List<EntityPatternFile> Patterns { get; set; } = [];
     /// <summary>Entities that stand for what a whole pillar sends to the others or receives from them (for example the topic the pillar publishes its events to, or the topic its incoming queues hang on). Each is a name pattern with the group pillar and a direction; the rate of its throughput metric is the pillar's rate.</summary>

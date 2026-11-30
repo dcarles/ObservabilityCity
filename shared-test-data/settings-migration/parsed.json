@@ -832,7 +832,8 @@
       "QueueLink": {
         "Name": "Azure queue",
         "Url": "https://portal.example.test/#@{directory}/resource{namespaceResourceId}/queues/{queue}/overview"
-      }
+      },
+      "Outgoing": null
     },
     "Providers": [],
     "KeepResolvedFor": null
@@ -1024,7 +1025,8 @@
       },
       "DeadLetterLinks": null,
       "Flows": null,
-      "QueueLink": null
+      "QueueLink": null,
+      "Outgoing": null
     },
     "Providers": [],
     "KeepResolvedFor": null
@@ -1205,7 +1207,8 @@
       },
       "DeadLetterLinks": null,
       "Flows": null,
-      "QueueLink": null
+      "QueueLink": null,
+      "Outgoing": null
     },
     "Providers": [],
     "KeepResolvedFor": null

@@ -45,9 +45,9 @@ public sealed record RouteReading(string Method, string Route, double PerSecond,
 /// <summary>What a pillar sends to the other pillars and receives from them, in messages a second over <paramref name="WindowSeconds"/>. A side nobody measures is null.</summary>
 public sealed record PillarFlowReading(double? Sent, double? Received, int WindowSeconds);
 
-/// <summary>One queue (or other broker entity) a consumer reads, with what waits in it and what is dead-lettered; a number the source cannot tell is null. ProducerGroup and ProducerService say whose outbox it is, when the entity's name does: the island and the service that publish what the consumer reads.</summary>
+/// <summary>One queue (or other broker entity) a consumer reads, with what waits in it and what is dead-lettered; a number the source cannot tell is null. OutPerSecond is how many messages a second the consumers took out of it over the source's window (null: not measured), which with the backlog says how long a new message waits. ProducerGroup and ProducerService say whose outbox it is, when the entity's name does: the island and the service that publish what the consumer reads.</summary>
 public sealed record QueueReading(string Name, double? Backlog, double? DeadLetters, double? PerSecond = null, string? ProducerGroup = null, string? ProducerService = null,
-    IReadOnlyList<MessageTypeReading>? Types = null, int TypesCut = 0, IReadOnlyList<DeadLetterRegionReading>? DeadLetterRegions = null, IReadOnlyList<QueueNamespaceReading>? Namespaces = null);
+    IReadOnlyList<MessageTypeReading>? Types = null, int TypesCut = 0, IReadOnlyList<DeadLetterRegionReading>? DeadLetterRegions = null, IReadOnlyList<QueueNamespaceReading>? Namespaces = null, double? OutPerSecond = null);
 
 /// <summary>A namespace of the broker that holds a queue: the id the cloud gives it (for a link to the queue's page) and its region, when it has one.</summary>
 public sealed record QueueNamespaceReading(string ResourceId, string? Region);

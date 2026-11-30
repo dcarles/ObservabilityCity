@@ -96,8 +96,8 @@ describe('the snapshot guard and queues', () => {
     const t = healthyTown() as any
     nodeOf(t).queues = [{ name: 'a', backlog: 3, deadLetters: 1, perSecond: 2.5, link: { name: 'Tool', url: 'https://t.example.test/a' } }, { name: '', backlog: 1 }, { name: 'b', backlog: 'x', link: { name: 'Tool', url: 'javascript:1' } }, 'junk']
     expect(nodeOf(checkSnapshot(t).snapshot!).queues).toEqual([
-      { name: 'a', backlog: 3, deadLetters: 1, link: { name: 'Tool', url: 'https://t.example.test/a' }, perSecond: 2.5, types: null, typesCut: 0, deadLetterRegions: null, queueLinks: null },
-      { name: 'b', backlog: null, deadLetters: null, link: null, perSecond: null, types: null, typesCut: 0, deadLetterRegions: null, queueLinks: null },
+      { name: 'a', backlog: 3, deadLetters: 1, link: { name: 'Tool', url: 'https://t.example.test/a' }, perSecond: 2.5, outPerSecond: null, waitSeconds: null, stalled: null, types: null, typesCut: 0, deadLetterRegions: null, queueLinks: null },
+      { name: 'b', backlog: null, deadLetters: null, link: null, perSecond: null, outPerSecond: null, waitSeconds: null, stalled: null, types: null, typesCut: 0, deadLetterRegions: null, queueLinks: null },
     ])
 
     delete nodeOf(t).queues

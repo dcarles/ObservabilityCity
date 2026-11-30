@@ -32,7 +32,9 @@ internal static class DegradedRules
         new("cpu", i => (i.Reading.Cpu ?? 0) >= i.Node.ResourceAmber, i => $"CPU {Pct(i.Reading.Cpu!.Value)}"),
         new("memory", i => (i.Reading.Memory ?? 0) >= i.Node.ResourceAmber, i => $"memory {Pct(i.Reading.Memory!.Value)}"),
         new("oldest-message", i => (i.Reading.OldestMessageSeconds ?? 0) >= i.Node.BacklogAmber, i => $"oldest message {Whole(i.Reading.OldestMessageSeconds!.Value / 60)} min"),
-        new("waiting-count", i => i.Node.BacklogCountAmber is { } waiting && (i.Reading.QueueDepth ?? 0) >= waiting, i => $"{Whole(i.Reading.QueueDepth!.Value)} waiting (line {Whole(i.Node.BacklogCountAmber!.Value)})"),
+        new("queue-wait", i => QueueWaits.Judges(i) && QueueWaits.Over(i).Count > 0, QueueWaits.Words),
+        // the count is judged only when the wait cannot be: no limit is set, or no queue has the rate it needs
+        new("waiting-count", i => !QueueWaits.Judges(i) && i.Node.BacklogCountAmber is { } waiting && (i.Reading.QueueDepth ?? 0) >= waiting, i => $"{Whole(i.Reading.QueueDepth!.Value)} waiting (line {Whole(i.Node.BacklogCountAmber!.Value)})"),
         new("store", i => (i.Utilisation ?? 0) >= i.Node.ResourceAmber || (i.Throttled ?? 0) >= i.Node.ThrottleAmber, StoreWords),
     ];
 

@@ -609,6 +609,10 @@ export interface components {
             /** Format: double */
             limit?: number | null;
             parts?: components["schemas"]["PartSnapshot"][] | null;
+            /** Format: double */
+            waitAmberSeconds?: number | null;
+            /** Format: double */
+            waitRedSeconds?: number | null;
         };
         OffscreenLink: {
             nodeId: string;
@@ -661,6 +665,11 @@ export interface components {
             typesCut?: number | null;
             deadLetterRegions?: components["schemas"]["DeadLetterRegionSnapshot"][] | null;
             queueLinks?: components["schemas"]["QueueLinkSnapshot"][] | null;
+            /** Format: double */
+            outPerSecond?: number | null;
+            /** Format: double */
+            waitSeconds?: number | null;
+            stalled?: boolean | null;
         };
         RegionSnapshot: {
             region: string;
