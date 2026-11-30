@@ -117,13 +117,13 @@ public sealed class HistoryTests : IDisposable
         Assert.False(store.Append(T0 + Gap, Frame(1), 1, 0));
         Assert.True(store.Append(T0 + TimeSpan.FromHours(1), Frame(2), 2, 0));
 
-        var hourOne = Path.Combine(_folder, "recorded", "2026-11-21", "10.jsonl.gz");
+        var hourOne = Path.Combine(_folder, "2026-11-21", "10.jsonl.gz");
         var lines = ReadLines(hourOne);
         Assert.Equal(2, lines.Count);
         Assert.NotNull(lines[0]["f"]);
         Assert.Null(lines[1]["f"]);
         Assert.NotNull(lines[1]["p"]);
-        Assert.NotNull(ReadLines(Path.Combine(_folder, "recorded", "2026-11-21", "11.jsonl.gz"))[0]["f"]);
+        Assert.NotNull(ReadLines(Path.Combine(_folder, "2026-11-21", "11.jsonl.gz"))[0]["f"]);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class HistoryTests : IDisposable
         var second = Store(); // the server started again
         second.Append(T0 + Gap * 3, Frame(4, 2), 6, 2);
 
-        Assert.Equal(3, ReadLines(Path.Combine(_folder, "recorded", "2026-11-21", "10.jsonl.gz")).Count);
+        Assert.Equal(3, ReadLines(Path.Combine(_folder, "2026-11-21", "10.jsonl.gz")).Count);
         Assert.True(JsonNode.DeepEquals(Frame(1), JsonNode.Parse(second.FrameAtOrBefore(T0 + Gap)!.Value.Json)));
         Assert.True(JsonNode.DeepEquals(Frame(4, 2), JsonNode.Parse(second.FrameAtOrBefore(T0 + Gap * 3)!.Value.Json)));
     }
@@ -147,7 +147,7 @@ public sealed class HistoryTests : IDisposable
         var store = Store();
         store.Append(T0, Frame(0), 0, 0);
         store.Append(T0 + Gap, Frame(1), 1, 0);
-        var file = Path.Combine(_folder, "recorded", "2026-11-21", "10.jsonl.gz");
+        var file = Path.Combine(_folder, "2026-11-21", "10.jsonl.gz");
         using (var stream = new FileStream(file, FileMode.Append)) stream.Write([0x1f, 0x8b, 0x08, 0x00, 0x01]); // the start of a member that never finished
 
         var found = Store().FrameAtOrBefore(T0 + Gap);
@@ -176,6 +176,23 @@ public sealed class HistoryTests : IDisposable
     }
 
     [Fact]
+    public void A_store_keeps_its_day_folders_and_its_index_folder_in_its_own_folder_and_neither_mistakes_the_other_for_a_day()
+    {
+        var store = Store();
+        store.Append(T0, Frame(0), 0, 0);
+        Assert.True(File.Exists(Path.Combine(_folder, "2026-11-21", "10.jsonl.gz")));
+        Assert.True(File.Exists(Path.Combine(_folder, "index", "2026-11-21.jsonl")));
+        Assert.False(Directory.Exists(Path.Combine(_folder, "recorded")));
+
+        // the index folder is not a day: tidying and rebuilding the index leave it alone, and pruning keeps it while a day is left
+        store.EnsureIndex();
+        store.Prune(T0 - TimeSpan.FromDays(1));
+        Assert.True(File.Exists(Path.Combine(_folder, "index", "2026-11-21.jsonl")));
+        Assert.Single(store.Points(T0 - TimeSpan.FromDays(1)));
+        Assert.True(store.Summary(T0 - TimeSpan.FromDays(1)).Bytes > 0);
+    }
+
+    [Fact]
     public void A_damaged_line_in_the_index_is_left_out_and_the_rest_is_used()
     {
         var store = Store();
@@ -199,8 +216,8 @@ public sealed class HistoryTests : IDisposable
         var removed = store.Prune(now - TimeSpan.FromDays(7));
 
         Assert.Equal(2, removed);
-        Assert.False(Directory.Exists(Path.Combine(_folder, "recorded", "2026-11-12")));
-        Assert.True(File.Exists(Path.Combine(_folder, "recorded", "2026-11-21", "10.jsonl.gz")));
+        Assert.False(Directory.Exists(Path.Combine(_folder, "2026-11-12")));
+        Assert.True(File.Exists(Path.Combine(_folder, "2026-11-21", "10.jsonl.gz")));
         Assert.Equal(2, store.Points(now - TimeSpan.FromDays(7)).Count);
         Assert.Equal(2, Directory.GetFiles(Path.Combine(_folder, "index")).Length); // the two days before the limit are gone, the others stay
     }
@@ -271,7 +288,7 @@ public sealed class HistoryTests : IDisposable
 
         var back = store.FrameAtOrBefore(T0 + Gap)!.Value;
         Assert.True(JsonNode.DeepEquals(HistoryRecorder.ToJson(changed), JsonNode.Parse(back.Json)));
-        var hour = ReadLines(Path.Combine(_folder, "recorded", "2026-11-21", "10.jsonl.gz"));
+        var hour = ReadLines(Path.Combine(_folder, "2026-11-21", "10.jsonl.gz"));
         Assert.True(hour[1].ToJsonString().Length < hour[0].ToJsonString().Length / 2, $"the change record is {hour[1].ToJsonString().Length} characters, the whole snapshot {hour[0].ToJsonString().Length}");
         Assert.Equal(snapshot.Totals.Degraded + snapshot.Totals.Down, FileHistoryStore.Counts(json).Unhealthy);
     }

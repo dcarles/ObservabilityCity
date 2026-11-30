@@ -14,14 +14,13 @@ public sealed record HistoryPoint(DateTimeOffset At, int Unhealthy, int Down);
 public sealed record HistorySummary(DateTimeOffset? Oldest, DateTimeOffset? Newest, int Frames, long Bytes);
 
 /// <summary>
-/// Frames of one environment, kept as plain files. One gzip file for each hour (<c>recorded/2026-11-21/10.jsonl.gz</c>, hours in UTC): its first line is a whole snapshot and each
+/// Frames of one environment, kept as plain files. One gzip file for each hour (<c>2026-11-21/10.jsonl.gz</c> in the store's own folder, hours in UTC): its first line is a whole snapshot and each
 /// later line only what changed since the one before (see <see cref="SnapshotPatch"/>). Every frame is its own gzip member appended to the file, so a crash loses at most the
-/// frame being written. A small index for each day (<c>index/2026-11-21.jsonl</c>) lists every frame with its counts, so the time bar loads without opening an hour file; a
+/// frame being written. A small index for each day (<c>index/2026-11-21.jsonl</c>, in the same folder) lists every frame with its counts, so the time bar loads without opening an hour file; a
 /// missing or damaged index is rebuilt from the hour files. Frames older than the limit are deleted whole, never the hour being written.
 /// </summary>
 public sealed class FileHistoryStore
 {
-    private const string RecordedFolder = "recorded";
     private const string IndexFolder = "index";
 
     private readonly string _root;
@@ -42,7 +41,9 @@ public sealed class FileHistoryStore
 
     private static string DayName(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static DateTimeOffset HourOf(DateTimeOffset at) => new(at.Year, at.Month, at.Day, at.Hour, 0, 0, TimeSpan.Zero);
-    private string HourFile(DateTimeOffset hour) => Path.Combine(_root, RecordedFolder, DayName(hour), hour.UtcDateTime.ToString("HH", CultureInfo.InvariantCulture) + ".jsonl.gz");
+    private string HourFile(DateTimeOffset hour) => Path.Combine(_root, DayName(hour), hour.UtcDateTime.ToString("HH", CultureInfo.InvariantCulture) + ".jsonl.gz");
+    /// <summary>The day folders sit beside the index folder, so a folder is a day's only when it is named like one.</summary>
+    private static bool IsDayFolder(string folder) => DateTimeOffset.TryParseExact(Path.GetFileName(folder), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     private string IndexFile(string day) => Path.Combine(_root, IndexFolder, day + ".jsonl");
 
     /// <summary>Saves one frame. The first frame of an hour (or after a restart) is a whole snapshot, the others hold the changes. Returns true when this frame started a new hour.</summary>
@@ -215,22 +216,18 @@ public sealed class FileHistoryStore
     {
         var points = Points(since);
         var bytes = 0L;
-        foreach (var folder in new[] { RecordedFolder, IndexFolder })
-        {
-            var path = Path.Combine(_root, folder);
-            if (Directory.Exists(path)) bytes += Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
-        }
+        if (Directory.Exists(_root)) bytes += Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
         return new HistorySummary(points.Count == 0 ? null : points[0].At, points.Count == 0 ? null : points[^1].At, points.Count, bytes);
     }
 
     /// <summary>Makes an index for every day that has hour files and none (or a damaged one that has fewer frames than its hours), by reading the hour files.</summary>
     public void EnsureIndex()
     {
-        var recorded = Path.Combine(_root, RecordedFolder);
+        var recorded = _root;
         if (!Directory.Exists(recorded)) return;
         lock (_gate)
         {
-            foreach (var dayFolder in Directory.EnumerateDirectories(recorded))
+            foreach (var dayFolder in Directory.EnumerateDirectories(recorded).Where(IsDayFolder))
             {
                 var day = Path.GetFileName(dayFolder);
                 var index = IndexFile(day);
@@ -291,7 +288,7 @@ public sealed class FileHistoryStore
         var removed = 0;
         lock (_gate)
         {
-            var recorded = Path.Combine(_root, RecordedFolder);
+            var recorded = _root;
             if (Directory.Exists(recorded))
             {
                 foreach (var file in Directory.EnumerateFiles(recorded, "*.jsonl.gz", SearchOption.AllDirectories).ToList())
@@ -301,7 +298,7 @@ public sealed class FileHistoryStore
                     removed++;
                 }
                 foreach (var folder in Directory.EnumerateDirectories(recorded).ToList())
-                    if (!Directory.EnumerateFileSystemEntries(folder).Any()) TryDelete(folder);
+                    if (IsDayFolder(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) TryDelete(folder);
             }
             var index = Path.Combine(_root, IndexFolder);
             if (Directory.Exists(index))
