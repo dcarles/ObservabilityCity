@@ -94,6 +94,8 @@ export class Building {
   private readonly halo: THREE.Sprite
   private readonly beaconAnchor = new THREE.Group()
   private level: BeaconLevel = 'green'
+  /** The colour the beacon shows right now. */
+  get beaconLevel(): BeaconLevel { return this.level }
   private readonly alert: THREE.Sprite
   private cloudHealth: HealthEventSnapshot | null = null
   private pulsePhase = Math.random() * 6
@@ -342,6 +344,11 @@ export class Building {
     const haloMat = this.halo.material as THREE.SpriteMaterial
     haloMat.color.copy(color)
     haloMat.opacity = this.level === 'grey' || this.level === 'off' ? 0 : 0.35 + 0.5 * pulse
+    // Light added to a bright day ground washes out to white, so by day the halo is painted as colour instead.
+    const day = document.documentElement.dataset.lighting === 'day'
+    const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending
+    if (haloMat.blending !== blend) { haloMat.blending = blend; haloMat.needsUpdate = true }
+    if (day) haloMat.opacity = Math.min(1, haloMat.opacity * 1.15)
 
     // Keep the halo readable from far away: a minimum size on screen, bigger for the alarming colours.
     const world = this.beaconAnchor.getWorldPosition(new THREE.Vector3())

@@ -7,7 +7,7 @@ import { kit } from '../assets/kit'
 import type { GroupSnapshot, NodeSnapshot, PillarFlowSnapshot, Snapshot } from '../types'
 import { palette } from '../themes/active'
 import { blockPad, bench, bridge, crates, fountain, junction, lamp, pier, prop, ring, roadBetween, ROAD_W, serviceLane, street, streetX } from './props'
-import { buildIslandBody, GROUND, makeOutline, scatterNature, type Outline, type Rect } from './island'
+import { buildIslandBody, setIslandRim, GROUND, makeOutline, scatterNature, type Outline, type Rect } from './island'
 import { layoutWithHubRoom } from './hubRoom'
 import { CURB, DOCK_X, HUB_PLOT, LANE_Z, PAD_D, PAD_W, coastScan, coastScanZ, hubBenches, hubFree, laneStart, padX, placeHubBuildings, placeHubClusters, planIsland, rectsTouch, rowEdge, type HubCluster, type Placed, type Plan } from './plan'
 import { hashString } from './random'
@@ -130,7 +130,25 @@ export interface EventSite {
   yaw: number
 }
 
-export interface IslandLabel { id: string; name: string; color: string; vendor: boolean; x: number; z: number }
+/** The health of an island: the worst beacon of its buildings (a plain loop, it runs every frame). */
+function levelOf(buildings: ReadonlyMap<string, Building>): 'green' | 'amber' | 'red' {
+  let worst: 'green' | 'amber' | 'red' = 'green'
+  for (const b of buildings.values()) {
+    const l = b.beaconLevel
+    if (l === 'red') return 'red'
+    if (l === 'amber') worst = 'amber'
+  }
+  return worst
+}
+
+export interface IslandLabel {
+  id: string; name: string; color: string; vendor: boolean; x: number; z: number
+  /** The short code a crowded sign shows instead of the name: the pillar's id. A third party has none. */
+  code: string | null
+  /** Points along the coast, in the world (x, z), and the direction away from the hub (a unit vector in x, z). */
+  coast: { x: number; z: number }[]
+  outX: number; outZ: number
+}
 
 /** Half the length of the piece of ring road in front of a bridge that joins it, in world units: a little more than the bridge's own road is wide. */
 const JUNCTION_HALF = 3.6
@@ -224,9 +242,12 @@ export class Town {
     this.layout = new Map()
   }
 
+  private labelCache: IslandLabel[] | null = null
+
   build(s: Snapshot): void {
     this.snapshotId = ''
     this.hitCache = {}
+    this.labelCache = null
     const hub = s.groups.find((g) => g.isHub)
     const pillars = s.groups.filter((g) => !g.isHub)
     const routes: Route[] = []
@@ -727,6 +748,9 @@ export class Town {
     for (const [id, b] of this.buildings) {
       try { b.update(dt, time, camera) } catch (e) { this.report(`update ${id}`, e) }
     }
+    const day = document.documentElement.dataset.lighting === 'day'
+    for (const isl of this.islands) setIslandRim(isl.root, levelOf(isl.buildings), day)
+    for (const vi of new Set(this.vendors.values())) setIslandRim(vi.root, levelOf(vi.buildings), day)
     for (const isl of this.islands) {
       try { isl.harbour?.update(isl.messaging, time, camera) } catch (e) { this.report(`harbour ${isl.group.id}`, e) }
     }
@@ -773,15 +797,17 @@ export class Town {
     id: string; buildings: number; kinds: string[]; configError: string | null
     bridge: boolean; pier: boolean; lane: boolean; crossings: number
     crates: number; brokenCrates: number; alarm: boolean; sky: SkyStatus
+    /** The colour of the island's health border: the worst beacon of its buildings. */
+    health: 'green' | 'amber' | 'red'
   } | null {
     const none = { kinds: [], bridge: false, pier: false, lane: false, crossings: 0, crates: 0, brokenCrates: 0, alarm: false }
-    if (groupId === 'hub' && this.hubWeather) return { id: groupId, buildings: 0, configError: null, ...none, sky: this.hubWeather.status() }
+    if (groupId === 'hub' && this.hubWeather) return { id: groupId, buildings: 0, configError: null, ...none, sky: this.hubWeather.status(), health: 'green' }
     const isl = this.islands.find((i) => i.group.id === groupId)
     if (!isl) return null
     return {
       id: groupId, buildings: isl.buildings.size, kinds: [...isl.buildings.values()].map((b) => b.kind), configError: isl.group.configError ?? null,
       bridge: isl.links.bridge, pier: isl.harbour !== null, lane: this.boatLanes.has(groupId), crossings: this.crossings.get(groupId) ?? 0,
-      ...(isl.harbour?.status() ?? { crates: 0, brokenCrates: 0, alarm: false }), sky: isl.weather.status(),
+      ...(isl.harbour?.status() ?? { crates: 0, brokenCrates: 0, alarm: false }), sky: isl.weather.status(), health: levelOf(isl.buildings),
     }
   }
 
@@ -1132,7 +1158,7 @@ export class Town {
     root.rotation.y = Math.atan2(-center.x, -center.z)
 
     const outline = makeOutline(hashString(g.id), plan.rx, plan.rz, 0.06)
-    root.add(buildIslandBody(outline))
+    root.add(buildIslandBody(outline, true))
     // everything that never changes goes in here, and is merged into a few meshes once the island is built
     const decor = new THREE.Group()
     root.add(decor)
@@ -1600,9 +1626,21 @@ export class Town {
 
   /** Every island of the town (pillars and third parties, not the hub) by name, with the colour of its sign and where its middle is. */
   islandLabels(): IslandLabel[] {
-    const pillars = this.islands.map((i) => ({ id: i.group.id, name: i.group.displayName, color: i.group.color, vendor: false, x: i.root.position.x, z: i.root.position.z }))
-    const vendors = [...new Set(this.vendors.values())].map((v) => ({ id: v.id, name: v.name, color: VENDOR_COLOR, vendor: true, x: v.root.position.x, z: v.root.position.z }))
-    return [...pillars, ...vendors]
+    if (this.labelCache) return this.labelCache
+    const make = (root: THREE.Object3D, outline: Outline, id: string, name: string, color: string, vendor: boolean): IslandLabel => {
+      root.updateMatrixWorld(true)
+      const step = Math.max(1, Math.floor(outline.points.length / 28))
+      const coast: { x: number; z: number }[] = []
+      for (let i = 0; i < outline.points.length; i += step) {
+        const w = root.localToWorld(new THREE.Vector3(outline.points[i].x, 0, outline.points[i].y))
+        coast.push({ x: w.x, z: w.z })
+      }
+      const len = Math.hypot(root.position.x, root.position.z) || 1
+      return { id, name, color, vendor, x: root.position.x, z: root.position.z, code: vendor ? null : id.toUpperCase(), coast, outX: root.position.x / len, outZ: root.position.z / len }
+    }
+    const pillars = this.islands.map((i) => make(i.root, i.outline, i.group.id, i.group.displayName, i.group.color, false))
+    const vendors = [...new Set(this.vendors.values())].map((v) => make(v.root, v.outline, v.id, v.name, VENDOR_COLOR, true))
+    return (this.labelCache = [...pillars, ...vendors])
   }
 
   /** The island whose ground is under the point (x, z) of the world, or null for the sea, the hub and the airport. */

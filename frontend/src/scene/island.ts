@@ -74,8 +74,34 @@ function slab(points: THREE.Vector2[], top: number, bottom: number, capColor: st
 
 export const GROUND = 0.55
 
-/** The island body: shallow water rings, foam, beach, cliff and grass. */
-export function buildIslandBody(outline: Outline): THREE.Group {
+/** A flat band between two coastlines (`inner` and `outer` are offsets of the island's outline; the band is `name`d when it takes the health colour). */
+function band(points: THREE.Vector2[], inner: number, outer: number, y: number, color: string, name = '', opacity = 1): THREE.Mesh {
+  const shape = shapeOf(offsetPolygon(points, outer))
+  shape.holes.push(new THREE.Path(offsetPolygon(points, inner).map((p) => new THREE.Vector2(p.x, -p.y)).reverse()))
+  const g = new THREE.ShapeGeometry(shape)
+  g.rotateX(-Math.PI / 2)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: opacity < 1, opacity, depthWrite: opacity === 1 }))
+  m.position.y = y
+  m.name = name
+  return m
+}
+
+const RIM = 'health-rim'
+
+/** By day the health border takes deeper colours so that it reads on bright grass and sand; at dusk it takes the beacon colours. */
+const DAY_RIM = { green: '#2bff6e', amber: '#f08a00', red: '#e01818' }
+
+/** Paints the health border round an island's coast (the band and the glow outside it) in the colour of its worst building. */
+export function setIslandRim(body: THREE.Object3D, level: 'green' | 'amber' | 'red', day: boolean): void {
+  const colour = (day ? DAY_RIM : palette.beacon)[level]
+  const key = `${level}${day}`
+  if (body.userData.rimKey === key) return
+  body.userData.rimKey = key
+  body.traverse((o) => { if (o.name === RIM) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(colour) })
+}
+
+/** The island body: shallow water rings, foam, beach, cliff and grass. A pillar's or a third party's island also gets the band that shows its health (see setIslandRim). */
+export function buildIslandBody(outline: Outline, healthBorder = false): THREE.Group {
   const c = palette.island
   const g = new THREE.Group()
   g.add(
@@ -85,6 +111,17 @@ export function buildIslandBody(outline: Outline): THREE.Group {
     slab(offsetPolygon(outline.points, 1.15), 0.34, -1.2, c.sand, c.sand),
     slab(outline.points, GROUND, -1.6, c.grass, c.cliff),
   )
+  if (healthBorder) {
+    const dark = '#0b3d1a'
+    g.userData.healthBorder = true
+    g.add(
+      band(outline.points, 4.5, 7.4, 0.37, palette.beacon.green, RIM, 0.35), // the glow
+      band(outline.points, 3.5, 4.5, 0.38, dark),
+      band(outline.points, 3.0, 3.5, 0.39, '#ffffff'),
+      band(outline.points, 0.0, 3.0, 0.4, palette.beacon.green, RIM),
+      band(outline.points, -1.0, 0.0, 0.58, dark),
+    )
+  }
   return g
 }
 

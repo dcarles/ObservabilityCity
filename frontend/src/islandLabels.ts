@@ -1,8 +1,9 @@
 // Name signs for the islands, seen from the air. From far away the buildings are too small to tell which island is which, so each island gets its name
-// floating over it. Close up the signs fade out, so they never cover the buildings. Plain DOM over the canvas, so the text stays sharp at any size.
+// beside it, on the side with open sea (see islandSignPlacement). Close up the signs fade out. Plain DOM over the canvas, so the text stays sharp at any size.
 
 import * as THREE from 'three'
 import type { IslandLabel } from './scene/town'
+import { placeSigns, type SignIsland } from './islandSignPlacement'
 
 /** The camera's distance from what it looks at, up to which no sign shows, and the distance from which every sign is fully shown. */
 export const LABELS_FROM = 110
@@ -15,8 +16,9 @@ export function labelOpacity(distance: number): number {
 
 export class IslandLabels {
   private readonly el: HTMLElement
-  private readonly tags = new Map<string, HTMLElement>()
+  private readonly tags = new Map<string, { tag: HTMLElement; full: { w: number; h: number }; code: { w: number; h: number } | null; wall: boolean }>()
   private readonly v = new THREE.Vector3()
+  private shown: { id: string; name: string; mode: 'full' | 'code' | 'hidden' }[] = []
 
   constructor(host: HTMLElement = document.body) {
     this.el = document.createElement('div')
@@ -25,34 +27,70 @@ export class IslandLabels {
     host.appendChild(this.el)
   }
 
-  /** Puts each sign over its island for this frame. `distance` is how far the camera is from its target. */
+  private screen(x: number, z: number, camera: THREE.Camera, width: number, height: number): { x: number; y: number; behind: boolean } {
+    this.v.set(x, 0.6, z).project(camera)
+    return { x: ((this.v.x + 1) / 2) * width, y: ((1 - this.v.y) / 2) * height, behind: this.v.z >= 1 }
+  }
+
+  /** The sign's tag, made once, with the size of its name and of its code as they take on screen. */
+  private tagOf(l: IslandLabel): { tag: HTMLElement; full: { w: number; h: number }; code: { w: number; h: number } | null; wall: boolean } {
+    const wall = document.body.classList.contains('wall')
+    let t = this.tags.get(l.id)
+    if (t && t.wall === wall) return t
+    const tag = t?.tag ?? document.createElement('div')
+    if (!t) {
+      tag.className = `island-label${l.vendor ? ' vendor' : ''}`
+      tag.dataset.id = l.id
+      this.el.appendChild(tag)
+    }
+    tag.style.visibility = 'hidden'
+    tag.style.display = ''
+    tag.textContent = l.name
+    const full = { w: tag.offsetWidth, h: tag.offsetHeight }
+    let code: { w: number; h: number } | null = null
+    if (l.code) { tag.textContent = l.code; code = { w: tag.offsetWidth, h: tag.offsetHeight } }
+    tag.textContent = l.name
+    t = { tag, full, code, wall }
+    this.tags.set(l.id, t)
+    return t
+  }
+
+  /** Puts each sign by its island for this frame. `distance` is how far the camera is from its target. */
   update(labels: readonly IslandLabel[], camera: THREE.Camera, distance: number, width: number, height: number): void {
     const opacity = labelOpacity(distance)
     this.el.style.opacity = String(opacity)
     this.el.hidden = opacity === 0
     if (opacity === 0) return
     const ids = new Set(labels.map((l) => l.id))
-    for (const [id, tag] of this.tags) if (!ids.has(id)) { tag.remove(); this.tags.delete(id) }
+    for (const [id, t] of this.tags) if (!ids.has(id)) { t.tag.remove(); this.tags.delete(id) }
+
+    const islands: SignIsland[] = []
     for (const l of labels) {
-      let tag = this.tags.get(l.id)
-      if (!tag) {
-        tag = document.createElement('div')
-        tag.className = `island-label${l.vendor ? ' vendor' : ''}`
-        tag.dataset.id = l.id
-        tag.textContent = l.name
-        tag.style.borderColor = l.color
-        this.el.appendChild(tag)
-        this.tags.set(l.id, tag)
-      }
-      this.v.set(l.x, 8, l.z).project(camera)
-      const on = this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1
-      tag.style.display = on ? '' : 'none'
-      if (on) tag.style.transform = `translate(-50%, -50%) translate(${((this.v.x + 1) / 2) * width}px, ${((1 - this.v.y) / 2) * height}px)`
+      const t = this.tagOf(l)
+      const c = this.screen(l.x, l.z, camera, width, height)
+      const out = this.screen(l.x + l.outX * 10, l.z + l.outZ * 10, camera, width, height)
+      const dx = out.x - c.x, dy = out.y - c.y
+      const len = Math.hypot(dx, dy) || 1
+      const polygon = l.coast.map((p) => this.screen(p.x, p.z, camera, width, height))
+      if (c.behind) continue
+      islands.push({ id: l.id, polygon, centre: c, outward: { x: dx / len, y: dy / len }, full: t.full, code: t.code, vendor: l.vendor })
+    }
+    const spots = placeSigns(islands, { w: width, h: height })
+    this.shown = []
+    for (const l of labels) {
+      const t = this.tags.get(l.id)!
+      const spot = spots.get(l.id)
+      this.shown.push({ id: l.id, name: l.name, mode: spot ? spot.mode : 'hidden' })
+      if (!spot) { t.tag.style.display = 'none'; continue }
+      t.tag.style.display = ''
+      t.tag.style.visibility = ''
+      t.tag.textContent = spot.mode === 'code' ? l.code! : l.name
+      t.tag.style.transform = `translate(-50%, -50%) translate(${spot.x}px, ${spot.y}px)`
     }
   }
 
-  /** The names on screen right now. For tests. */
-  names(): { id: string; name: string; shown: boolean }[] {
-    return [...this.tags].map(([id, t]) => ({ id, name: t.textContent ?? '', shown: t.style.display !== 'none' && !this.el.hidden }))
+  /** The names on screen right now, with whether each is shown in full, as its code, or not at all. For tests. */
+  names(): { id: string; name: string; shown: boolean; mode: 'full' | 'code' | 'hidden' }[] {
+    return this.shown.map((s) => ({ id: s.id, name: s.name, shown: s.mode !== 'hidden' && !this.el.hidden, mode: s.mode }))
   }
 }
