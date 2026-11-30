@@ -606,6 +606,9 @@ export interface components {
             serviceCode?: string | null;
             routes?: components["schemas"]["RouteSnapshot"][] | null;
             methods?: components["schemas"]["MethodSnapshot"][] | null;
+            /** Format: double */
+            limit?: number | null;
+            parts?: components["schemas"]["PartSnapshot"][] | null;
         };
         OffscreenLink: {
             nodeId: string;

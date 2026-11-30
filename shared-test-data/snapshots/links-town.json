@@ -88,7 +88,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.service-bus",
@@ -139,7 +141,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.egress",
@@ -190,7 +194,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.customer-db",
@@ -241,7 +247,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -382,7 +390,9 @@
               "perSecond": 0.8080808080808081,
               "share": 0.025252525252525252
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ful.orders-worker",
@@ -435,7 +445,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "ful.orders-db",
@@ -486,7 +498,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -574,7 +588,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "wrk.batch-db",
@@ -625,7 +641,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -759,7 +777,9 @@
               "perSecond": 0.5853658536585366,
               "share": 0.024390243902439022
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "nom.catalog-cache",
@@ -810,7 +830,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -913,7 +935,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -1049,7 +1073,9 @@
               "perSecond": 0.4715127701375246,
               "share": 0.029469548133595286
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "leg.feed-worker",
@@ -1102,7 +1128,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "leg.feed-db",
@@ -1153,7 +1181,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -1258,7 +1288,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -1373,7 +1405,9 @@
             "perSecond": 1.6869009584664538,
             "share": 0.01757188498402556
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "ful.orders-api",
@@ -1491,7 +1525,9 @@
             "perSecond": 2.3578947368421055,
             "share": 0.024561403508771933
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "nom.catalog-api"
@@ -1608,7 +1644,9 @@
             "perSecond": 2.4935064935064934,
             "share": 0.025974025974025976
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "ful.orders-worker"

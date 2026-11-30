@@ -86,7 +86,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.service-bus",
@@ -137,7 +139,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.egress",
@@ -188,7 +192,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.customer-db",
@@ -239,7 +245,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -390,7 +398,9 @@
               "perSecond": 0.4976671850699845,
               "share": 0.015552099533437017
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.audit-cache",
@@ -441,7 +451,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.orders-worker",
@@ -494,7 +506,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.tools-cron",
@@ -562,7 +576,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.orders-db",
@@ -834,7 +850,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -969,7 +987,9 @@
               "perSecond": 0.4519774011299435,
               "share": 0.018832391713747645
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "bb.billing-db",
@@ -1086,7 +1106,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "bb.shared-db",
@@ -1137,7 +1159,40 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": 4000,
+          "parts": [
+            {
+              "name": "",
+              "kind": "Shared",
+              "state": "Healthy",
+              "utilisation": 0.5,
+              "throttled": 0,
+              "requestsPerSecond": 16.799999999999997,
+              "limit": 4000,
+              "idle": null
+            },
+            {
+              "name": "lookups",
+              "kind": "Dedicated",
+              "state": "Healthy",
+              "utilisation": 0.35,
+              "throttled": 0,
+              "requestsPerSecond": 3.5999999999999996,
+              "limit": 4000,
+              "idle": null
+            },
+            {
+              "name": "rates",
+              "kind": "Dedicated",
+              "state": "Healthy",
+              "utilisation": 0.35,
+              "throttled": 0,
+              "requestsPerSecond": 3.5999999999999996,
+              "limit": 4000,
+              "idle": null
+            }
+          ]
         }
       ],
       "assets": [],

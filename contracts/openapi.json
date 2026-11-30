@@ -1938,6 +1938,18 @@
               "$ref": "#/components/schemas/MethodSnapshot"
             },
             "nullable": true
+          },
+          "limit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartSnapshot"
+            },
+            "nullable": true
           }
         }
       },

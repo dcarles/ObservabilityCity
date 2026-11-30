@@ -81,7 +81,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.service-bus",
@@ -132,7 +134,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.egress",
@@ -183,7 +187,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "hub.customer-db",
@@ -234,7 +240,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -375,7 +383,9 @@
               "perSecond": 0.4976671850699845,
               "share": 0.015552099533437017
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.orders-worker",
@@ -428,7 +438,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "aa.orders-db",
@@ -479,7 +491,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -632,7 +646,9 @@
               "perSecond": 0.5517241379310345,
               "share": 0.017241379310344827
             }
-          ]
+          ],
+          "limit": null,
+          "parts": null
         },
         {
           "id": "cc.notify-worker",
@@ -685,7 +701,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         },
         {
           "id": "cc.notify-db",
@@ -736,7 +754,9 @@
           "backlogCountRed": null,
           "serviceCode": null,
           "routes": null,
-          "methods": null
+          "methods": null,
+          "limit": null,
+          "parts": null
         }
       ],
       "assets": [],
@@ -855,7 +875,9 @@
             "perSecond": 0.3575418994413408,
             "share": 0.022346368715083803
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "aa.orders-api"
@@ -972,7 +994,9 @@
             "perSecond": 0.22178217821782184,
             "share": 0.0231023102310231
           }
-        ]
+        ],
+        "limit": null,
+        "parts": null
       },
       "calledBy": [
         "cc.notify-worker"

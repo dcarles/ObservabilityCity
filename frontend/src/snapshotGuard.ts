@@ -346,6 +346,9 @@ function checkNode(n: unknown, groupId: string, ids: Set<string>, problems: stri
     : null
   // null is a store without tenants; a list, even an empty one, is a store with a database for each tenant
   out.tenants = Array.isArray(n.tenants) ? checkUnits(n.tenants, n.id, problems) : null
+  // a database with no tenants carries its own limit and parts
+  out.limit = isFiniteNumber(n.limit) ? n.limit : null
+  out.parts = Array.isArray(n.parts) && n.parts.length > 0 ? checkParts(n.parts) : null
   return out as unknown as NodeSnapshot
 }
 
@@ -389,7 +392,7 @@ function checkParts(list: unknown[]): PartSnapshot[] {
       throttled: isFiniteNumber(p.throttled) ? p.throttled : null,
       requestsPerSecond: isFiniteNumber(p.requestsPerSecond) ? p.requestsPerSecond : 0,
       limit: isFiniteNumber(p.limit) && p.limit > 0 ? p.limit : null,
-      ...(p.idle === true ? { idle: true } : {}),
+      idle: p.idle === true ? true : null,
     })
   }
   return out

@@ -18,7 +18,7 @@ labels:
 # The database engines this town uses. A database says engine: <id>; the name and the type shown come from here. Every engine belongs to one of the fixed types:
 # relational, document, key-value, wide-column, graph, time-series, analytical, vector.
 databaseEngines:
-  cosmos:    { name: Cosmos DB,  type: document }
+  cosmos:    { name: Cosmos DB,  type: document, partLabel: container }
   sqlserver: { name: SQL Server, type: relational }
   postgres:  { name: PostgreSQL, type: relational }
   mongodb:   { name: MongoDB,    type: document }

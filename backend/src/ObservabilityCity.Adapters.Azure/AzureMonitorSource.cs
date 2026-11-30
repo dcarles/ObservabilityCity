@@ -432,7 +432,11 @@ public sealed class AzureMonitorSource(
         // each region's own CPU and memory, for the resources that report them and say where they are
         var regions = values.Where(v => v.Region is not null && (v.Signals.ContainsKey("cpu") || v.Signals.ContainsKey("memory"))).GroupBy(v => v.Region!, StringComparer.OrdinalIgnoreCase)
             .Select(g => new RegionReading(g.Key, null, Max(g, "cpu"), Max(g, "memory"))).OrderBy(r => r.Region, StringComparer.Ordinal).ToList();
-        return new NodeReading(at, true, 0, 0, 0, 0, 0, 0, cpu, memory, utilisation, throttled, Tenants: tenants.Count == 0 ? null : tenants, Regions: regions.Count == 0 ? null : regions);
+        // a database with no tenant databases of its own has its limit and parts on itself: they come from its resources that name no tenant
+        var own = values.Where(v => v.Tenant is null).ToList();
+        var ownParts = PartsOf(own);
+        return new NodeReading(at, true, 0, 0, 0, 0, 0, 0, cpu, memory, utilisation, throttled, Tenants: tenants.Count == 0 ? null : tenants, Regions: regions.Count == 0 ? null : regions,
+            Limit: own.Count == 0 ? null : Max(own, "limit"), Parts: ownParts);
     }
 
     /// <summary>A tenant's parts from its resources' (usually one): a part of the same kind and name in several of them is as busy as its busiest. Null when no resource was split.</summary>

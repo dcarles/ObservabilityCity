@@ -135,6 +135,21 @@ test.describe('the tenant yard', () => {
     expect(st.beacon).not.toBe('red')
   })
 
+  test('a database with no tenants shows what it is provisioned at, and names the one container that throttles', async ({ town, page }) => {
+    await town.effect('bb.shared-db/rates', 'Saturate')
+    await town.until('bb.shared-db', (n) => (n.throttled ?? 0) > 0)
+    await town.step(8)
+    await page.locator('#search-input').fill('Shared DB')
+    await page.locator('#search-results .hit').first().click()
+    await expect(page.locator('#inspector .row', { has: page.getByText('Provisioned', { exact: true }) })).toContainText(/\d/)
+    await expect(page.locator('#inspector .row.part').first()).toContainText('rates')
+    await expect(page.locator('#inspector')).toContainText(/other .* fine/)
+    // only a dedicated container is in trouble: the database is amber, not red
+    const st = await town.inspect('bb.shared-db')
+    expect(st.state).toBe('Degraded')
+    expect(st.beacon).not.toBe('red')
+  })
+
   test('the inspector lists the tenant that is turning requests away first, with its own figure', async ({ town, page }) => {
     await town.effect(`${DB}#borealis`, 'Saturate')
     await town.until(DB, (n) => (n.throttled ?? 0) > 0)

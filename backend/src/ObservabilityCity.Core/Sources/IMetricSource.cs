@@ -31,7 +31,9 @@ public sealed record NodeReading(
     IReadOnlyList<RegionReading>? Regions = null,
     IReadOnlyList<QueueReading>? Queues = null,
     PillarFlowReading? Flow = null,
-    IReadOnlyList<RouteReading>? Routes = null)
+    IReadOnlyList<RouteReading>? Routes = null,
+    double? Limit = null,
+    IReadOnlyList<PartReading>? Parts = null)
 {
     /// <summary>The key a pillar's flow is reported under: a reading with only <see cref="Flow"/> set, for a pillar and not for a node.</summary>
     public static string FlowKey(string groupId) => "flow:" + groupId;
