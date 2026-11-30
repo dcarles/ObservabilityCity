@@ -30,7 +30,7 @@ public class AzureSettingsMigrationTests
         ("metrics-over-of-over", "messaging-town-a", "over: { metric: ProvisionedThroughput, aggregation: maximum }", "over: { metric: ProvisionedThroughput, aggregation: maximum, scale: 2, over: { metric: X } }"),
         ("metrics-empty-metric", "function-town-a", "cpu: { metric: CpuPercentage, aggregation: average, scale: 0.01 }", "cpu: { aggregation: average }"),
         ("entities-unknown-rule", "messaging-town-a", "      resources: broker", "      resources: brokr"),
-        ("entities-pattern-groups", "messaging-town-a", "'^q-[a-z]+-[a-z]+-to-(?<service>[a-z]+)$'", "'^q-(?<producer>[a-z]+)-[a-z]+-to-[a-z]+$'"),
+        ("entities-pattern-groups", "messaging-town-a", "'^q-[a-z]+-[a-z]+-to-(?<service>[a-z]+)$'", "'^q-(?<producerGroup>[a-z]+)-[a-z]+-to-[a-z]+$'"),
         ("entities-bad-pattern", "messaging-town-a", "'^q-[a-z]+-[a-z]+-to-(?<service>[a-z]+)$'", "'^q-(['"),
         ("entities-dead-letter-link", "messaging-town-a", "url: \"https://support.example.test/queues/{queue}?team={pillar}&service={service}\"", "url: \"support.example.test/{queu}\""),
         ("entities-aggregation-and-interval", "messaging-town-a", "      backlog: { metric: ActiveMessages, aggregation: average }", "      backlog: { metric: ActiveMessages, aggregation: avg }\n      interval: 2m"),

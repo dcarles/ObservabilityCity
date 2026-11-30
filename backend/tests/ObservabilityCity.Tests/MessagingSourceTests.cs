@@ -359,6 +359,38 @@ public class MessagingSourceTests
     }
 
     [Fact]
+    public async Task A_queue_with_a_backlog_and_no_figure_for_what_is_taken_out_has_none_taken_out_when_the_metric_came_back_for_another_queue()
+    {
+        var folder = CopyWith(yaml => yaml.Replace("throughput: { metric: IncomingMessages, aggregation: total }", "throughput: { metric: IncomingMessages, aggregation: total }\n      outgoing: { metric: OutgoingMessages, aggregation: total }"));
+        try
+        {
+            var http = new CannedHttp().Respond(r =>
+            {
+                var query = Uri.UnescapeDataString(r.Uri!.Query);
+                if (query.Contains("OutgoingMessages")) return CannedHttp.Reply("""
+                    { "value": [
+                      { "name": { "value": "OutgoingMessages" }, "timeseries": [
+                        { "metadatavalues": [ { "name": { "value": "entityname" }, "value": "q-al-ord-in" } ], "data": [ { "total": 30 } ] } ] } ] }
+                    """);
+                return CannedHttp.Reply("""
+                    { "value": [ { "name": { "value": "ActiveMessages" }, "timeseries": [
+                        { "metadatavalues": [ { "name": { "value": "entityname" }, "value": "q-al-ord-in" } ], "data": [ { "average": 5 } ] },
+                        { "metadatavalues": [ { "name": { "value": "entityname" }, "value": "q-zz-led-to-ord" } ], "data": [ { "average": 384 } ] } ] } ] }
+                    """);
+            });
+            var (source, registry) = await Messaging(folder, http);
+
+            var readings = await source.PollAsync(registry, CancellationToken.None);
+
+            var stuck = readings["aa.orders-worker"].Queues!.Single(q => q.Name == "q-zz-led-to-ord");
+            Assert.Equal(0, stuck.OutPerSecond!.Value);
+            Assert.Null(stuck.PerSecond); // the incoming metric came back for no queue at all: unknown, not 0
+            Assert.True(QueueWaits.Of(stuck).Stalled);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public void The_messages_taken_out_are_added_up_like_the_arrivals_so_last_is_refused()
     {
         var folder = CopyWith(yaml => yaml.Replace("throughput: { metric: IncomingMessages, aggregation: total }", "throughput: { metric: IncomingMessages, aggregation: total }\n      outgoing: { metric: OutgoingMessages, aggregation: last }"));
@@ -453,13 +485,13 @@ public class MessagingSourceTests
     }
 
     [Fact]
-    public void A_route_needs_both_groups_that_name_the_publisher()
+    public void A_publishers_group_needs_the_publishers_service()
     {
         var folder = CopyOf(TownRoutes, yaml => yaml.Replace("(?<producer>[a-z]+)", "[a-z]+"));
         try
         {
             var ex = Assert.ThrowsAny<Exception>(() => RegistryLoader.Load(folder, TestAdapters.Azure));
-            Assert.Contains("a route needs both groups", ex.Message);
+            Assert.Contains("names the group of a publisher", ex.Message);
         }
         finally { Directory.Delete(folder, true); }
     }

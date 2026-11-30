@@ -180,9 +180,9 @@ public sealed partial class AzureSourceSettings : SourceSettingsReader<AzureSour
                 var regex = new Regex(e.Patterns[i].Match, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
                 var names = regex.GetGroupNames();
                 if (!names.Contains("service")) errors.Add($"{at}.patterns[{i}]: the match has no group named 'service'. Write it as (?<service>...)");
-                // the publisher is named by both groups or by neither
-                if (names.Contains("producer") != GroupWords.HasGroup(names, GroupWords.ProducerGroup))
-                    errors.Add($"{at}.patterns[{i}]: a route needs both groups, (?<producerGroup>...) (older name producerPillar) and (?<producer>...); this match has only {(names.Contains("producer") ? "producer" : names.Contains(GroupWords.ProducerGroup) ? GroupWords.ProducerGroup : GroupWords.OlderProducerGroup)}");
+                // the publisher's service may be named alone (it is then one of the reader's own group); a publisher's group alone names nobody
+                if (GroupWords.HasGroup(names, GroupWords.ProducerGroup) && !names.Contains("producer"))
+                    errors.Add($"{at}.patterns[{i}]: (?<producerGroup>...) (older name producerPillar) names the group of a publisher, so the match also needs (?<producer>...) for its service");
             }
             catch (ArgumentException ex) { errors.Add($"{at}.patterns[{i}]: the match is not a valid regular expression: {ex.Message}"); }
         }
