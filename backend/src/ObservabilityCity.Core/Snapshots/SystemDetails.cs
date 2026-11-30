@@ -87,8 +87,8 @@ public static class SystemDetails
             Row("slaP99Ms", Ms(n.SlaP99Ms)),
             Row("errors.amber", Pct(n.ErrorAmber)),
             Row("errors.red", Pct(n.ErrorRed)),
-            Row("resources.amber", Pct(n.ResourceAmber)),
-            Row("resources.red", Pct(n.ResourceRed)),
+            Row("resources.amber", n.ResourcesOff ? "off" : Pct(n.ResourceAmber)),
+            Row("resources.red", n.ResourcesOff ? "off" : Pct(n.ResourceRed)),
         };
         if (n.Kind is NodeKind.Api or NodeKind.Worker or NodeKind.Gateway or NodeKind.Function)
             rows.Add(Row("minCalls", n.MinCalls.ToString(CultureInfo.InvariantCulture)));
