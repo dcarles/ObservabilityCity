@@ -88,6 +88,10 @@ public sealed class ServiceBusSource(
         var byNode = new Dictionary<string, (double Waiting, double Dead, bool HasWaiting, bool HasDead)>();
         var queues = new Dictionary<string, List<QueueReading>>();
         var unclaimed = 0;
+        // Azure sends no point for a counter in a minute when nothing happened, so a queue it read (it has a backlog figure) with no incoming or outgoing figure had none: 0 a second.
+        // Only when that metric came back for some other queue, so a metric Azure does not answer at all stays unknown instead of reading as a stall.
+        double? Rate(Dictionary<string, double> counts, string entity, bool read) =>
+            counts.TryGetValue(entity, out var n) ? Math.Round(n / Window.TotalSeconds, 3) : read && counts.Count > 0 ? 0 : null;
         foreach (var entity in backlog.Keys.Union(dead.Keys).Union(arrived.Keys).Union(taken.Keys).Order(StringComparer.Ordinal))
         {
             var claim = Claim(registry, patterns, entity);
@@ -105,10 +109,10 @@ public sealed class ServiceBusSource(
             if (!queues.TryGetValue(node.Id, out var own)) queues[node.Id] = own = [];
             // an entity Azure sent nothing for this time keeps its place in the list (with no numbers), so a quiet queue neither vanishes nor ages
             own.Add(new QueueReading(entity, backlog.TryGetValue(entity, out var qb) ? Math.Round(qb, 3) : null, dead.TryGetValue(entity, out var qd) ? Math.Round(qd) : null,
-                arrived.TryGetValue(entity, out var qa) ? Math.Round(qa / Window.TotalSeconds, 3) : null, claim.ProducerGroup, claim.ProducerService,
+                Rate(arrived, entity, backlog.ContainsKey(entity)), claim.ProducerGroup, claim.ProducerService,
                 types is null ? null : types.GetValueOrDefault(entity).Types ?? [], types?.GetValueOrDefault(entity).Cut ?? 0,
                 deadByRegion is null || !deadByRegion.TryGetValue(entity, out var regions) ? null : regions.Where(r => Math.Round(r.Value) > 0).OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase).Select(r => new DeadLetterRegionReading(r.Key, Math.Round(r.Value))).ToList(),
-                held.GetValueOrDefault(entity), taken.TryGetValue(entity, out var qo) ? Math.Round(qo / Window.TotalSeconds, 3) : null));
+                held.GetValueOrDefault(entity), Rate(taken, entity, backlog.ContainsKey(entity))));
         }
         Unclaimed = unclaimed;
         var result = byNode.ToDictionary(kv => kv.Key, kv => new NodeReading(at, true, 0, 0, 0, 0, 0, 0,
@@ -219,8 +223,11 @@ public sealed class ServiceBusSource(
                 .Where(n => n.Kind.ToString().Equals(consumer, StringComparison.OrdinalIgnoreCase) && (n.ServiceCode ?? n.Service)?.Equals(service, StringComparison.OrdinalIgnoreCase) == true).ToList();
             if (found.Count != 1) return null; // none, or the code is shared by several pillars: not claimed rather than guessed
             string? group = null, publisher = null;
-            if (GroupWords.Captured(match, GroupWords.ProducerGroup) is { Success: true } producerGroup && match.Groups["producer"] is { Success: true } producer
-                && registry.Groups.FirstOrDefault(g => !g.IsHub && Is(g, producerGroup.Value)) is { } from
+            // the sender's pillar is the one the pattern names with producerGroup; a pattern that names a sender service without a pillar means one in the consumer's own pillar (the first code of a queue name is the pillar that reads it)
+            if (match.Groups["producer"] is { Success: true } producer
+                && (GroupWords.Captured(match, GroupWords.ProducerGroup) is { Success: true } producerGroup
+                    ? registry.Groups.FirstOrDefault(g => !g.IsHub && Is(g, producerGroup.Value))
+                    : pillars.FirstOrDefault(g => g.Nodes.Contains(found[0]))) is { } from
                 && from.Nodes.FirstOrDefault(n => (n.ServiceCode ?? n.Service)?.Equals(producer.Value, StringComparison.OrdinalIgnoreCase) == true)?.Service is { } name)
                 (group, publisher) = (from.Id, name);
             return new EntityClaim(found[0], group, publisher);

@@ -446,7 +446,7 @@ public class GroupAliasTests
         using var copy = new RegistryCopy(Path.Combine(Registries, "routes-town"));
         copy.Replace("environments/prod.yaml", "(?<producerGroup>[a-z]+)\\.(?<producer>[a-z]+)", $"(?<{name}>[a-z]+)\\.[a-z]+");
 
-        var hit = Assert.Single(RegistryValidator.Validate(copy.Path, Adapters).Findings, f => f.Message.Contains("a route needs both groups"));
-        Assert.EndsWith($"a route needs both groups, (?<producerGroup>...) (older name producerPillar) and (?<producer>...); this match has only {name}", hit.Message);
+        var hit = Assert.Single(RegistryValidator.Validate(copy.Path, Adapters).Findings, f => f.Message.Contains("names the group of a publisher"));
+        Assert.EndsWith("(?<producerGroup>...) (older name producerPillar) names the group of a publisher, so the match also needs (?<producer>...) for its service", hit.Message);
     }
 }
