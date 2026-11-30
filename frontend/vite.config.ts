@@ -22,6 +22,8 @@ export default defineConfig({
     },
   },
   build: {
+    // three.js is 813 kB on its own and deliberately a single cached chunk (below); the default 500 kB limit can only ever flag it. 900 kB still flags anything else growing large
+    chunkSizeWarningLimit: 900,
     // warnings are errors: a build that warns (a missing export, a circular import, an unresolved import) fails instead of scrolling past
     rollupOptions: {
       onwarn: (warning) => { throw new Error(`${warning.code ?? 'warning'}: ${warning.message}`) },
