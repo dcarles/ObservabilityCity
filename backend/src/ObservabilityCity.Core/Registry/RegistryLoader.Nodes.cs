@@ -90,6 +90,10 @@ public static partial class RegistryLoader
             : pillarExternal ? new SettingOrigin(SettingLayer.Pillar, fileName)
             : new SettingOrigin(SettingLayer.BuiltIn, null);
 
+        // resources: off, from the most specific layer that says anything about resources (a mapping of numbers there turns it back on)
+        var resourcesOff = (s.Resources ?? pillar?.Resources ?? app?.Resources)?.Off == true;
+        if (resourcesOff) origins["resources"] = new SettingOrigin(s.Resources is not null ? SettingLayer.System : pillar?.Resources is not null ? SettingLayer.Pillar : SettingLayer.App, s.Resources is not null || pillar?.Resources is not null ? fileName : "defaults.yaml");
+
         return new RegistryNode(
             s.Id,
             s.Name ?? s.Id[(dot + 1)..],
@@ -100,14 +104,15 @@ public static partial class RegistryLoader
             Resolve("slaP99Ms", d => d?.SlaP99Ms, s.SlaP99Ms),
             Resolve("errors.amber", d => d?.Errors?.Amber, s.Errors?.Amber),
             Resolve("errors.red", d => d?.Errors?.Red, s.Errors?.Red),
-            Resolve("resources.amber", d => d?.Resources?.Amber, s.Resources?.Amber),
-            Resolve("resources.red", d => d?.Resources?.Red, s.Resources?.Red),
+            resourcesOff ? RegistryNode.NeverLine : Resolve("resources.amber", d => d?.Resources?.Amber, s.Resources?.Amber),
+            resourcesOff ? RegistryNode.NeverLine : Resolve("resources.red", d => d?.Resources?.Red, s.Resources?.Red),
             Resolve("throttle.amber", d => d?.Throttle?.Amber, s.Throttle?.Amber),
             Resolve("throttle.red", d => d?.Throttle?.Red, s.Throttle?.Red),
             Resolve("backlog.amber", d => d?.Backlog?.Amber, s.Backlog?.Amber),
             Resolve("backlog.red", d => d?.Backlog?.Red, s.Backlog?.Red),
             s.Calls)
         {
+            ResourcesOff = resourcesOff,
             MinCalls = Math.Max(1, (int)Resolve("minCalls", d => d?.MinCalls, s.MinCalls)),
             BacklogCountAmber = OptionalNumber(d => d?.BacklogCount?.Amber, s.BacklogCount?.Amber),
             BacklogCountRed = OptionalNumber(d => d?.BacklogCount?.Red, s.BacklogCount?.Red),

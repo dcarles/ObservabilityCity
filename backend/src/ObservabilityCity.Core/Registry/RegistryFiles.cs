@@ -81,12 +81,23 @@ internal sealed class ErrorThresholdsFile
     public double? Red { get; set; }
 }
 
+/// <summary>
+/// Thresholds for CPU, memory and a data store's utilisation: <c>{ amber, red }</c> as for any other, or the word <c>off</c> to leave them unjudged (they are still shown, but never
+/// make a system amber or red). Off is read by <see cref="ResourceThresholdsConverter"/>.
+/// </summary>
+internal sealed class ResourceThresholdsFile
+{
+    public double? Amber { get; set; }
+    public double? Red { get; set; }
+    public bool Off { get; set; }
+}
+
 internal sealed class RoleDefaultsFile
 {
     public double? SlaP99Ms { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
     /// <summary>When CPU, memory or a data store's utilisation turns amber and red (0 to 1).</summary>
-    public ErrorThresholdsFile? Resources { get; set; }
+    public ResourceThresholdsFile? Resources { get; set; }
     /// <summary>The same for the share of throttled requests.</summary>
     public ErrorThresholdsFile? Throttle { get; set; }
     /// <summary>When the oldest waiting message of a consumer turns amber and red, in seconds.</summary>
@@ -116,7 +127,7 @@ internal sealed class SystemFile
     public bool? External { get; set; }
     public double? SlaP99Ms { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
-    public ErrorThresholdsFile? Resources { get; set; }
+    public ResourceThresholdsFile? Resources { get; set; }
     public ErrorThresholdsFile? Throttle { get; set; }
     public ErrorThresholdsFile? Backlog { get; set; }
     public ErrorThresholdsFile? BacklogCount { get; set; }

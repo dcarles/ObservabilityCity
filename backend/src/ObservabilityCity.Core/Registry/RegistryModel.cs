@@ -238,6 +238,10 @@ public sealed record RegistryNode(
 {
     /// <summary>The fewest calls in a source's window that make the error share and latency worth judging. A system below it is quiet. Always at least 1: a window with no calls says nothing.</summary>
     public int MinCalls { get; init; } = 1;
+    /// <summary>The line of a threshold that is turned off: above any share, so nothing ever reaches it.</summary>
+    public const double NeverLine = 2.0;
+    /// <summary>CPU, memory and utilisation are shown but never judged (<c>resources: off</c>): both lines sit at <see cref="NeverLine"/>.</summary>
+    public bool ResourcesOff { get; init; }
 
     /// <summary>The number of messages waiting that turns a consumer amber and red, for a broker that reports counts and not ages. Null: the count is not judged.</summary>
     public double? BacklogCountAmber { get; init; }

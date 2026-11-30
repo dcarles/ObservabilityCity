@@ -46,7 +46,7 @@ public static partial class RegistryValidator
                 if (amber >= red) c.Error(where.File, where.Line, "threshold", $"'{n.Id}' ends up with {what} amber ({amber}) at or above red ({red}) after the defaults are applied.");
             }
             Inverted("error", n.ErrorAmber, n.ErrorRed);
-            Inverted("resource", n.ResourceAmber, n.ResourceRed);
+            if (!n.ResourcesOff) Inverted("resource", n.ResourceAmber, n.ResourceRed);
             Inverted("throttle", n.ThrottleAmber, n.ThrottleRed);
             Inverted("backlog", n.BacklogAmber, n.BacklogRed);
         }
@@ -67,6 +67,11 @@ public static partial class RegistryValidator
 
         foreach (var name in Blocks)
         {
+            if (name == "resources" && RawYaml.Get(block, name) is YamlScalarNode word)
+            {
+                if (RawYaml.Str(word)?.Equals("off", StringComparison.OrdinalIgnoreCase) != true) Err(word, "resources must be { amber, red } or the word off, not '" + RawYaml.Str(word) + "'.");
+                continue;
+            }
             if (RawYaml.Get(block, name) is not YamlMappingNode map) continue;
             var upper = name == "backlog" ? double.PositiveInfinity : 1.0;
             var unit = name == "backlog" ? "seconds above 0" : "a share between 0 and 1 (0.05 is 5%)";

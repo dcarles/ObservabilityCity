@@ -110,7 +110,7 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 |---|---|---|---|
 | `slaP99Ms` | no | `1000` | The 99th-percentile latency (ms) the role should stay under. |
 | `errors` | no | `0.01` / `0.05` | `amber` and `red` share of failed requests (0 to 1). |
-| `resources` | no | `0.80` / `0.95` | `amber` and `red` for CPU, memory or a data store's utilisation (0 to 1). |
+| `resources` | no | `0.80` / `0.95` | `amber` and `red` for CPU, memory or a data store's utilisation (0 to 1), or the word `off` to show them without ever judging them (see below). |
 | `throttle` | no | `0.001` / `0.02` | `amber` and `red` for the share of throttled requests (0 to 1). |
 | `backlog` | no | `60` / `300` | `amber` and `red` for the age of the oldest waiting message, in seconds. |
 | `backlogCount` | no | none | `amber` and `red` for the number of messages waiting for a consumer, for a broker that reports counts and not ages (`servicebus`). Without it the count is shown but not judged. |
@@ -122,6 +122,15 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 |---|---|---|---|
 | `amber` | no | none | Value at which the light turns amber. |
 | `red` | no | none | Value at which the light turns red. |
+
+`resources` takes the same `amber` and `red`, or the word `off`:
+
+<!-- file: ResourceThresholdsFile -->
+| Key | Required | Default | Meaning |
+|---|---|---|---|
+| `amber` | no | `0.80` | Utilisation (CPU, memory or a data store's capacity used) at which the light turns amber. |
+| `red` | no | `0.95` | Utilisation at which a row (a tenant, a container) turns red. |
+| `off` | no | false | Written as the word alone, `resources: off`, not as a key. CPU, memory and capacity used are still read and shown, but never judged: they never make a system amber or red, and the wording never says they are past a line. Throttling and errors still do. Set it on a role in `defaults.yaml` (`db: { ..., resources: off }`), on a pillar's `defaults`, or on one system; the most specific layer that sets `resources` wins, and a mapping of numbers there turns it back on. |
 
 ## groups/&lt;id&gt;.yaml
 One island. The file name is the group id. `pillars/` is the older name of the folder and reads the same; a town has one of the two.

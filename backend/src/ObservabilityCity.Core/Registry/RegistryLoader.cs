@@ -20,6 +20,7 @@ public static partial class RegistryLoader
     // Strict on purpose: a misspelt key such as "cals" must be an error, not silently ignored.
     private static readonly IDeserializer Yaml = new DeserializerBuilder()
         .WithNamingConvention(CamelCaseNamingConvention.Instance)
+        .WithTypeConverter(new ResourceThresholdsConverter())
         .Build();
 
     /// <summary>The reader every registry file is read with, for a module's settings too (see <see cref="SourceSettings.TryBind"/>).</summary>
@@ -50,7 +51,7 @@ public static partial class RegistryLoader
     {
         SlaP99Ms = 1000,
         Errors = new ErrorThresholdsFile { Amber = 0.01, Red = 0.05 },
-        Resources = new ErrorThresholdsFile { Amber = 0.80, Red = 0.95 },
+        Resources = new ResourceThresholdsFile { Amber = 0.80, Red = 0.95 },
         Throttle = new ErrorThresholdsFile { Amber = 0.001, Red = 0.02 },
         Backlog = new ErrorThresholdsFile { Amber = 60, Red = 300 },
         MinCalls = 1,
