@@ -97,7 +97,7 @@ public sealed partial class SnapshotBuilder
             Queues = r.Queues?.Select(q => new QueueSnapshot(q.Name, q.Backlog, q.DeadLetters, DeadLetterLinks.For(registry, n, q.Name), q.PerSecond, q.Types?.Select(t => new MessageTypeSnapshot(t.Type, t.PerSecond)).ToList(), q.TypesCut > 0 ? q.TypesCut : null,
                 q.DeadLetterRegions?.Select(d => new DeadLetterRegionSnapshot(d.Region, d.Count, DeadLetterLinks.For(registry, n, q.Name, d.Region), Label(env, d.Region))).ToList(),
                 QueueLinks.For(registry, n, q.Name, q.Namespaces, region => Label(env, region)),
-                q.OutPerSecond, QueueWaits.Of(q).Seconds is { } w ? Math.Round(w) : null, q.OutPerSecond is null || q.Backlog is null ? null : QueueWaits.Of(q).Stalled)).ToList(),
+                q.OutPerSecond, QueueWaits.Of(q).Seconds is { } w ? Math.Round(w, w < 1 ? 4 : 0) : null, q.OutPerSecond is null || q.Backlog is null ? null : QueueWaits.Of(q).Stalled)).ToList(),
             App = r.App,
             Jobs = jobs,
             Regions = regions?.Select(x => new RegionSnapshot(x.Region, Label(env, x.Region), x.Instances, x.Cpu, x.Memory, x.Share, Skewed(x, regions, env))).ToList(),

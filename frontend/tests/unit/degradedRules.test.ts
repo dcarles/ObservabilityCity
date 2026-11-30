@@ -100,13 +100,14 @@ describe('a queue row', () => {
 
   it('says when none is being processed, and says nothing about waiting for an empty or unmeasured queue', () => {
     expect(queueRows({ queues: [{ ...queue, outPerSecond: 0, waitSeconds: null, stalled: true }] })[0].text).toContain('none being processed')
-    expect(queueRows({ queues: [{ ...queue, backlog: 0, waitSeconds: 0 }] })[0].text).not.toContain('waits')
+    expect(queueRows({ queues: [{ ...queue, backlog: 0, waitSeconds: 0 }] })[0].text).toContain('nothing waiting')
     expect(queueRows({ queues: [{ ...queue, outPerSecond: null, waitSeconds: null, stalled: null }] })[0].text).not.toContain('waits')
+    expect(queueRows({ queues: [{ ...queue, backlog: 0.2, outPerSecond: 190, waitSeconds: 0.001 }] })[0].text).toContain('a new message waits about 1 ms')
   })
 })
 
 describe('formatWait', () => {
-  it.each([[40, '40 s'], [600, '10 min'], [17206, '4.8 h'], [18000, '5 h'], [200000, '2.3 days']])('says %s seconds as %s', (seconds, words) => {
+  it.each([[0.3, '300 ms'], [0.004, '4 ms'], [40, '40 s'], [600, '10 min'], [17206, '4.8 h'], [18000, '5 h'], [200000, '2.3 days']])('says %s seconds as %s', (seconds, words) => {
     expect(formatWait(seconds)).toBe(words)
   })
 })
