@@ -279,6 +279,10 @@
                   "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$",
                   "description": "Resource-health sources (resourcehealth): how long a report stays listed, in green, after the resource recovered, a number and a unit (4h, 90m, 1d). Default 4h. A report can be dismissed earlier."
                 },
+                "scheduleTimeZone": {
+                  "type": "string",
+                  "description": "Job sources (functionjobs): the time zone the functions' cron schedules are written in, as the system names it (Europe/London, UTC). The town reads each timer trigger's schedule from the function app to know when a job runs next. Default UTC, which the function runtime uses unless the app sets WEBSITE_TIME_ZONE."
+                },
                 "metrics": {
                   "type": "array",
                   "description": "Platform-metric sources (azuremonitor): which metric of which resources fills which signal. The program knows no metric name; everything is written here. Each entry takes the resources one rule of scope.resources finds for a system; a system's value is the worst (highest) over its resources.",

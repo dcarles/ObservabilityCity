@@ -35,6 +35,7 @@ public sealed partial class AzureSourceSettings : SourceSettingsReader<AzureSour
         Entities = ToEntities(f.Entities),
         Providers = f.Providers.Select(p => p.Trim()).ToList(),
         KeepResolvedFor = f.KeepResolvedFor,
+        ScheduleTimeZone = string.IsNullOrWhiteSpace(f.ScheduleTimeZone) ? null : f.ScheduleTimeZone.Trim(),
     };
 
     protected override void Check(AzureSourceFile def, SourceSettingsContext context, SettingsReport report)
@@ -80,6 +81,12 @@ public sealed partial class AzureSourceSettings : SourceSettingsReader<AzureSour
                 report.Add($"source '{source}' has the provider '{def.Providers[i]}'. Write a resource provider the way the cloud names it, for example Namespace.Service", "providers", i);
         if (def.KeepResolvedFor is { } keep && !SourceQuery.TryParseWindow(keep, out _))
             report.Add($"source '{source}' has keepResolvedFor '{keep}', which is not a number and a unit like 4h or 90m", "keepResolvedFor");
+        if (def.ScheduleTimeZone is { } zone)
+            try { TimeZoneInfo.FindSystemTimeZoneById(zone); }
+            catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
+            {
+                report.Add($"source '{source}' has scheduleTimeZone '{zone}', which is not a time zone this system knows (write it like Europe/London or UTC)", "scheduleTimeZone");
+            }
     }
 
     private static MetricSignal? ToSignal(MetricSignalFile? f) =>
@@ -310,6 +317,7 @@ public sealed class AzureSourceFile
     public List<string> Providers { get; set; } = [];
     /// <summary>Resource-health sources: how long a resolved report stays listed after the resource recovered, like 4h. Default 4h.</summary>
     public string? KeepResolvedFor { get; set; }
+    public string? ScheduleTimeZone { get; set; }
 }
 
 /// <summary>How a broker's queues and topics are read: the namespaces come from a scope.resources rule, the metrics are split by the entity's name, and patterns say which system an entity belongs to.</summary>
