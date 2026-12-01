@@ -651,6 +651,22 @@ public sealed record HistoryRange(
     long Bytes,
     IReadOnlyList<HistoryPointSnapshot> Points);
 
+/// <summary>One hourly look at a pillar in the saved history: how many of its systems were not healthy (degraded and down together, dead letters not counted), how many of those were down, how many had dead letters, and the names of the ones that were not healthy.</summary>
+public sealed record WeekSampleSnapshot(DateTimeOffset At, int Unhealthy, int Down, int DeadLetters, IReadOnlyList<string> Systems);
+
+/// <summary>
+/// One system that was often in trouble in the last week: how many hourly looks it was not healthy (of Samples), how many it was down, how many it had dead letters, how many separate times it went from healthy to not healthy (Episodes),
+/// the server's latest reason line for it, and the requests a second it took on average (the busier it is, the more it costs when it is in trouble). PreviousUnhealthySamples is the same count a week earlier, null when the history does not go back that far.
+/// </summary>
+public sealed record WeekHotspotSnapshot(string NodeId, string Name, int Samples, int UnhealthySamples, int DownSamples, int DeadLetterSamples, int Episodes, string? Reason, double RequestsPerSecond, int? PreviousUnhealthySamples);
+
+/// <summary>
+/// The last week of one pillar, read from the saved history (an hourly look at each frame). Available is false when history is off for the environment or holds nothing for the pillar.
+/// Samples has one entry for each hour that has a frame, oldest first. Hotspots are the systems that were in trouble most, worst first, at most five. PreviousSamples and PreviousHealthySamples
+/// are the looks of the week before and how many of them had no system degraded or down (0 and 0 when the history does not go back that far).
+/// </summary>
+public sealed record PillarWeekSnapshot(bool Available, string GroupId, DateTimeOffset? From, DateTimeOffset? To, int IntervalMinutes, IReadOnlyList<WeekSampleSnapshot> Samples, IReadOnlyList<WeekHotspotSnapshot> Hotspots, int PreviousSamples, int PreviousHealthySamples);
+
 /// <summary>
 /// The API catalogue of one environment, read on demand when the API explorer opens (never part of health): every API the town's gateways serve, each matched to
 /// the system or third party its backend address belongs to. Configured is false when the environment has no <c>apis</c> block. Problems say why a gateway could not be read.

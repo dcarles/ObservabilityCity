@@ -37,7 +37,7 @@ export function diffCues(prev: Snapshot | null, next: Snapshot): Cue[] {
   }
   for (const [subject, was] of before) {
     if (!after.has(subject)) {
-      resolved.push({ kind: 'resolved', subject, text: was.kind === 'incident' ? `Resolved: ${was.caption.replace(/^Sev \d incident on /, 'incident on ')}` : `Resolved: ${was.name} is healthy again` })
+      resolved.push({ kind: 'resolved', subject, text: was.kind === 'incident' ? `Resolved: ${was.caption.replace(/^Sev \d incident on /, 'incident on ')}` : subject.endsWith(':dead') ? `Resolved: ${was.name} has no dead letters now` : `Resolved: ${was.name} is healthy again` })
     }
   }
   trouble.sort((a, b) => RANK[a.attention!.kind] - RANK[b.attention!.kind])

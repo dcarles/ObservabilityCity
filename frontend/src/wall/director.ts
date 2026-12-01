@@ -19,6 +19,9 @@ export interface Stop {
   kind: AttentionKind | 'calm' | 'overview'
   focus: Focus
   caption: string
+  /** For a system's trouble: the big words (the problem in plain words with its figure) and the line under them. The strip shows these in place of its counts. */
+  headline?: string
+  detail?: string
   /** True when the camera should jump there instead of gliding (new trouble). */
   cut: boolean
 }
@@ -93,7 +96,7 @@ export class WallDirector {
     } else if (this.current.kind !== 'calm') {
       const still = attention.find((a) => a.key === this.current!.key)
       if (!still) return this.advance(now)
-      this.current = { ...this.current, caption: still.caption }
+      this.current = { ...this.current, caption: still.caption, headline: still.headline, detail: still.detail }
     } else {
       const scene = calmScenes(s).find((c) => c.key === this.current!.key)
       if (scene) this.current = { ...this.current, caption: scene.caption }
@@ -157,7 +160,7 @@ function stopOfOverview(o: OverviewStop): Stop {
 }
 
 function stopOfAttention(a: Attention, cut: boolean): Stop {
-  return { key: a.key, kind: a.kind, focus: a.focus, caption: a.caption, cut }
+  return { key: a.key, kind: a.kind, focus: a.focus, caption: a.caption, headline: a.headline, detail: a.detail, cut }
 }
 
 function stopOfScene(s: Scene, cut: boolean): Stop {

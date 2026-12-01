@@ -2,6 +2,7 @@
 // environment, tenants, pillars, theme, feed) is the dashboard's own, so both views filter and look the same; dashboard.ts hands each snapshot to this page.
 
 import './architecture.css'
+import { entryButtonHtml, entryStates, type EntryState } from '../executive/entry'
 import type { Inspector } from '../inspector'
 import type { Store } from '../lighting'
 import type { Snapshot } from '../types'
@@ -56,11 +57,13 @@ export function loadOptions(store: Store | null): DiagramOptions {
   }
 }
 
-export function pickHtml(b: ArchBox): string {
+export function pickHtml(b: ArchBox, summary?: EntryState): string {
   const parts = [b.sub, b.reason, b.figure].filter(Boolean).map((x) => esc(x!))
   const links = b.links.filter((l) => /^https?:\/\//i.test(l.url)).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`).join(' · ')
   const open = b.kind === 'pillar' || (b.kind === 'service' && !b.nodeId) ? `<button class="open" id="arch-pick-open">Open ›</button>` : ''
-  return `<div><b>${esc(b.name)}</b><small>${parts.join(' · ')}</small>${links ? `<small class="links">${links}</small>` : ''}</div>${open}<button class="x" id="arch-pick-x" aria-label="Clear">×</button>`
+  // a pillar's box also opens the executive summary, beside Open
+  const brief = b.kind === 'pillar' ? entryButtonHtml(b.id, summary, 'open') : ''
+  return `<div><b>${esc(b.name)}</b><small>${parts.join(' · ')}</small>${links ? `<small class="links">${links}</small>` : ''}</div>${brief}${open}<button class="x" id="arch-pick-x" aria-label="Clear">×</button>`
 }
 
 /** What dashboard.ts needs to host the view. */
@@ -76,6 +79,7 @@ export function architecturePlug(): PagePlug {
   let diagram: Diagram
   let inspector: Inspector
   let store: Store | null = null
+  let entry: Map<string, EntryState> = new Map()
   let options: DiagramOptions = DEFAULT_OPTIONS
   let layout: Layout | null = null
   let arch: Architecture | null = null
@@ -154,7 +158,7 @@ export function architecturePlug(): PagePlug {
       diagram = new Diagram($('arch-svg') as unknown as SVGSVGElement, {
         select: (b) => {
           pick.classList.toggle('on', !!b)
-          if (b) pick.innerHTML = pickHtml(b)
+          if (b) pick.innerHTML = pickHtml(b, entry.get(b.id))
         },
         open: (b) => { if (b.nodeId) inspector.open(b.nodeId) },
         dive: (b) => dive(b.id),
@@ -198,6 +202,10 @@ export function architecturePlug(): PagePlug {
       })
     },
     draw(s, d, view) {
+      entry = entryStates(s)
+      const sel = diagram?.selection
+      const own = sel ? document.querySelector<HTMLElement>('#arch-pick [data-summary]') : null
+      if (sel && own) own.outerHTML = entryButtonHtml(sel, entry.get(sel), 'open') // the colour of the button follows the numbers while the bar is up
       inputs = { s, d, view }
       render(s, d, view)
     },

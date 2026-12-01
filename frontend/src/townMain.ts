@@ -10,7 +10,8 @@ import { loadKit } from './assets/kit'
 import { Connection, markFeed } from './connection'
 import { startHistory } from './history/start'
 import { liveShapeOf, withLiveShape, type LiveShape } from './history/liveShape'
-import { addressForTown, fetchTowns, requestedScope, type TownChoice } from './scope'
+import { addressForTown, fetchTowns, requestedScope, scopeParams, type TownChoice } from './scope'
+import { ExecutiveSummary } from './executive/popup'
 import { saveQuality, startQuality, type Quality } from './quality'
 import { parseWall, wallTimings } from './wall/params'
 import { enterWall, startWallControls } from './wall/controls'
@@ -471,6 +472,15 @@ export async function startTown(): Promise<void> {
     dirty = true
   })
   canvas.addEventListener('pointerleave', () => showTooltip(null, 0, 0))
+  // the executive summary opens from the sign over an island's road; the camera stays where it is
+  let summary: ExecutiveSummary | null = null
+  const openSummary = (islandId: string): void => {
+    const s = seen.last
+    if (!s) return
+    summary?.close()
+    summary = new ExecutiveSummary({ query: scopeParams(scope), pillarId: islandId, pillarName: s.groups.find((g) => g.id === islandId)?.displayName ?? islandId, snapshot: () => seen.last, go: (id) => inspector.open(id) })
+    summary.open()
+  }
   // A click (not a drag) on a building glides the camera to it and keeps its name board visible; a click on the sea lets go.
   let down: { x: number; y: number } | null = null
   canvas.addEventListener('pointerdown', (e) => { stage.cancelGlide(); down = { x: e.clientX, y: e.clientY } })
@@ -484,6 +494,9 @@ export async function startTown(): Promise<void> {
     carSigns.click(car)
     if (car) return
     const hit = ray.intersectObjects(town.hitMeshes(), false)[0]
+    // the sign over an island's road, when nothing stands in front of it: the executive summary opens and nothing else happens
+    const sign = ray.intersectObjects(town.gantryHits(), false)[0]
+    if (sign && (!hit || sign.distance < hit.distance)) { openSummary(sign.object.userData.gantryIsland as string); return }
     const b = hit?.object.userData.building as Building | undefined
     // nothing but a service's sign or hedge under the pointer: open that service
     const svc = b ? undefined : ray.intersectObjects(town.serviceHits(), false)[0]?.object.userData.serviceKey as string | undefined
@@ -542,8 +555,9 @@ export async function startTown(): Promise<void> {
       if (isl) showIslandTooltip(isl.name, isl.vendor, pointerPx.x, pointerPx.y)
       else if (airport) showIslandTooltip(airport.name, false, pointerPx.x, pointerPx.y, airport.lines, 'outside callers')
     }
+    const overSign = !b && ray.intersectObjects(town.gantryHits(), false).length > 0
     const overService = !b && (pier != null || ray.intersectObjects(town.serviceHits(), false).length > 0 || ray.intersectObjects(town.assetHits(), false).length > 0)
-    canvas.style.cursor = breakPanel?.armed ? 'crosshair' : b || overService ? 'pointer' : 'grab'
+    canvas.style.cursor = breakPanel?.armed ? 'crosshair' : b || overService || overSign ? 'pointer' : 'grab'
   }
 
   // ?test=1 is for automated tests: nothing is drawn on its own, and time moves only when the test calls city.step(seconds).
@@ -566,6 +580,9 @@ export async function startTown(): Promise<void> {
   // Debug handle for automated tests, screenshots and poking from the console. A production page does not publish it (it would be a public surface for other scripts to depend on) unless the address has ?test=1.
   const handle = {
     stage, town, THREE, seen, step, islandLabels, carSigns,
+    /** Opens the executive summary of an island as a click on its sign does, for tests. */
+    openSummary: (id: string) => openSummary(id),
+    summary: () => summary,
     /** Reads what is under the pointer now and shows its tooltip, for tests (a test page draws no frames on its own). */
     hover: () => hover(),
     /** The scripted event of the theme: start it, stop it, jump to a moment, or read what is going on. */

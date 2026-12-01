@@ -11,6 +11,9 @@ public static class HistoryEndpoints
     /// <summary>The most frames one request returns, so a playback fetch stays small.</summary>
     public const int MaxFrames = 12;
 
+    private static readonly TimeSpan WeekCacheFor = TimeSpan.FromMinutes(5);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EnvironmentRuntime, System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset At, PillarWeekSnapshot Week)>> WeekCaches = new();
+
     public static void Map(WebApplication app, HistoryOptions options)
     {
         // What is recorded: the range, and a point for each frame for the strip. A demo town, or history switched off, says so and nothing else.
@@ -71,6 +74,22 @@ public static class HistoryEndpoints
                     : Results.NotFound(new { error = "Nothing was recorded at that time." });
             })
            .ExcludeFromDescription();
+
+        // The last week of one pillar for the executive summary: an hourly look at the saved frames, and the systems that were in trouble most. Kept for a few minutes, because reading a week of frames is not free.
+        app.MapGet("/api/history/week", (EnvironmentSet envs, string? env, string? pillar, TimeProvider time) =>
+            {
+                if (envs.Find(env) is not { } rt) return NotFound(envs, env);
+                if (string.IsNullOrWhiteSpace(pillar)) return Results.BadRequest(new { error = "pillar is needed." });
+                if (rt.HistoryView is not { } store) return Results.Ok(new PillarWeekSnapshot(false, pillar, null, null, 60, [], [], 0, 0));
+                var now = time.GetUtcNow();
+                var cache = WeekCaches.GetOrCreateValue(rt); // one cache for each environment, gone with it
+                if (cache.TryGetValue(pillar, out var hit) && now - hit.At < WeekCacheFor) return Results.Ok(hit.Week);
+                var week = PillarWeek.Build(store, pillar, now);
+                cache[pillar] = (now, week);
+                return Results.Ok(week);
+            })
+           .Produces<PillarWeekSnapshot>()
+           .WithName("GetPillarWeek");
 
         // Up to MaxFrames frames in a row from a time, for playback to read ahead: {"frames":[{"at":..,"snapshot":{..}}]}.
         app.MapGet("/api/history/frames", (EnvironmentSet envs, string? env, string? from, int? count) =>

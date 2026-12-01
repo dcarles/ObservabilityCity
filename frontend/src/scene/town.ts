@@ -44,6 +44,8 @@ import type { TenantView } from '../tenants'
 import { DEFAULT_LAYERS, buildingShown, type LayerState } from '../layers'
 import { edgeLinks, edgeMode, signLines, type EdgeMode } from '../edgeTraffic'
 import { Signpost } from './signpost'
+import { Gantry } from './gantry'
+import { problemsOf, pillarLine, EXECUTIVE_PROMPT, type Problem } from '../executive/problems'
 import { eventsByNode } from '../healthEvents'
 import { portCountsLine, portSignText } from '../portSign'
 import { brokerSea, combinedGateways, type GatewayTotal } from '../hubSystems'
@@ -88,6 +90,8 @@ interface Island {
   flow: PillarFlowSnapshot | null
   /** The island's sign by the gate: its name and, under it, the pillar's traffic. */
   nameSign: THREE.Group
+  /** The digital sign over the road at the gate: the pillar's worst problem in plain words, and where to click for the executive summary. */
+  gantry: Gantry
   /** What the sign says when hovered: the pillar's traffic in words (empty when nothing is reported). */
   trafficWords: string[]
   weather: Weather
@@ -696,6 +700,13 @@ export class Town {
       const choice = validChoice(n, this.regionChoice(n.id))
       this.buildings.get(n.id)?.setNode(withRegion(n, choice), regionLine(n, choice), splitLine(n))
     })
+    // the sign over each island's road: the pillar's worst problem in plain words, from the same list and order as the executive summary
+    const worst = new Map<string, Problem[]>()
+    this.guard('signs over the roads', () => { for (const p of problemsOf(s)) if (p.groupId) worst.set(p.groupId, [...(worst.get(p.groupId) ?? []), p]) })
+    for (const isl of this.islands) this.guard(`road sign ${isl.group.id}`, () => {
+      const line = pillarLine(worst.get(isl.group.id) ?? [])
+      isl.gantry.set(isl.group.displayName, line.text, EXECUTIVE_PROMPT, line.level === 'ok' ? 'ok' : line.level === 'amber' ? 'amber' : 'red')
+    })
     const pillarFlows = new Map(flowsOf(s).map((f) => [f.id, f]))
     const traffic = pillarTraffic(s)
     for (const isl of this.islands) {
@@ -915,6 +926,17 @@ export class Town {
   /** The parts of every island's sign, for picking with the pointer. Each carries `userData.signIsland`. */
   signHits(): THREE.Object3D[] {
     return [...this.islands.flatMap((i) => i.nameSign.children), ...[...new Set(this.vendors.values())].flatMap((v) => v.nameSign.children)]
+  }
+
+  /** The signs over the islands' roads, for picking with the pointer. Each part carries `userData.gantryIsland`. */
+  gantryHits(): THREE.Object3D[] {
+    return this.islands.flatMap((i) => i.gantry.hits)
+  }
+
+  /** What the sign over an island's road says now, for tests. */
+  gantryText(islandId: string): { name: string; line: string; prompt: string; level: string } | null {
+    const isl = this.islands.find((i) => i.group.id === islandId)
+    return isl ? isl.gantry.read() : null
   }
 
   /** What hovering an island's sign says: the pillar's name and its traffic; null when the island is unknown. */
@@ -1247,11 +1269,14 @@ export class Town {
     // the island's sign: one post, standing on land beside the gate, on the side of the bridge away from the pier (the pier and its board are on the -x side).
     // Lost & found keeps its heap of boxes on the +x side, so its sign stays on the -x side.
     const signZ = gateZ - 2.4
-    const signX = g.isLostFound ? -8.5 : 8.5
+    // the white sign stands further right than it did, clear of the executive summary's sign over the road
+    const signX = g.isLostFound ? -8.5 : 14.5
     const nameSign = this.islandSign(g, signX, signZ)
     decor.add(nameSign)
     for (const part of nameSign.children) part.userData.signIsland = g.id
     avoid.push({ x: signX, z: signZ, w: 12, d: 5 })
+    const gantry = new Gantry(0, gateZ - 6, g.id)
+    decor.add(gantry.object)
     // a town whose islands call each other directly: a signpost opposite the island's own sign, for the traffic to and from hidden islands
     let post: Signpost | null = null
     if (signpost && (links.bridge || links.ring)) {
@@ -1297,7 +1322,7 @@ export class Town {
     root.updateMatrixWorld(true)
     const weather = new Weather(g.id, plan.rx, plan.rz)
     root.add(weather.object)
-    return { group: g, root, outline, buildings, harbour: status, links, consumers: consumersOf(g.messaging), messaging: messagingOf([], g.messaging), flow: g.flow ?? null, nameSign, trafficWords: [], weather, backGateZ: backZ, services, signpost: post, assets, nodeIds: new Set(g.nodes.map((n) => n.id)) }
+    return { gantry, group: g, root, outline, buildings, harbour: status, links, consumers: consumersOf(g.messaging), messaging: messagingOf([], g.messaging), flow: g.flow ?? null, nameSign, trafficWords: [], weather, backGateZ: backZ, services, signpost: post, assets, nodeIds: new Set(g.nodes.map((n) => n.id)) }
   }
 
   /** A quay with a pier house, a pier and crates: where the boats from the hub's Service Bus port land. */

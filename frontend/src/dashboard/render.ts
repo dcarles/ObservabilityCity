@@ -2,6 +2,7 @@
 // overall verdict, and nothing about towns, islands or buildings.
 
 import { escapeHtml as esc } from '../picker'
+import { entryButtonHtml, type EntryState } from '../executive/entry'
 import type { Chip, Dashboard, Group, Issue, JobRow, Level, Pillar, PartRow, Row, Section, SideRow, TenantRow } from './model'
 import type { HistoryLine, SourceLine } from './freshness'
 import { busiest, windowText, type Flow } from './flows'
@@ -18,6 +19,8 @@ export interface UiState {
   connections: ReadonlySet<string>
   /** The lists under the pillars the viewer has opened; all start closed. */
   sections: ReadonlySet<string>
+  /** How each pillar stands for the executive summary's button: its colour and how many things there are to check. */
+  summary?: ReadonlyMap<string, EntryState>
 }
 
 const num = (v: number | null, digits = 0): string => (v == null ? '–' : v.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
@@ -217,7 +220,7 @@ export function pillarHtml(p: Pillar, ui: UiState): string {
   return `<section class="card ${level}" data-pillar="${esc(p.id)}"><div class="head"><h3>${dot(p.level)}${esc(p.name)}</h3>
     <div class="m"><span class="sc"><b>${p.services}</b> ${p.services === 1 ? 'service' : 'services'}</span>${affected ? `<small>${countsText(p.down, p.degraded)}</small>` : ''}</div>
     ${p.dlq ? `<div class="m"><span>DLQ</span><b class="bad">${num(p.dlq)}</b></div>` : '<div></div>'}
-    <div class="acts"><button class="btn" data-toggle="${esc(p.id)}" aria-expanded="${open}">${open ? 'Close' : 'Services'}</button><button class="btn" data-hide="${esc(p.id)}">Hide</button></div></div>
+    <div class="acts">${entryButtonHtml(p.id, ui.summary?.get(p.id), 'btn')}<button class="btn" data-toggle="${esc(p.id)}" aria-expanded="${open}">${open ? 'Close' : 'Services'}</button><button class="btn" data-hide="${esc(p.id)}">Hide</button></div></div>
     ${p.configError ? `<div class="issues"><span class="chip bad">${esc(p.configError)}</span></div>` : ''}
     ${p.issues.length ? `<div class="issues">${p.issues.map((i) => issueChip(i, false)).join('')}</div>` : ''}
     ${open ? '' : pillarFlowHtml(p.flow, false, p.trafficSplit)}

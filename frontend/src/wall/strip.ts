@@ -18,6 +18,8 @@ export interface StripContent {
   townName: string
   environmentName: string
   caption: string
+  /** The big words in place of the model's, when the camera is on a system's trouble: what is wrong, in plain words, with the figure. The counts and the DLQ label then stay off. */
+  headline?: string
   /** The "resolved" note, or null. */
   note: string | null
   clock: string
@@ -60,7 +62,7 @@ export class WallStrip {
     const m = c.model
     this.strip.hidden = false
     this.strip.dataset.tone = m.tone
-    const countChips = ([
+    const countChips = c.headline ? '' : ([
       ['incidents', m.counts.incidents, 'incidents', 'bad'], ['down', m.counts.down, 'down', 'bad'], ['degraded', m.counts.degraded, 'degraded', 'warn'], ['stale', m.counts.stale, 'no data', 'warn'],
     ] as const).filter(([, n]) => n > 0).map(([id, n, label, tone]) => `<span class="wall-count ${tone}" data-count="${id}"><b>${n}</b> ${label}</span>`).join('')
     this.strip.innerHTML = `
@@ -68,7 +70,7 @@ export class WallStrip {
         <div class="wall-where"><b id="wall-town">${escapeHtml(c.townName)}</b><span>${escapeHtml(c.environmentName)}</span><span class="wall-clock">${escapeHtml(c.clock)}</span></div>
         <div class="wall-numbers">${m.numbers.map((n) => `<div class="wall-num ${n.tone}"><b>${escapeHtml(n.value)}</b><span>${escapeHtml(n.label)}</span></div>`).join('')}</div>
       </div>
-      <div class="wall-headline-row"><div class="wall-headline" id="wall-headline">${escapeHtml(m.headline)}</div>${m.dlqLabel ? `<div class="wall-dlq" id="wall-dlq">${escapeHtml(m.dlqLabel)}</div>` : ''}</div>
+      <div class="wall-headline-row"><div class="wall-headline${c.headline ? ' plain' : ''}" id="wall-headline">${escapeHtml(c.headline ?? m.headline)}</div>${m.dlqLabel && !c.headline ? `<div class="wall-dlq" id="wall-dlq">${escapeHtml(m.dlqLabel)}</div>` : ''}</div>
       ${countChips ? `<div class="wall-counts">${countChips}</div>` : ''}
       <div class="wall-caption" id="wall-caption">${escapeHtml(c.caption || m.subline)}</div>
       ${c.note ? `<div class="wall-note" id="wall-note">${escapeHtml(c.note)}</div>` : ''}`
