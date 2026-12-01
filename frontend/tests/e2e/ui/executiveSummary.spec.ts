@@ -32,7 +32,7 @@ async function frameSign(page: Page, island: string): Promise<{ x: number; y: nu
 
 test.describe('the sign over the road in the town', () => {
   test('says all systems go over a healthy island and the worst problem in plain words over a pillar with trouble, with the click prompt under both', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.waitForFunction(() => /failing/.test((window as any).city.town.gantryText('aa')?.line ?? ''))
     const text = (id: string) => page.evaluate((i) => (window as any).city.town.gantryText(i), id)
 
@@ -46,7 +46,7 @@ test.describe('the sign over the road in the town', () => {
 
   test('opens the summary from a click on the sign and leaves the camera where it is', async ({ town, page }) => {
     await page.setViewportSize({ width: 1500, height: 850 })
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.waitForFunction(() => /failing/.test((window as any).city.town.gantryText('aa')?.line ?? ''))
     const where = await frameSign(page, 'aa')
 
@@ -84,7 +84,7 @@ test.describe('the sign over the road in the town', () => {
 
 test.describe('the window', () => {
   test('explains a problem in plain words: what it means, whether it is a problem now, what happens if it gets worse, and the exact figures', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('aa'))
 
     const win = page.locator('#exec-summary')
@@ -106,7 +106,7 @@ test.describe('the window', () => {
   })
 
   test('has the three tabs, and says plainly that the week is not there when no history is kept', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('aa'))
     const win = page.locator('#exec-summary')
 
@@ -120,7 +120,7 @@ test.describe('the window', () => {
   })
 
   test('opens a healthy pillar on This week, with the good news, and Escape and the close button shut it', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('bb'))
     const win = page.locator('#exec-summary')
 
@@ -137,7 +137,7 @@ test.describe('the window', () => {
   })
 
   test('opens the system in the drawer from "Open"', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('aa'))
     await page.locator('#exec-summary [data-es-go]').first().click()
     await expect(page.locator('#exec-summary')).toHaveCount(0)
@@ -148,7 +148,7 @@ test.describe('the window', () => {
 
 test.describe('the dashboard', () => {
   async function openDashboard(town: Parameters<typeof breakOrdersApi>[0], page: Page): Promise<void> {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.goto('/?view=dashboard&test=1')
     await page.waitForFunction(() => (window as any).dash?.seen.snapshots > 0)
   }
@@ -175,7 +175,7 @@ test.describe('the dashboard', () => {
   })
 
   test('is not on the wall, where nobody clicks', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.goto('/?view=dashboard&test=1&wall=1')
     await page.waitForFunction(() => (window as any).dash?.seen.snapshots > 0)
     await expect(page.locator('section.card[data-pillar="aa"] .acts')).toBeHidden()
@@ -184,7 +184,7 @@ test.describe('the dashboard', () => {
 
 test.describe('the architecture view', () => {
   test('puts the button beside Open when a pillar is picked, and it opens the same window', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.goto('/?view=architecture&test=1')
     await page.waitForFunction(() => (window as any).dash?.architecture?.()?.boxes.length > 0)
     await page.evaluate(() => (window as any).dash.pick('aa'))
@@ -198,7 +198,7 @@ test.describe('the architecture view', () => {
   })
 
   test('has no such button on a box that is not a pillar', async ({ town, page }) => {
-    await breakOrdersApi(town, page as never)
+    await breakOrdersApi(town)
     await page.goto('/?view=architecture&test=1')
     await page.waitForFunction(() => (window as any).dash?.architecture?.()?.boxes.length > 0)
     const other = await page.evaluate(() => (window as any).dash.architecture().boxes.find((b: any) => b.kind !== 'pillar' && b.kind !== 'vendor')?.id)

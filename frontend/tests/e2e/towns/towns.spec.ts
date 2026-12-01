@@ -149,8 +149,8 @@ test.describe('Droid Shop', () => {
 
     await town.effect('shp.shipments-worker', 'Down')
     await page.waitForFunction(() => (window as any).city.wall().stop?.kind === 'down')
-    await expect(page.locator('#wall-headline')).toHaveText('1 DOWN')
-    await expect(page.locator('#wall-caption')).toContainText('Shipments worker (Shipping) is down')
+    await expect(page.locator('#wall-headline')).toHaveText('Shipments worker is down')
+    await expect(page.locator('#wall-caption')).toContainText('None of its 4 copies is responding')
   })
 })
 
