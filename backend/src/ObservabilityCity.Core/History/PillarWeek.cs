@@ -1,100 +1,128 @@
-using System.Text.Json;
 using ObservabilityCity.Contracts;
 
 namespace ObservabilityCity.Core.History;
 
 /// <summary>
-/// The last week of one pillar, read from the saved history: an hourly look at the frame that was current then, counting how many of the pillar's systems were not healthy, down, or had
-/// dead letters, and which systems were in trouble most. The week before is read the same way, for "better or worse than last week". Reading a frame is reading its JSON, so no frame is built again
-/// and nothing is guessed: a gap in the history is a gap here.
+/// The last week of one pillar, read from the day index of the saved history and nothing else: no hour file is opened and nothing is asked of the cloud. Each frame's line lists the problems its systems had
+/// (<see cref="ProblemFacts"/>); this puts them into stretches (the same problem at the same level in frames that follow each other), says which times have frames at all, and totals the week before for the comparison.
+/// A time with no frame is a gap, never a good time.
 /// </summary>
 public static class PillarWeek
 {
     public static readonly TimeSpan Span = TimeSpan.FromDays(7);
-    public static readonly TimeSpan Step = TimeSpan.FromHours(1);
-    private const int MaxHotspots = 5;
 
-    public static PillarWeekSnapshot Build(HistoryReader reader, string groupId, DateTimeOffset now, TimeSpan? span = null, TimeSpan? step = null)
+    public static PillarWeekSnapshot Build(HistoryReader reader, string groupId, DateTimeOffset now, Func<string, string>? nameOf = null, int systemCount = 0, TimeSpan? span = null)
+        => Build(Frames(reader, now - 2 * (span ?? Span)), reader.Recorded.Interval, groupId, now, nameOf, systemCount, span);
+
+    /// <summary>The frames of both stores from a time on, the recorded one winning where both have a frame for the same moment.</summary>
+    public static IReadOnlyList<IndexedFrame> Frames(HistoryReader reader, DateTimeOffset since)
     {
-        var gap = step ?? Step;
+        var merged = new SortedDictionary<DateTimeOffset, IndexedFrame>();
+        foreach (var f in reader.Rebuilt?.IndexedFrames(since) ?? []) merged[f.At] = f;
+        foreach (var f in reader.Recorded.IndexedFrames(since)) merged[f.At] = f;
+        return merged.Values.ToList();
+    }
+
+    public static PillarWeekSnapshot Build(IReadOnlyList<IndexedFrame> frames, TimeSpan interval, string groupId, DateTimeOffset now, Func<string, string>? nameOf = null, int systemCount = 0, TimeSpan? span = null)
+    {
         var length = span ?? Span;
         var from = now - length;
-        var samples = new List<WeekSampleSnapshot>();
-        var nodes = new Dictionary<string, Tally>(StringComparer.Ordinal);
-        var previous = new Dictionary<string, int>(StringComparer.Ordinal);
-        int previousSamples = 0, previousHealthy = 0;
-        var seen = new HashSet<DateTimeOffset>();
-        for (var at = from - length; at <= now; at += gap)
+        var maxGap = interval * 2;
+        var runs = new List<WeekRunSnapshot>();
+        var stretches = new List<WeekStretchSnapshot>();
+        var open = new Dictionary<(string Id, string Kind, int Level), Open>();
+        var previousCovered = 0;
+        var previousProblem = 0;
+        var previousBy = new Dictionary<string, int>(StringComparer.Ordinal);
+        DateTimeOffset? last = null;
+        var lastReady = true;
+
+        void CloseAll()
         {
-            if (reader.FrameAtOrBefore(at) is not { } frame || frame.At < at - gap || !seen.Add(frame.At)) continue;
-            if (Look(frame.Json, groupId) is not { } look) continue;
-            if (at < from)
+            foreach (var o in open.Values) stretches.Add(o.Close(interval, nameOf));
+            open.Clear();
+        }
+
+        foreach (var frame in frames)
+        {
+            if (frame.At > now) break;
+            var broken = last is null || frame.At - last.Value > maxGap || (frame.Problems is not null) != lastReady;
+            var ready = frame.Problems is not null;
+            if (frame.At >= from)
             {
-                previousSamples++;
-                if (!look.Any(n => n.Unhealthy)) previousHealthy++;
-                foreach (var n in look.Where(n => n.Unhealthy)) previous[n.Id] = previous.GetValueOrDefault(n.Id) + 1;
+                if (broken || runs.Count == 0) { CloseAll(); runs.Add(new WeekRunSnapshot(frame.At, frame.At + interval, ready)); }
+                else runs[^1] = runs[^1] with { To = frame.At + interval };
+            }
+            last = frame.At;
+            lastReady = ready;
+            if (frame.Problems is null) continue;
+            var mine = frame.Problems.Where(p => string.Equals(p.Group, groupId, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (frame.At < from)
+            {
+                previousCovered++;
+                if (mine.Count > 0) previousProblem++;
+                foreach (var id in mine.Select(p => p.Id).Distinct()) previousBy[id] = previousBy.GetValueOrDefault(id) + 1;
                 continue;
             }
-            samples.Add(new WeekSampleSnapshot(frame.At, look.Count(n => n.Unhealthy), look.Count(n => n.Down), look.Count(n => n.Dead), look.Where(n => n.Unhealthy).Select(n => n.Name).ToList()));
-            foreach (var n in look)
+            var present = new HashSet<(string, string, int)>();
+            foreach (var p in mine)
             {
-                if (!nodes.TryGetValue(n.Id, out var t)) nodes[n.Id] = t = new Tally(n.Name);
-                t.Add(n);
+                var key = (p.Id, p.Kind, p.Level);
+                present.Add(key);
+                if (open.TryGetValue(key, out var o) && !broken) o.Add(frame.At, p);
+                else open[key] = new Open(key, frame.At, p);
+            }
+            foreach (var key in open.Keys.Where(k => !present.Contains(k)).ToList())
+            {
+                stretches.Add(open[key].Close(interval, nameOf));
+                open.Remove(key);
             }
         }
-        var hot = nodes.Select(kv => (Id: kv.Key, T: kv.Value)).Where(x => x.T.Unhealthy + x.T.Dead > 0)
-            .OrderByDescending(x => x.T.Unhealthy).ThenByDescending(x => x.T.Down).ThenByDescending(x => x.T.Dead).ThenBy(x => x.T.Name, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal)
-            .Take(MaxHotspots)
-            .Select(x => new WeekHotspotSnapshot(x.Id, x.T.Name, x.T.Looks, x.T.Unhealthy, x.T.Down, x.T.Dead, x.T.Episodes, x.T.Reason, Math.Round(x.T.Rps / Math.Max(1, x.T.Looks), 1), previousSamples > 0 ? previous.GetValueOrDefault(x.Id) : null)).ToList();
-        return new PillarWeekSnapshot(samples.Count > 0, groupId, samples.Count > 0 ? samples[0].At : null, samples.Count > 0 ? samples[^1].At : null, (int)gap.TotalMinutes, samples, hot, previousSamples, previousHealthy);
+        CloseAll();
+
+        var hours = interval.TotalHours;
+        var available = runs.Count > 0;
+        var previous = previousCovered > 0
+            ? new WeekPreviousSnapshot(Math.Round(previousCovered * hours, 2), Math.Round(previousProblem * hours, 2), previousBy.Select(kv => new WeekNodeHoursSnapshot(kv.Key, Math.Round(kv.Value * hours, 2))).ToList())
+            : null;
+        return new PillarWeekSnapshot(available, groupId, available ? runs[0].From : null, available ? runs[^1].To : null, (int)interval.TotalMinutes, systemCount, runs,
+            stretches.OrderBy(s => s.From).ThenBy(s => s.Level).ThenBy(s => s.NodeId, StringComparer.Ordinal).ToList(), previous);
     }
 
-    private sealed record NodeLook(string Id, string Name, bool Unhealthy, bool Down, bool Dead, string? Reason, double Rps);
-
-    private sealed class Tally(string name)
+    private sealed class Open
     {
-        public string Name { get; } = name;
-        public int Looks, Unhealthy, Down, Dead, Episodes;
-        public double Rps;
-        public string? Reason;
-        private bool _was;
+        private readonly (string Id, string Kind, int Level) _key;
+        private readonly DateTimeOffset _from;
+        private DateTimeOffset _lastAt;
+        private int _frames = 1;
+        private double? _first, _peak, _last;
+        private DateTimeOffset? _peakAt;
+        private readonly Dictionary<string, int> _who = new(StringComparer.Ordinal);
 
-        public void Add(NodeLook n)
+        public Open((string Id, string Kind, int Level) key, DateTimeOffset at, ProblemFact p)
         {
-            Looks++;
-            Rps += n.Rps;
-            if (n.Unhealthy) { Unhealthy++; if (!_was) Episodes++; if (n.Reason is not null) Reason = n.Reason; }
-            if (n.Down) Down++;
-            if (n.Dead) Dead++;
-            _was = n.Unhealthy;
+            _key = key;
+            _from = _lastAt = at;
+            _first = p.Value;
+            Take(at, p);
         }
-    }
 
-    /// <summary>The systems of one pillar in a frame, or null when the frame has no such pillar.</summary>
-    private static List<NodeLook>? Look(string json, string groupId)
-    {
-        try
+        public void Add(DateTimeOffset at, ProblemFact p)
         {
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("groups", out var groups) || groups.ValueKind != JsonValueKind.Array) return null;
-            foreach (var g in groups.EnumerateArray())
-            {
-                if (!string.Equals(Text(g, "id"), groupId, StringComparison.OrdinalIgnoreCase)) continue;
-                var list = new List<NodeLook>();
-                if (g.TryGetProperty("nodes", out var nodes) && nodes.ValueKind == JsonValueKind.Array)
-                    foreach (var n in nodes.EnumerateArray())
-                    {
-                        var state = Text(n, "state");
-                        var dead = n.TryGetProperty("deadLetters", out var d) && d.ValueKind == JsonValueKind.Number && d.GetDouble() > 0;
-                        var rps = n.TryGetProperty("requestsPerSecond", out var r) && r.ValueKind == JsonValueKind.Number ? r.GetDouble() : 0;
-                        list.Add(new NodeLook(Text(n, "id") ?? "", Text(n, "name") ?? Text(n, "id") ?? "", state is "Degraded" or "Down", state == "Down", dead, Text(n, "reason"), rps));
-                    }
-                return list;
-            }
-            return null;
+            _frames++;
+            _lastAt = at;
+            Take(at, p);
         }
-        catch (JsonException) { return null; }
-    }
 
-    private static string? Text(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        private void Take(DateTimeOffset at, ProblemFact p)
+        {
+            _last = p.Value;
+            if (p.Value is { } v && (_peak is null || v > _peak)) { _peak = v; _peakAt = at; }
+            if (p.Who is not null) _who[p.Who] = _who.GetValueOrDefault(p.Who) + 1;
+        }
+
+        public WeekStretchSnapshot Close(TimeSpan interval, Func<string, string>? nameOf)
+            => new(_key.Id, nameOf?.Invoke(_key.Id) ?? _key.Id, _key.Kind, _key.Level, _from, _lastAt + interval, _frames, _first, _peak, _peakAt, _last,
+                _who.Count == 0 ? null : _who.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).First().Key);
+    }
 }

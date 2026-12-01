@@ -45,7 +45,7 @@ describe('what needs looking at', () => {
     expect(incident.headline).toBeUndefined()
     expect(db.headline).toBe('Ledger DB is returning errors on 3% of requests')
     expect(db.detail).toContain('Error rate 3.0%')
-    expect(db.detail).toMatch(/^Some requests are failing/)
+    expect(db.detail).toMatch(/^Some of its requests are failing/)
   })
 
   it('says it in words: the severity, the island and the title; the system and why', () => {

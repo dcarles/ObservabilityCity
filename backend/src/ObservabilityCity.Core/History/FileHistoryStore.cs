@@ -10,6 +10,9 @@ namespace ObservabilityCity.Core.History;
 /// <summary>One frame of the day index: when it was taken, how many systems were not healthy (degraded and down, dead letters not counted) and how many of those were down.</summary>
 public sealed record HistoryPoint(DateTimeOffset At, int Unhealthy, int Down);
 
+/// <summary>One frame of the day index with its problems (see <see cref="ProblemFacts"/>); Problems is null for a frame whose index line was written before problems were kept, until the upgrade reaches its day.</summary>
+public sealed record IndexedFrame(DateTimeOffset At, IReadOnlyList<ProblemFact>? Problems);
+
 /// <summary>What the store holds: the oldest and newest frame, how many there are and what they take on disk.</summary>
 public sealed record HistorySummary(DateTimeOffset? Oldest, DateTimeOffset? Newest, int Frames, long Bytes);
 
@@ -39,6 +42,9 @@ public sealed class FileHistoryStore
 
     public string Root => _root;
 
+    /// <summary>How far apart frames are saved.</summary>
+    public TimeSpan Interval => _interval;
+
     private static string DayName(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static DateTimeOffset HourOf(DateTimeOffset at) => new(at.Year, at.Month, at.Day, at.Hour, 0, 0, TimeSpan.Zero);
     private string HourFile(DateTimeOffset hour) => Path.Combine(_root, DayName(hour), hour.UtcDateTime.ToString("HH", CultureInfo.InvariantCulture) + ".jsonl.gz");
@@ -67,16 +73,42 @@ public sealed class FileHistoryStore
             }
             _hour = hour;
             _previous = snapshot.DeepClone();
-            AppendIndex(at, unhealthy, down);
+            AppendIndex(at, unhealthy, down, snapshot);
             return newHour;
         }
     }
 
-    private void AppendIndex(DateTimeOffset at, int unhealthy, int down)
+    private void AppendIndex(DateTimeOffset at, int unhealthy, int down, JsonNode snapshot)
     {
         var file = IndexFile(DayName(at));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.AppendAllText(file, $"{{\"t\":\"{at.ToString("O", CultureInfo.InvariantCulture)}\",\"u\":{unhealthy},\"x\":{down}}}\n");
+        File.AppendAllText(file, IndexLine(at, unhealthy, down, snapshot));
+    }
+
+    /// <summary>
+    /// One line of the day index: the frame's time and counts, and in <c>p</c> its problems, a short entry for each (<c>g</c> pillar, <c>i</c> system, <c>k</c> kind, <c>l</c> attention level 1 to 3, <c>v</c> the figure, <c>w</c> who, <c>q</c> requests a second).
+    /// <c>p</c> is always there, empty when all is well, so a line without it is known to be an old one.
+    /// </summary>
+    private string IndexLine(DateTimeOffset at, int unhealthy, int down, JsonNode snapshot)
+    {
+        var problems = new JsonArray();
+        try
+        {
+            foreach (var f in ProblemFacts.Of(snapshot))
+            {
+                var o = new JsonObject { ["g"] = f.Group, ["i"] = f.Id, ["k"] = f.Kind, ["l"] = f.Level };
+                if (f.Value is { } v && double.IsFinite(v)) o["v"] = Math.Round(v, 4);
+                if (f.Who is not null) o["w"] = f.Who;
+                if (f.Rps > 0) o["q"] = Math.Round(f.Rps, 1);
+                problems.Add(o);
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        {
+            _log?.LogWarning(e, "Could not read the problems of the frame at {At}", at);
+        }
+        var line = new JsonObject { ["t"] = at.ToString("O", CultureInfo.InvariantCulture), ["u"] = unhealthy, ["x"] = down, ["p"] = problems };
+        return line.ToJsonString() + "\n";
     }
 
     private static IEnumerable<JsonObject> Lines(string file)
@@ -266,10 +298,81 @@ public sealed class FileHistoryStore
             foreach (var (at, snapshot) in Hour(hour))
             {
                 var (unhealthy, down) = Counts(snapshot);
-                text.Append(CultureInfo.InvariantCulture, $"{{\"t\":\"{at.ToString("O", CultureInfo.InvariantCulture)}\",\"u\":{unhealthy},\"x\":{down}}}\n");
+                text.Append(IndexLine(at, unhealthy, down, snapshot));
             }
         }
         File.WriteAllText(index, text.ToString());
+    }
+
+    /// <summary>
+    /// Gives every day whose index lines were written before problems were kept (no <c>p</c>) its problems, by reading that day's hour files once, newest day first so the days the week needs come first. The day being written is
+    /// done under the store's lock so no frame is lost; the older days are not touched by anything else. Returns how many days were done. Safe to run beside the recorder.
+    /// </summary>
+    public int UpgradeIndex(Action<int, int>? progress = null, CancellationToken ct = default)
+    {
+        if (!Directory.Exists(_root)) return 0;
+        var days = Directory.EnumerateDirectories(_root).Where(IsDayFolder).OrderByDescending(d => d, StringComparer.Ordinal).ToList();
+        var todo = days.Where(d => IndexNeedsUpgrade(IndexFile(Path.GetFileName(d)))).ToList();
+        var done = 0;
+        foreach (var dayFolder in todo)
+        {
+            ct.ThrowIfCancellationRequested();
+            var day = Path.GetFileName(dayFolder);
+            try
+            {
+                var started = DateTimeOffset.UtcNow;
+                if (day == DayName(_hour)) { lock (_gate) RebuildDay(dayFolder, IndexFile(day)); }
+                else RebuildDay(dayFolder, IndexFile(day));
+                done++;
+                _log?.LogInformation("Added problems to the history index of {Day} ({Done} of {Total}, {Seconds:F1} s)", day, done, todo.Count, (DateTimeOffset.UtcNow - started).TotalSeconds);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                _log?.LogWarning(e, "Could not add problems to the history index of {Day}", day);
+            }
+            progress?.Invoke(done, todo.Count);
+        }
+        return done;
+    }
+
+    private static bool IndexNeedsUpgrade(string index)
+    {
+        if (!File.Exists(index)) return true;
+        try { return ReadAllLinesShared(index).Any(l => !l.Contains("\"p\":", StringComparison.Ordinal)); }
+        catch (IOException) { return false; }
+    }
+
+    /// <summary>The frames from this time on with their problems, oldest first, read from the day index only. A frame whose line is an old one has null Problems.</summary>
+    public IReadOnlyList<IndexedFrame> IndexedFrames(DateTimeOffset since)
+    {
+        since = since.ToUniversalTime();
+        var folder = Path.Combine(_root, IndexFolder);
+        if (!Directory.Exists(folder)) return [];
+        var frames = new List<IndexedFrame>();
+        foreach (var file in Directory.EnumerateFiles(folder, "*.jsonl").Order(StringComparer.Ordinal))
+        {
+            if (string.CompareOrdinal(Path.GetFileNameWithoutExtension(file), DayName(since)) < 0) continue;
+            IEnumerable<string> lines;
+            try { lines = ReadAllLinesShared(file); }
+            catch (IOException) { continue; }
+            foreach (var text in lines)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(text);
+                    var root = doc.RootElement;
+                    if (!root.TryGetProperty("t", out var t) || !DateTimeOffset.TryParse(t.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) || at < since) continue;
+                    if (!root.TryGetProperty("p", out var p) || p.ValueKind != JsonValueKind.Array) { frames.Add(new IndexedFrame(at, null)); continue; }
+                    var problems = new List<ProblemFact>();
+                    foreach (var e in p.EnumerateArray())
+                        problems.Add(new ProblemFact(e.GetProperty("g").GetString() ?? "", e.GetProperty("i").GetString() ?? "", e.GetProperty("k").GetString() ?? "", e.GetProperty("l").GetInt32(),
+                            e.TryGetProperty("v", out var v) ? v.GetDouble() : null, e.TryGetProperty("w", out var w) ? w.GetString() : null, e.TryGetProperty("q", out var q) ? q.GetDouble() : 0));
+                    frames.Add(new IndexedFrame(at, problems));
+                }
+                catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or FormatException) { /* a damaged line is left out */ }
+            }
+        }
+        return frames.OrderBy(f => f.At).ToList();
     }
 
     /// <summary>The counts a frame is indexed with, from the snapshot's own totals.</summary>

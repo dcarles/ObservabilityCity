@@ -1,5 +1,5 @@
 // The executive summary's problems, as pure functions: a snapshot in, plain sentences with their figures out. A person who is not an engineer reads these, so each problem
-// names the service and what is wrong with the number beside it ("Orders API is failing 10% of requests"), says what that means, and says what happens if it gets worse.
+// names the service and what is wrong with the number beside it ("Orders API is failing 10% of requests"), says what that means, and what to do about it. It never says more than the data shows: it does not claim anyone is affected.
 // The words come from the same readings and lines that decided the colour (the rules in DegradedRules.cs, proved case by case in tests/unit/executiveProblems.test.ts); no AI.
 
 import { dlqCount } from '../deadLetters'
@@ -9,10 +9,26 @@ import { throttleWho, throttledUnits } from '../tenants'
 import type { NodeSnapshot, Snapshot } from '../types'
 import { formatAge, formatCount, formatMs, formatWait, resourceUse } from '../visuals'
 
-/** How bad: down (nothing works), red or amber. */
+/** How bad by the building's own lines: down (not responding), red or amber. */
 export type Level = 'down' | 'red' | 'amber'
+/** How much attention it deserves, for a person who is not an engineer: 1 urgent attention, 2 check if any impact, 3 keep an eye. The same table as ProblemFacts.LevelOf in the backend (proved by shared-test-data/problem-facts). */
+export type Attention = 1 | 2 | 3
 export type Trend = 'rising' | 'steady' | 'falling'
 export type ProblemKind = 'down' | 'missing' | 'nodata' | 'instances' | 'errors' | 'throttled' | 'capacity' | 'cpu' | 'memory' | 'wait' | 'oldest' | 'count' | 'slow' | 'job' | 'deadLetters' | 'other'
+
+/** The attention a kind of problem deserves, from whether it is past its red line. Identical to ProblemFacts.LevelOf in the backend, which keeps it in the saved history. */
+export function attentionLevel(kind: ProblemKind, red: boolean): Attention {
+  switch (kind) {
+    case 'down': return 1
+    case 'errors': case 'throttled': return red ? 1 : 2
+    case 'capacity': case 'cpu': case 'memory': case 'wait': case 'oldest': case 'count': return red ? 2 : 3
+    case 'nodata': case 'other': return 3
+    default: return 2 // instances, slow, jobs, missing apps and dead letters: worth asking about
+  }
+}
+/** The names of the three levels, and the short ones for a row's badge. */
+export const ATTENTION_NAME: Record<Attention, string> = { 1: 'Urgent attention', 2: 'Check if any impact', 3: 'Keep an eye' }
+export const ATTENTION_BADGE: Record<Attention, string> = { 1: 'Urgent', 2: 'Check impact', 3: 'Keep an eye' }
 
 export interface Problem {
   /** Unique and stable while the problem lasts: its kind and the system's id. */
@@ -22,13 +38,15 @@ export interface Problem {
   /** The system's name, as the town shows it. */
   name: string
   level: Level
+  /** 1 urgent attention, 2 check if any impact, 3 keep an eye. */
+  attention: Attention
   kind: ProblemKind
   /** The sentence: the service, what is wrong, and the figure. */
   headline: string
   /** What it means for the business, in plain words. */
   meaning: string
-  /** What happens if it gets worse. */
-  ifWorse: string
+  /** What a manager can do about it: who to ask and what to ask. */
+  whatToDo: string
   /** The exact figures behind the sentence ("error rate 33.2%, red line 5%"), small type for the people who want them. */
   figures: string
   /** How many other systems call this one directly: the more there are, the more a failure spreads. */
@@ -53,9 +71,10 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${formatCo
 const are = (n: number): string => (n === 1 ? 'is' : 'are')
 
 const LEVEL_RANK: Record<Level, number> = { down: 0, red: 1, amber: 2 }
+const ASK = 'Ask the team'
 const TREND_RANK: Record<string, number> = { rising: 0, steady: 1, falling: 2, none: 1 }
 
-type Parts = Omit<Problem, 'key' | 'nodeId' | 'groupId' | 'name' | 'dependents' | 'trend' | 'redIn'>
+type Parts = Omit<Problem, 'key' | 'nodeId' | 'groupId' | 'name' | 'dependents' | 'trend' | 'redIn' | 'attention'>
 
 /** The first condition that holds for a system that is not down, with the others in `also`. Null when the system is fine by its own numbers. */
 function conditions(n: NodeSnapshot): Parts[] {
@@ -70,7 +89,7 @@ function conditions(n: NodeSnapshot): Parts[] {
       level: 'amber', kind: 'instances', overshoot: bad / n.instancesTotal * 2,
       headline: `${name} has ${bad} of its ${n.instancesTotal} copies not responding`,
       meaning: 'It is still answering, but with less capacity than normal, so it has less room for a busy period.',
-      ifWorse: 'If more copies stop, it slows down and then stops answering.',
+      whatToDo: `${ASK} whether the missing copies are coming back by themselves.`,
       figures: `${n.instancesHealthy} of ${n.instancesTotal} instances healthy`, value: bad, redLine: n.instancesTotal,
     })
   }
@@ -81,8 +100,8 @@ function conditions(n: NodeSnapshot): Parts[] {
     out.push({
       level: red ? 'red' : 'amber', kind: 'errors', overshoot: n.errorAmber > 0 ? n.errorRate / n.errorAmber : 1,
       headline: store ? `${name} is returning errors on ${share(n.errorRate)} of requests` : `${name} is failing ${share(n.errorRate)} of requests`,
-      meaning: red ? 'A noticeable share of the people and systems using it are getting an error instead of an answer, right now.' : 'Some requests are failing. Most people may not notice yet, because many callers try again.',
-      ifWorse: 'More people see errors, and anything that depends on it starts to fail too.',
+      meaning: red ? 'A large share of its requests are failing at the moment.' : 'Some of its requests are failing. Callers often try again, so the effect may be small.',
+      whatToDo: `${ASK} whether anyone is affected and what is being done.`,
       figures: `error rate ${exact(n.errorRate)}, amber line ${exact(n.errorAmber)}, red line ${exact(n.errorRed)}`, value: n.errorRate, redLine: n.errorRed, amberLine: n.errorAmber,
     })
   }
@@ -96,8 +115,8 @@ function conditions(n: NodeSnapshot): Parts[] {
     out.push({
       level: t >= n.throttleRed ? 'red' : 'amber', kind: 'throttled', overshoot: n.throttleAmber > 0 ? t / n.throttleAmber : 1,
       headline: `${name} is under too much load and rejecting ${share(hot?.throttled ?? t)} of requests${hot ? ` for ${hot.name}` : ''}`,
-      meaning: 'It cannot keep up with what is asked of it, so it turns some requests away. Callers usually try again, so people may not notice yet.',
-      ifWorse: 'The more it turns away, the more requests fail for good, and the slower everything that uses it becomes.',
+      meaning: 'It cannot keep up with what is asked of it, so it turns some requests away. Callers usually try again.',
+      whatToDo: `${ASK} whether anything is affected and whether it needs more capacity.`,
       figures: `${who ?? `${exact(t)} rejected`}, amber line ${exact(n.throttleAmber)}, red line ${exact(n.throttleRed)}`, value: hot?.throttled ?? t, redLine: n.throttleRed, amberLine: n.throttleAmber,
     })
   }
@@ -115,7 +134,7 @@ function conditions(n: NodeSnapshot): Parts[] {
       level: red ? 'red' : 'amber', kind: which, overshoot: n.resourceAmber > 0 ? use / n.resourceAmber : 1,
       headline: words,
       meaning: which === 'capacity' ? 'It is close to the most it is set up to handle. It works for now, but there is little room left for a busy moment.' : 'It is working hard, so there is little room left for a busy moment.',
-      ifWorse: which === 'capacity' ? 'At 100% it starts turning requests away.' : 'At 100% it slows down and then fails requests.',
+      whatToDo: `${ASK} whether more capacity is planned if this keeps up.`,
       figures: `${which === 'capacity' ? 'capacity' : which === 'cpu' ? 'CPU' : 'memory'} ${exact(use, 0)}, amber line ${exact(n.resourceAmber, 0)}, red line ${exact(n.resourceRed, 0)}`, value: use, redLine: n.resourceRed, amberLine: n.resourceAmber,
     })
   }
@@ -132,8 +151,8 @@ function conditions(n: NodeSnapshot): Parts[] {
         level: stalled ? 'red' : (slowest?.waitSeconds ?? 0) >= (n.waitRedSeconds ?? Infinity) ? 'red' : 'amber', kind: 'wait',
         overshoot: stalled ? 4 : n.waitAmberSeconds ? (slowest?.waitSeconds ?? 0) / n.waitAmberSeconds : 1,
         headline: stalled ? `${name} has stopped processing messages: ${plural(stalled.backlog ?? 0, 'message')} ${are(stalled.backlog ?? 0)} waiting` : `${name} is processing messages slower than normal`,
-        meaning: stalled ? 'Messages are piling up and none are being picked up, so the work they carry is not happening. Nothing is lost, it is waiting.' : 'Work is waiting longer than normal to be picked up. Things that depend on it will arrive late. Nothing is lost.',
-        ifWorse: 'The wait keeps growing, so later steps are later still, until someone fixes it or the workers catch up.',
+        meaning: stalled ? 'No messages are being picked up from it, so the work they carry is waiting. Nothing is lost. How much that matters depends on what the queue is for.' : 'Work is waiting longer than normal to be picked up. Nothing is lost.',
+        whatToDo: stalled ? `${ASK} whether this queue matters and whether its workers are running.` : `${ASK} whether the delay matters. It usually clears when the workers catch up.`,
         figures: stalled ? `${stalled.name}: ${formatCount(stalled.backlog ?? 0)} waiting, none taken out${more}` : `${slowest.name}: a new message waits about ${formatWait(slowest.waitSeconds ?? 0)}, limit ${formatWait(n.waitAmberSeconds ?? 0)}${more}`,
         value: slowest?.waitSeconds ?? null, redLine: n.waitRedSeconds ?? null, amberLine: n.waitAmberSeconds ?? null,
       })
@@ -143,8 +162,8 @@ function conditions(n: NodeSnapshot): Parts[] {
     out.push({
       level: age >= n.backlogRed ? 'red' : 'amber', kind: 'oldest', overshoot: n.backlogAmber > 0 ? age / n.backlogAmber : 1,
       headline: `${name} is processing messages slower than normal`,
-      meaning: 'Work is waiting longer than normal to be picked up. Things that depend on it will arrive late. Nothing is lost.',
-      ifWorse: 'The wait keeps growing, so later steps are later still, until the workers catch up.',
+      meaning: 'Work is waiting longer than normal to be picked up. Nothing is lost.',
+      whatToDo: `${ASK} whether the delay matters. It usually clears when the workers catch up.`,
       figures: `oldest message has waited ${formatAge(age)}, amber line ${formatAge(n.backlogAmber)}, red line ${formatAge(n.backlogRed)}`, value: age, redLine: n.backlogRed, amberLine: n.backlogAmber,
     })
   }
@@ -153,8 +172,8 @@ function conditions(n: NodeSnapshot): Parts[] {
     out.push({
       level: n.backlogCountRed != null && depth >= n.backlogCountRed ? 'red' : 'amber', kind: 'count', overshoot: depth / n.backlogCountAmber,
       headline: `${name} has ${plural(depth, 'message')} waiting to be processed`,
-      meaning: 'More work is waiting than usual. If the workers are keeping up this clears by itself, but things that depend on it may arrive late.',
-      ifWorse: 'The more that waits, the later the work is done.',
+      meaning: 'More work is waiting than usual. If the workers are keeping up this clears by itself.',
+      whatToDo: `Usually clears by itself. ${ASK} if it does not.`,
       figures: `${formatCount(depth)} waiting, amber line ${formatCount(n.backlogCountAmber)}${n.backlogCountRed != null ? `, red line ${formatCount(n.backlogCountRed)}` : ''}`, value: depth, redLine: n.backlogCountRed ?? null, amberLine: n.backlogCountAmber,
     })
   }
@@ -165,7 +184,7 @@ function conditions(n: NodeSnapshot): Parts[] {
       level: 'amber', kind: 'slow', overshoot: n.slaP99Ms > 0 ? n.p99Ms / n.slaP99Ms : 1,
       headline: `${name} is slower than promised: the slowest 1 in 100 answers take ${formatMs(n.p99Ms)}`,
       meaning: `It answers, but slowly: the slowest 1 in 100 people wait ${formatMs(n.p99Ms)} where ${formatMs(n.slaP99Ms)} is the limit.`,
-      ifWorse: 'More people wait longer, and callers that give up after a time start to fail.',
+      whatToDo: `${ASK} whether anyone has noticed slow responses.`,
       figures: `slowest 1% of answers (p99) ${formatMs(n.p99Ms)}, limit ${formatMs(n.slaP99Ms)}`, value: n.p99Ms, redLine: null, amberLine: n.slaP99Ms,
     })
   }
@@ -178,7 +197,7 @@ function conditions(n: NodeSnapshot): Parts[] {
       level: 'amber', kind: 'job', overshoot: 2,
       headline: j.status === 'Failed' ? `${name}: the scheduled job ${label} failed` : `${name}: the scheduled job ${label} has not run when it should`,
       meaning: j.status === 'Failed' ? 'The last run of this job failed, so what it does (reports, clean-ups, batches) did not happen.' : 'This job should have run by now and has not, so what it does did not happen.',
-      ifWorse: 'The longer it stays that way, the more work is missed and the bigger the catch-up.',
+      whatToDo: `${ASK} whether the job needs to run again.`,
       figures: `${j.status === 'Failed' ? 'failed' : 'overdue'}${j.lastRun ? `, last run ${j.lastRun}` : ''}`, value: null, redLine: null,
     })
   }
@@ -195,7 +214,7 @@ function deadLettersProblem(n: NodeSnapshot): Parts | null {
     level: 'amber', kind: 'deadLetters', overshoot: 1,
     headline: `${n.name} has ${plural(dead, 'dead letter')}${where}`,
     meaning: 'Dead letters (DLQ) are messages that failed again and again and were parked. That work has not been done until someone reviews them and sends them again.',
-    ifWorse: 'More messages are parked, and the people or systems waiting for that work wait longer.',
+    whatToDo: `${ASK} to review the parked messages and send them again.`,
     figures: queues.length > 0 ? queues.slice(0, 3).map((q) => `${q.name}: ${formatCount(q.deadLetters ?? 0)}`).join(', ') + (queues.length > 3 ? ` and ${queues.length - 3} more` : '') : `${formatCount(dead)} dead letters`, value: dead, redLine: null,
   }
 }
@@ -204,18 +223,18 @@ function deadLettersProblem(n: NodeSnapshot): Parts | null {
 export function problemsOfNode(n: NodeSnapshot, groupId: string | null, callers: ReadonlyMap<string, number> = new Map()): Problem[] {
   if (isUnmonitored(n)) return []
   const base = { nodeId: n.id, groupId, name: n.name, dependents: callers.get(n.id) ?? 0, trend: null, redIn: null }
-  const make = (p: Parts): Problem => ({ ...base, ...p, key: `${p.kind}:${n.id}${p.kind === 'job' ? `:${p.headline}` : ''}` })
+  const make = (p: Parts): Problem => ({ ...base, ...p, attention: attentionLevel(p.kind, p.level !== 'amber'), key: `${p.kind}:${n.id}${p.kind === 'job' ? `:${p.headline}` : ''}` })
   const out: Problem[] = []
   if (n.app === 'Missing') {
-    out.push(make({ level: 'red', kind: 'missing', overshoot: 0, headline: `${n.name} cannot be found in the cloud`, meaning: 'The cloud has no resource of this name, so nothing about it can be checked and it is not shown as healthy.', ifWorse: 'If it should be running, anything that depends on it is failing.', figures: 'not found in the inventory', value: null, redLine: null }))
+    out.push(make({ level: 'red', kind: 'missing', overshoot: 0, headline: `${n.name} cannot be found in the cloud`, meaning: 'The cloud has no resource of this name, so nothing about it can be checked and it is not shown as healthy.', whatToDo: `${ASK} whether it should exist.`, figures: 'not found in the inventory', value: null, redLine: null }))
   } else if (n.state === 'Stale') {
-    out.push(make({ level: 'amber', kind: 'nodata', overshoot: 0, headline: `${n.name} is not reporting`, meaning: 'The last reading is too old to trust, so it is not shown as healthy. It may be fine, but nobody can tell.', ifWorse: 'The longer there is no reading, the longer a problem could go unseen.', figures: 'no fresh data', value: null, redLine: null }))
+    out.push(make({ level: 'amber', kind: 'nodata', overshoot: 0, headline: `${n.name} is not reporting`, meaning: 'The last reading is too old to trust, so it is not shown as healthy. It may be fine, but nobody can tell.', whatToDo: `${ASK} whether it is expected to report.`, figures: 'no fresh data', value: null, redLine: null }))
   } else if (n.state === 'Down') {
     const none = n.instancesTotal > 0 && n.instancesHealthy === 0
     out.push(make({
       level: 'down', kind: 'down', overshoot: 0, headline: `${n.name} is down`,
-      meaning: none ? `None of its ${n.instancesTotal} copies is responding. Anything that depends on it is failing right now.` : 'It is not responding. Anything that depends on it is failing right now.',
-      ifWorse: 'It is already as bad as it gets: it is not working until someone brings it back.',
+      meaning: none ? `None of its ${n.instancesTotal} copies is responding, so anything that depends on it cannot use it.` : 'It is not responding, so anything that depends on it cannot use it.',
+      whatToDo: `${ASK} now what is being done and when it will be back.`,
       figures: none ? `0 of ${n.instancesTotal} instances healthy` : 'no responses', value: null, redLine: null,
     }))
   } else {
@@ -228,7 +247,7 @@ export function problemsOfNode(n: NodeSnapshot, groupId: string | null, callers:
       out.push(make({ ...first, figures: [first.figures, ...extra.map((r) => r.figures)].join(' · '), meaning: extra.length > 0 ? `${first.meaning} It also shows: ${extra.map((r) => r.headline.replace(`${n.name} `, '')).join('; ')}.` : first.meaning }))
     } else if (n.state === 'Degraded') {
       const reason = n.reason ? `${n.reason.charAt(0).toUpperCase()}${n.reason.slice(1)}` : 'It is running outside its limits'
-      out.push(make({ level: 'amber', kind: 'other', overshoot: 1, headline: `${n.name} is running outside its limits: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`, meaning: 'One of its readings is past the line set for it.', ifWorse: 'If it keeps going the wrong way it turns red.', figures: reason, value: null, redLine: null }))
+      out.push(make({ level: 'amber', kind: 'other', overshoot: 1, headline: `${n.name} is running outside its limits: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`, meaning: 'One of its readings is past the line set for it.', whatToDo: `${ASK} what is behind it.`, figures: reason, value: null, redLine: null }))
     }
   }
   const dead = deadLettersProblem(n)
@@ -246,9 +265,10 @@ export function callerCounts(s: Pick<Snapshot, 'groups' | 'vendors'>): Map<strin
 
 const kindRank = (p: Pick<Problem, 'kind'>): number => (p.kind === 'nodata' ? 2 : p.kind === 'deadLetters' ? 1 : 0)
 
-/** The one order every view uses: down first, then red over amber, dead letters after the other amber problems and systems with no reading last, then the system most others depend on, a worsening one before a steady one, and the biggest overshoot. */
+/** The one order every view uses: urgent attention first, then check if any impact, then keep an eye; inside a level down first, then red over amber, dead letters after the other amber problems and systems with no reading last, then the system most others depend on, a worsening one before a steady one, and the biggest overshoot. */
 export function compareProblems(a: Problem, b: Problem): number {
-  return LEVEL_RANK[a.level] - LEVEL_RANK[b.level]
+  return a.attention - b.attention
+    || LEVEL_RANK[a.level] - LEVEL_RANK[b.level]
     || kindRank(a) - kindRank(b)
     || b.dependents - a.dependents
     || TREND_RANK[a.trend ?? 'none'] - TREND_RANK[b.trend ?? 'none']
@@ -306,16 +326,6 @@ function oldValue(n: NodeSnapshot, p: Problem): number | null {
   }
 }
 
-/** How serious: urgent (down, or past the red line), needs attention (amber and rising, or more than half way to red), otherwise watch. Only the same lines that colour the building decide it. */
-export type Severity = 'urgent' | 'attention' | 'watch'
-export function severityOf(p: Pick<Problem, 'level' | 'trend' | 'value' | 'amberLine' | 'redLine' | 'kind'>): Severity {
-  if (p.level === 'down' || p.level === 'red') return 'urgent'
-  if (p.trend === 'rising') return 'attention'
-  if (p.value != null && p.amberLine != null && p.redLine != null && p.redLine > p.amberLine && p.value >= p.amberLine + (p.redLine - p.amberLine) / 2) return 'attention'
-  return p.kind === 'deadLetters' || p.kind === 'job' ? 'attention' : 'watch'
-}
-export const SEVERITY_WORD: Record<Severity, string> = { urgent: 'Urgent', attention: 'Needs attention', watch: 'Watch' }
-
 /** The sentence for the trend, for the popup. */
 export function trendText(p: Pick<Problem, 'trend' | 'redIn'>): string | null {
   if (p.trend === 'rising') return p.redIn ? `Rising over the last hour. At this pace it turns red in ${p.redIn}.` : 'Rising over the last hour.'
@@ -324,11 +334,15 @@ export function trendText(p: Pick<Problem, 'trend' | 'redIn'>): string | null {
   return null
 }
 
+/** The sign's colour: green when all is well, amber while there is something to check or keep an eye on, red only for urgent attention. */
+export type Tone = 'ok' | 'amber' | 'red'
+export const toneOf = (problems: readonly Pick<Problem, 'attention'>[]): Tone => (problems.length === 0 ? 'ok' : problems.some((p) => p.attention === 1) ? 'red' : 'amber')
+
 /** The line of a pillar's sign: "All systems go", or the worst problem with "+N more". */
-export function pillarLine(problems: readonly Problem[]): { level: 'ok' | Level; text: string } {
+export function pillarLine(problems: readonly Problem[]): { level: Tone; text: string } {
   if (problems.length === 0) return { level: 'ok', text: 'All systems go' }
   const [first] = problems
-  return { level: first.level, text: `${first.headline}${problems.length > 1 ? ` +${problems.length - 1} more` : ''}` }
+  return { level: toneOf(problems), text: `${first.headline}${problems.length > 1 ? ` +${problems.length - 1} more` : ''}` }
 }
 
 /** The words every entry point shares. */

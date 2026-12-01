@@ -1,12 +1,12 @@
 // The executive summary: one window over any view that says, for one pillar, what is wrong in plain words, how serious it is, whether it is getting worse, how the week went and which
 // systems were in trouble most. Opened from a button in the dashboard, a button in the architecture view and the sign over the island's road in the town. The words come from
-// problems.ts (the same lines that colour the buildings) and the week from the saved history; nothing here asks an AI.
+// problems.ts (the same lines that colour the buildings) and the week from the saved history's day index (week.ts); nothing here asks an AI.
 
 import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
-import { problemsOf, severityOf, SEVERITY_WORD, trendText, EXECUTIVE_SUMMARY, type Problem, type Severity } from './problems'
-import { weekView, type WeekView } from './week'
+import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
+import { hoursText, weekView, type Dot, type DayView, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -24,16 +24,15 @@ export interface SummaryOptions {
   tab?: Tab
 }
 
-const DOT: Record<string, string> = { down: 'bad', red: 'bad', amber: 'warn', ok: 'ok' }
+const DOT: Record<string, string> = { red: 'bad', amber: 'warn', ok: 'ok' }
 const ARROW = { rising: ['▲', 'up', 'Getting worse'], steady: ['▬', 'flat', 'Steady'], falling: ['▼', 'down', 'Getting better'] } as const
-const hours = (h: number): string => `${h} ${h === 1 ? 'hour' : 'hours'}`
+const DAYDOT: Record<Dot, string> = { g: 'ok', a: 'warn', r: 'bad', n: 'none' }
 
-/** The counts line of the head: "1 urgent, 2 need attention, 1 to watch", or the good news. */
-export function verdictText(problems: readonly { level: Problem['level'] }[], sev: readonly Severity[]): string {
-  if (problems.length === 0) return 'All systems go. Nothing is amber or red.'
-  const n = (s: Severity): number => sev.filter((x) => x === s).length
-  const parts = [n('urgent') ? `${n('urgent')} urgent` : '', n('attention') ? `${n('attention')} ${n('attention') === 1 ? 'needs' : 'need'} attention` : '', n('watch') ? `${n('watch')} to watch` : ''].filter(Boolean)
-  return `${parts.join(', ')}.`
+/** The counts line of the head: "1 Urgent attention, 2 Check if any impact", or the good news. */
+export function verdictText(problems: readonly { attention: Attention }[]): string {
+  if (problems.length === 0) return 'All systems go. Nothing to look at right now.'
+  const n = (a: Attention): number => problems.filter((p) => p.attention === a).length
+  return `${([1, 2, 3] as const).filter(n).map((a) => `${n(a)} ${ATTENTION_NAME[a]}`).join(', ')}.`
 }
 
 function gauge(p: Problem): string {
@@ -42,6 +41,8 @@ function gauge(p: Problem): string {
   const at = (v: number): number => Math.max(0, Math.min(100, (v / max) * 100))
   return `<div class="es-gauge" aria-hidden="true"><div class="es-track" style="--a:${at(p.amberLine).toFixed(1)}%;--r:${at(p.redLine).toFixed(1)}%"><i style="left:${at(p.value).toFixed(1)}%"></i></div><div class="es-scale"><span>fine</span><span>amber</span><span>red</span></div></div>`
 }
+
+const dot = (d: Dot): string => `<span class="es-d ${DAYDOT[d]}" aria-hidden="true"></span>`
 
 export class ExecutiveSummary {
   private el: HTMLElement | null = null
@@ -73,6 +74,7 @@ export class ExecutiveSummary {
       if (t === el || t.closest('[data-es-close]')) { this.close(); return }
       const tab = t.closest<HTMLElement>('[data-es-tab]')
       if (tab) { this.show(tab.dataset.esTab as Tab); return }
+      if (t.closest('[data-es-retry]')) { void this.loadWeek(); return }
       const go = t.closest<HTMLElement>('[data-es-go]')
       if (go && this.opt.go) { this.close(); this.opt.go(go.dataset.esGo!) }
     })
@@ -88,6 +90,8 @@ export class ExecutiveSummary {
     this.draw()
     el.querySelector<HTMLElement>('[data-es-close]')?.focus()
     void this.loadBefore()
+    // the week is read as soon as the window opens, so it is there when a person clicks its tab
+    void this.loadWeek()
     // the page's numbers move: look again now and then, and redraw only when the words would change
     this.timer = window.setInterval(() => { this.refresh(); this.draw() }, 5000)
   }
@@ -106,10 +110,10 @@ export class ExecutiveSummary {
   }
 
   /** What the window shows now, for tests. */
-  read(): { tab: Tab; problems: { key: string; headline: string; severity: Severity; trend: string | null }[]; verdict: string; sign: string } {
+  read(): { tab: Tab; problems: { key: string; headline: string; attention: Attention; trend: string | null }[]; verdict: string; sign: string } {
     return {
       tab: this.tab,
-      problems: this.problems.map((p) => ({ key: p.key, headline: p.headline, severity: severityOf(p), trend: p.trend })),
+      problems: this.problems.map((p) => ({ key: p.key, headline: p.headline, attention: p.attention, trend: p.trend })),
       verdict: this.el?.querySelector('.es-verdict')?.textContent ?? '',
       sign: this.el?.querySelector('.es-dot')?.className ?? '',
     }
@@ -137,6 +141,7 @@ export class ExecutiveSummary {
   }
 
   private async loadWeek(): Promise<void> {
+    if (this.weekState === 'loading') return
     this.weekState = 'loading'
     this.draw()
     try {
@@ -153,80 +158,83 @@ export class ExecutiveSummary {
   private draw(force = false): void {
     const win = this.el?.querySelector<HTMLElement>('#exec-summary')
     if (!win) return
-    const sev = this.problems.map(severityOf)
-    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.trend, p.redIn]), this.week, this.weekState])
+    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState])
     if (!force && key === this.lastKey) return
     this.lastKey = key
-    const level = this.problems[0]?.level ?? 'ok'
+    const tone = toneOf(this.problems)
     const week = this.week
     const tabs: [Tab, string, string][] = [
-      ['now', 'Now', `<span class="es-pill ${this.problems.length ? 'warn' : 'ok'}">${this.problems.length}</span>`],
-      ['week', 'This week', week?.healthyPct != null ? `<span class="es-pill ${week.healthyPct >= 99 ? 'ok' : week.healthyPct >= 95 ? 'warn' : 'bad'}">${week.healthyPct}%</span>` : ''],
+      ['now', 'Now', `<span class="es-pill ${tone === 'red' ? 'bad' : tone === 'amber' ? 'warn' : 'ok'}">${this.problems.length}</span>`],
+      ['week', 'This week', ''],
       ['hot', 'Hotspots', week?.available ? `<span class="es-pill">${week.hotspots.length}</span>` : ''],
     ]
-    win.innerHTML = `<div class="es-head"><span class="es-dot ${DOT[level]}"></span><div class="es-txt"><small>${EXECUTIVE_SUMMARY}</small><h2>${escapeHtml(this.opt.pillarName)}</h2><p class="es-verdict">${escapeHtml(verdictText(this.problems, sev))}</p></div>` +
+    win.innerHTML = `<div class="es-head"><span class="es-dot ${DOT[tone]}"></span><div class="es-txt"><small>${EXECUTIVE_SUMMARY}</small><h2>${escapeHtml(this.opt.pillarName)}</h2><p class="es-verdict">${escapeHtml(verdictText(this.problems))}</p></div>` +
       `<button class="es-close" data-es-close aria-label="Close">✕</button></div>` +
       `<div class="es-tabs" role="tablist">${tabs.map(([id, label, pill]) => `<button class="es-tab" role="tab" data-es-tab="${id}" aria-selected="${this.tab === id}">${label} ${pill}</button>`).join('')}</div>` +
       `<div class="es-body">${this.tab === 'now' ? this.nowHtml() : this.tab === 'week' ? this.weekHtml() : this.hotHtml()}</div>`
-    // keep the place in the list when the words change under a person who is reading
   }
 
   private nowHtml(): string {
     if (this.problems.length === 0) return '<div class="es-note">Nothing to explain right now. This week and Hotspots show how it has behaved.</div>'
     const rows = this.problems.map((p, i) => {
-      const sev = severityOf(p)
       const [arrow, cls, word] = p.trend ? ARROW[p.trend] : ['', '', '']
-      const open = this.opened.has(p.key) || (this.opened.size === 0 && i === 0 && sev !== 'watch')
+      const open = this.opened.has(p.key) || (this.opened.size === 0 && i === 0 && p.attention === 1)
       const trend = trendText(p)
-      return `<details class="es-acc" data-key="${escapeHtml(p.key)}"${open ? ' open' : ''}><summary><span class="es-sev ${sev}">${SEVERITY_WORD[sev]}</span>` +
+      return `<details class="es-acc" data-key="${escapeHtml(p.key)}"${open ? ' open' : ''}><summary><span class="es-sev l${p.attention}">${ATTENTION_BADGE[p.attention]}</span>` +
         `<span class="es-st"><b>${escapeHtml(p.headline)}</b><span class="es-where">${escapeHtml(p.figures)}</span></span>` +
         `${p.trend ? `<span class="es-tr ${cls}">${arrow} ${word}</span>` : ''}` +
         `<span class="es-chev"><span class="mt">What does this mean? ▾</span><span class="lt">Hide ▴</span></span></summary>` +
-        `<div class="es-item"><div class="es-say"><p><b>What this means</b>${escapeHtml(p.meaning)}</p>` +
-        `<p><b>Is it a problem now?</b>${escapeHtml(p.level === 'down' ? 'Yes. It is not working.' : p.level === 'red' ? 'Yes. It is past its red line.' : severityNow(p))}</p>` +
-        `<p><b>If it gets worse</b>${escapeHtml(p.ifWorse)}${trend ? ` ${escapeHtml(trend)}` : ''}</p>` +
+        `<div class="es-item"><div class="es-say"><p><b>What this means</b>${escapeHtml(p.meaning)}${trend ? ` ${escapeHtml(trend)}` : ''}</p>` +
+        `<p><b>What to do</b>${escapeHtml(p.whatToDo)}</p>` +
         `${this.opt.go ? `<p><button class="es-link" data-es-go="${escapeHtml(p.nodeId)}">Open ${escapeHtml(p.name)} ›</button></p>` : ''}</div>` +
         `<div>${gauge(p)}${p.dependents > 0 ? `<div class="es-how">${p.dependents} other ${p.dependents === 1 ? 'system depends' : 'systems depend'} on it.</div>` : ''}</div></div></details>`
     }).join('')
-    return `<div class="es-ask">Click a row, or its blue button, to see what it means, whether it is a problem now and what happens if it gets worse.</div>${rows}` +
-      '<div class="es-legend"><b>How to read this</b><ul><li>Watch: amber, but early and not getting worse.</li><li>Needs attention: rising, well into amber, or messages parked.</li><li>Urgent: down, or past the red line.</li></ul></div>'
+    return `<div class="es-ask">Click a row, or its blue button, to see what it means and what to do.</div>${rows}`
+  }
+
+  /** The note a week tab shows instead of the week: still reading, could not read (with Retry), or nothing saved. Null when the week is there. */
+  private weekNote(): string | null {
+    if (this.weekState === 'loading') return '<div class="es-note es-reading" role="status">Reading the saved history…</div>'
+    if (this.weekState === 'failed') return '<div class="es-note">The week could not be read. <button class="es-retry" data-es-retry>Retry</button></div>'
+    if (this.week === null) return '<div class="es-note es-reading" role="status">Reading the saved history…</div>'
+    if (!this.week.available) return `<div class="es-note">${escapeHtml(this.week.note)}</div>`
+    return null
+  }
+
+  private dayHtml(d: DayView): string {
+    if (!d.hasData || (d.rows.length === 0 && d.dot === 'g')) {
+      return `<details class="es-acc es-day"><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span><span class="es-hrs">${d.hasData ? '0 h' : ''}</span></summary></details>`
+    }
+    const key = `day:${d.label}`
+    const rows = d.rows.map((r) => r.type === 'gap'
+      ? `<div class="es-sys"><b>No data</b><span class="es-d none" aria-hidden="true"></span><span class="es-why">${escapeHtml(r.when)}. Not counted as good or bad.</span></div>`
+      : `<div class="es-sys"><b>${escapeHtml(r.name)}</b>${dot(r.dot)}<span class="es-why"><b>${hoursText(r.hours)}</b>: ${escapeHtml(r.when)}<br>${escapeHtml(r.what)}${r.figure ? `<br>${escapeHtml(r.figure)}` : ''}${r.who ? `<br>${escapeHtml(r.who)}` : ''}</span></div>`).join('')
+    return `<details class="es-acc es-day" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span>` +
+      `<span class="es-hrs">${hoursText(d.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary><div class="es-more">${rows}</div></details>`
   }
 
   private weekHtml(): string {
-    const w = this.week
-    if (this.weekState === 'loading' || (w === null && this.weekState === 'idle')) return '<div class="es-note">Reading the saved history…</div>'
-    if (this.weekState === 'failed' || !w) return '<div class="es-note">The week could not be read. Try again in a moment.</div>'
-    if (!w.available) return `<div class="es-note">${escapeHtml(w.note)}</div>`
-    const d = w.delta
-    const tone = w.healthyPct! >= 99 ? 'ok' : w.healthyPct! >= 95 ? 'warn' : 'bad'
-    const worst = w.worst ? `<div><b>Worst moment</b><br>${escapeHtml(w.worst.when)}${w.worst.systems.length ? `<br><span class="es-where">${escapeHtml(w.worst.systems.join(', '))} not healthy</span>` : ''}</div>` : '<div><b>Worst moment</b><br>Nothing was ever amber or red this week.</div>'
-    const often = w.hotspots.length > 0 ? `<div><b>Most often affected</b><br>${w.hotspots.slice(0, 3).map((h) => `${escapeHtml(h.name)} <span class="es-where">${hours(h.hours)}</span>`).join('<br>')}</div>` : ''
-    return `<div class="es-rep"><h3><span class="es-pill ${tone}">${w.healthyPct}% healthy time</span>${d == null ? '' : `<span class="${d >= 0 ? 'down' : 'up'} es-delta">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)} points vs last week</span>`}</h3>` +
-      `<div class="es-days">${w.days.map((x) => `<div class="${x.cls}">${x.label}<b>${x.pct == null ? '–' : `${x.pct}%`}</b></div>`).join('')}</div>` +
-      `<div class="es-cols">${worst}${often}</div></div><div class="es-legend">${escapeHtml(w.note)}</div>`
+    const note = this.weekNote()
+    if (note) return note
+    const w = this.week!
+    const cmp = w.versus
+      ? `<b>${hoursText(w.problemHours)} with a problem this week</b>, against <b>${hoursText(w.versus.before)} last week</b>.`
+      : `<b>${hoursText(w.problemHours)} with a problem this week.</b> Last week: not enough data yet.`
+    return `<p class="es-top">${escapeHtml(w.top)}</p><div class="es-cmp">${cmp}</div>${w.days.map((d) => this.dayHtml(d)).join('')}<div class="es-legend">${escapeHtml(w.note)}</div>`
   }
 
   private hotHtml(): string {
-    const w = this.week
-    if (this.weekState === 'loading' || (w === null && this.weekState === 'idle')) return '<div class="es-note">Reading the saved history…</div>'
-    if (this.weekState === 'failed' || !w) return '<div class="es-note">The week could not be read. Try again in a moment.</div>'
-    if (!w.available) return `<div class="es-note">${escapeHtml(w.note)}</div>`
-    if (w.hotspots.length === 0) return '<div class="es-note">No system was in trouble this week.</div>'
-    const top = Math.max(...w.hotspots.map((h) => h.busy), 1)
-    const rows = w.hotspots.map((h, i) => `<tr><td class="n">${i + 1}</td><td><b>${escapeHtml(h.name)}</b></td>` +
-      `<td><div class="es-hb"><i style="width:${(h.busy / top) * 100}%"></i></div><span class="es-where">${h.busy} requests/s</span></td>` +
-      `<td><div class="es-hb u"><i style="width:${Math.min(100, h.share * 3)}%"></i></div><span class="es-where">${hours(h.hours)}, ${h.share}% of the week${h.episodes > 1 ? `, ${h.episodes} separate times` : ''}</span></td>` +
-      `<td>${h.reason ? escapeHtml(h.reason) : '–'}</td>` +
-      `<td class="${h.versus === 'worse' ? 'up' : h.versus === 'better' ? 'down' : 'flat'}">${h.versus === 'worse' ? '▲ worse' : h.versus === 'better' ? '▼ better' : h.versus === 'same' ? '▬ the same' : '–'}</td></tr>`).join('')
-    return `<div class="es-tablewrap"><table><thead><tr><th>#</th><th>Service</th><th>Busy</th><th>Not healthy</th><th>Latest reason</th><th>vs last week</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      '<div class="es-legend">This pillar’s services only, the ones in trouble most over the last 7 days. A busy service in trouble costs more than a quiet one, so look at both columns.</div>'
+    const note = this.weekNote()
+    if (note) return note
+    const w = this.week!
+    if (w.hotspots.length === 0) return `<div class="es-note">No system was in trouble this week.</div><div class="es-legend">${escapeHtml(w.note)}</div>`
+    const rows = w.hotspots.map((h) => {
+      const key = `hot:${h.nodeId}`
+      return `<details class="es-acc" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(h.dot)}<span class="es-st"><b>${escapeHtml(h.name)}</b><span class="es-where">${escapeHtml(h.summary)}</span></span>` +
+        `<span class="es-hrs">${hoursText(h.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary>` +
+        `<div class="es-more"><div class="es-sys"><b>Went wrong</b><span></span><span class="es-why">${h.times} ${h.times === 1 ? 'time' : 'separate times'}, 1 of ${w.systemCount} systems in this pillar</span></div>` +
+        `${h.before ? `<div class="es-sys"><b>Week before</b><span></span><span class="es-why">${escapeHtml(h.before)}</span></div>` : ''}</div></details>`
+    }).join('')
+    return `<div class="es-note">${w.systemsAffected} of ${w.systemCount} systems had a problem this week, the ones in trouble most first.</div>${rows}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
   }
-}
-
-/** "Is it a problem now?" for an amber problem: honest about how early it is. */
-function severityNow(p: Problem): string {
-  const sev = severityOf(p)
-  if (p.kind === 'deadLetters') return 'Not by itself: nothing is down. But that work has not happened until someone deals with it.'
-  if (sev === 'attention') return 'It is getting there. It is past its amber line and close to, or heading for, the red line.'
-  return 'Probably not yet. It is past its amber line, which is an early warning, and it is not getting worse.'
 }

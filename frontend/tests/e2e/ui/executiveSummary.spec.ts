@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../support/test'
 
 // The executive summary on mini-town (islands aa Alpha, bb Beta, cc Gamma): a plain-words window for one pillar, opened from the sign over the island's road in the town, from a button in
-// the dashboard's pillar row and from a button in the architecture view's pick bar. Alpha has Orders API throwing errors; Beta is healthy. The demo town keeps no history, so the week tabs say so.
+// the dashboard's pillar row and from a button in the architecture view's pick bar. Alpha has Orders API throwing errors; Beta is healthy. The demo town keeps no history, so the week tabs say so (the week itself is tried with canned answers).
 
 const ERRORS = /^Orders API is failing \d+% of requests$/
 
@@ -83,13 +83,13 @@ test.describe('the sign over the road in the town', () => {
 })
 
 test.describe('the window', () => {
-  test('explains a problem in plain words: what it means, whether it is a problem now, what happens if it gets worse, and the exact figures', async ({ town, page }) => {
+  test('explains a problem in plain words: its level, what it means, what to do, and the exact figures', async ({ town, page }) => {
     await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('aa'))
 
     const win = page.locator('#exec-summary')
     await expect(win).toBeVisible()
-    await expect(win.locator('.es-verdict')).toHaveText('1 urgent.')
+    await expect(win.locator('.es-verdict')).toHaveText('1 Urgent attention.')
     const row = win.locator('.es-acc').first()
     await expect(row.locator('.es-sev')).toHaveText('Urgent')
     await expect(row.locator('summary b')).toHaveText(ERRORS)
@@ -97,9 +97,9 @@ test.describe('the window', () => {
     // the first urgent row is open; the others start closed, and a click on a row opens and closes it
     await expect(row).toHaveAttribute('open', '')
     await expect(row).toContainText('What this means')
-    await expect(row).toContainText('Is it a problem now?')
-    await expect(row).toContainText('Yes. It is past its red line.')
-    await expect(row).toContainText('If it gets worse')
+    await expect(row).toContainText('What to do')
+    await expect(row).not.toContainText('If it gets worse')
+    await expect(win.locator('.es-legend')).toHaveCount(0)
     await row.locator('summary').click()
     await expect(row).not.toHaveAttribute('open', '')
     await expect(row.locator('.es-chev')).toContainText('What does this mean?')
@@ -112,9 +112,9 @@ test.describe('the window', () => {
 
     await expect(win.locator('.es-tab')).toHaveText([/Now/, /This week/, /Hotspots/])
     await win.getByRole('tab', { name: /This week/ }).click()
-    await expect(win.locator('.es-body')).toContainText('holds nothing')
+    await expect(win.locator('.es-body')).toContainText('No saved history yet')
     await win.getByRole('tab', { name: /Hotspots/ }).click()
-    await expect(win.locator('.es-body')).toContainText('holds nothing')
+    await expect(win.locator('.es-body')).toContainText('No saved history yet')
     await win.getByRole('tab', { name: /Now/ }).click()
     await expect(win.locator('.es-acc')).toHaveCount(1)
   })
@@ -124,7 +124,7 @@ test.describe('the window', () => {
     await page.evaluate(() => (window as any).city.openSummary('bb'))
     const win = page.locator('#exec-summary')
 
-    await expect(win.locator('.es-verdict')).toHaveText('All systems go. Nothing is amber or red.')
+    await expect(win.locator('.es-verdict')).toHaveText('All systems go. Nothing to look at right now.')
     await expect(win.getByRole('tab', { name: /This week/ })).toHaveAttribute('aria-selected', 'true')
     await win.getByRole('tab', { name: /Now/ }).click()
     await expect(win.locator('.es-body')).toContainText('Nothing to explain right now')
@@ -143,6 +143,55 @@ test.describe('the window', () => {
     await expect(page.locator('#exec-summary')).toHaveCount(0)
     await expect(page.locator('#inspector')).toBeVisible()
     await expect(page.locator('#inspector')).toContainText('Orders API')
+  })
+})
+
+test.describe('the week', () => {
+  const day = (daysAgo: number, h: number, m = 0): string => { const d = new Date(); d.setHours(h, m, 0, 0); d.setDate(d.getDate() - daysAgo); return d.toISOString() }
+  const canned = () => ({
+    available: true, groupId: 'aa', from: day(3, 0), to: day(0, 0, 0), intervalMinutes: 5, systemCount: 4,
+    runs: [{ from: day(3, 0), to: new Date().toISOString(), ready: true }],
+    stretches: [{ nodeId: 'aa.orders-api', name: 'Orders API', kind: 'errors', level: 1, from: day(1, 9), to: day(1, 11), frames: 24, first: 0.03, peak: 0.33, peakAt: day(1, 10), last: 0.05, who: null }],
+    previous: null,
+  })
+
+  test('reads the week as soon as the window opens, shows days as rows with dots and hours, and no percentages', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.route('**/api/history/week**', (r) => r.fulfill({ json: canned() }))
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    await win.getByRole('tab', { name: /This week/ }).click()
+
+    await expect(win.locator('.es-day')).toHaveCount(7)
+    await expect(win.locator('.es-cmp')).toContainText('2 h with a problem this week')
+    await expect(win.locator('.es-cmp')).toContainText('not enough data yet')
+    await expect(win.locator('.es-body')).not.toContainText('%  healthy')
+    await expect(win.locator('.es-day').nth(0)).toContainText('Nothing to look at')
+    const yesterday = win.locator('.es-day').nth(1)
+    await expect(yesterday.locator('summary .es-d')).toHaveClass(/bad/)
+    await yesterday.locator('summary').click()
+    await expect(yesterday).toContainText('Orders API')
+    await expect(yesterday).toContainText('peak 33%')
+    await expect(win.locator('.es-day').nth(5)).toContainText('No data yet')
+    await expect(win.locator('.es-legend')).toContainText('Based on 4 of 7 days')
+    await win.getByRole('tab', { name: /Hotspots/ }).click()
+    await expect(win.locator('.es-body')).toContainText('1 of 4 systems in this pillar')
+  })
+
+  test('says it is reading while the week loads, and offers Retry when it could not be read', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    let calls = 0
+    await page.route('**/api/history/week**', async (r) => {
+      calls++
+      if (calls === 1) { await r.fulfill({ status: 500, body: 'no' }); return }
+      await r.fulfill({ json: canned() })
+    })
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    await win.getByRole('tab', { name: /This week/ }).click()
+    await expect(win.locator('.es-retry')).toBeVisible()
+    await win.locator('.es-retry').click()
+    await expect(win.locator('.es-day')).toHaveCount(7)
   })
 })
 

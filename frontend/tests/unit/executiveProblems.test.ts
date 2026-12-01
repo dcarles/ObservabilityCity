@@ -1,25 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { callerCounts, compareProblems, pillarLine, problemsOf, problemsOfNode, severityOf, trendText, withTrends, type Problem } from '../../src/executive/problems'
+import { callerCounts, compareProblems, attentionLevel, pillarLine, problemsOf, problemsOfNode, toneOf, trendText, withTrends, type Problem } from '../../src/executive/problems'
 import type { NodeSnapshot, Snapshot } from '../../src/types'
 import { healthyTown, withState } from './wall.testutil'
 
 // The executive summary says in plain words what the amber and red rules say. Each rule of the server has a case in shared-test-data/degraded-rules/ (a system the real snapshot builder
-// made from numbers that trip only that rule); these tests prove every one gets a plain sentence with its figure, what it means and what happens if it gets worse, and that the order is the one rule.
+// made from numbers that trip only that rule); these tests prove every one gets a plain sentence with its figure, what it means and what to do, and that the order is the one rule.
 
 const folder = resolve(__dirname, '../../../shared-test-data/degraded-rules')
 const cases = readdirSync(folder).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rule: f.replace(/\.json$/, ''), node: JSON.parse(readFileSync(resolve(folder, f), 'utf8')) as NodeSnapshot }))
 
 describe('every rule of the server', () => {
-  it.each(cases.map((c) => [c.rule, c.node] as const))('%s: has a plain sentence with the service and a figure, what it means and what happens if it gets worse', (_rule, node) => {
+  it.each(cases.map((c) => [c.rule, c.node] as const))('%s: has a plain sentence with the service and a figure, what it means and what to do', (_rule, node) => {
     const [p] = problemsOfNode({ ...node, reason: null }, 'g')
 
     expect(p).toBeTruthy()
     expect(p.headline).toContain(node.name)
     expect(p.headline).not.toMatch(/degraded|amber/i) // it says what is wrong, not that something is "degraded"
     expect(p.meaning.length).toBeGreaterThan(20)
-    expect(p.ifWorse.length).toBeGreaterThan(10)
+    expect(p.whatToDo.length).toBeGreaterThan(10)
+    expect([1, 2, 3]).toContain(p.attention)
     expect(p.figures.length).toBeGreaterThan(0)
     expect(['down', 'red', 'amber']).toContain(p.level)
   })
@@ -83,11 +84,11 @@ describe('the sentences the manager asked for', () => {
 })
 
 describe('the one order', () => {
-  const problem = (patch: Partial<Problem>): Problem => ({ key: patch.key ?? 'k', nodeId: 'n', groupId: 'g', name: patch.name ?? 'N', level: 'amber', kind: 'errors', headline: '', meaning: '', ifWorse: '', figures: '', dependents: 0, overshoot: 1, trend: null, redIn: null, value: null, redLine: null, ...patch })
+  const problem = (patch: Partial<Problem>): Problem => ({ key: patch.key ?? 'k', nodeId: 'n', groupId: 'g', name: patch.name ?? 'N', level: 'amber', kind: 'errors', headline: '', meaning: '', whatToDo: '', attention: 2, figures: '', dependents: 0, overshoot: 1, trend: null, redIn: null, value: null, redLine: null, ...patch })
   const order = (list: Problem[]): string[] => [...list].sort(compareProblems).map((p) => p.key)
 
-  it('puts down first, then red over amber', () => {
-    expect(order([problem({ key: 'amber' }), problem({ key: 'red', level: 'red' }), problem({ key: 'down', level: 'down' })])).toEqual(['down', 'red', 'amber'])
+  it('puts urgent attention first, then check if any impact, then keep an eye, and down before red inside a level', () => {
+    expect(order([problem({ key: 'amber' }), problem({ key: 'red', level: 'red', attention: 1 }), problem({ key: 'down', level: 'down', attention: 1 }), problem({ key: 'eye', attention: 3 })])).toEqual(['down', 'red', 'amber', 'eye'])
   })
 
   it('puts dead letters after the other amber problems, and systems with no reading last', () => {
@@ -118,16 +119,27 @@ describe('the one order', () => {
   })
 })
 
-describe('how serious, and which way it is going', () => {
-  const base = { level: 'amber' as const, trend: null, value: null, amberLine: null, redLine: null, kind: 'errors' as const }
+describe('how much attention, and which way it is going', () => {
+  it('gives each kind of problem the same level as the saved history does (shared-test-data/problem-facts/levels.json)', () => {
+    const levels = JSON.parse(readFileSync(resolve(__dirname, '../../../shared-test-data/problem-facts/levels.json'), 'utf8')) as Record<string, { kind: string; level: number }>
+    for (const c of cases) {
+      const expected = levels[c.rule]
+      const [p] = problemsOfNode({ ...c.node, reason: null }, 'g')
+      expect({ rule: c.rule, kind: p.kind, attention: p.attention }).toEqual({ rule: c.rule, kind: expected.kind, attention: expected.level })
+    }
+  })
 
-  it('is urgent when down or past the red line, needs attention when rising or well into amber, otherwise watch', () => {
-    expect(severityOf({ ...base, level: 'down' })).toBe('urgent')
-    expect(severityOf({ ...base, level: 'red' })).toBe('urgent')
-    expect(severityOf({ ...base, trend: 'rising' })).toBe('attention')
-    expect(severityOf({ ...base, value: 0.04, amberLine: 0.01, redLine: 0.05 })).toBe('attention')
-    expect(severityOf({ ...base, value: 0.015, amberLine: 0.01, redLine: 0.05 })).toBe('watch')
-    expect(severityOf({ ...base, kind: 'deadLetters' })).toBe('attention')
+  it('is urgent for down, errors and throttling past the red line; check for the rest that needs a question; keep an eye for early signs', () => {
+    expect([attentionLevel('down', true), attentionLevel('errors', true), attentionLevel('throttled', true)]).toEqual([1, 1, 1])
+    expect([attentionLevel('errors', false), attentionLevel('throttled', false), attentionLevel('instances', false), attentionLevel('slow', false), attentionLevel('job', false), attentionLevel('deadLetters', false), attentionLevel('missing', true)]).toEqual([2, 2, 2, 2, 2, 2, 2])
+    expect([attentionLevel('wait', false), attentionLevel('oldest', false), attentionLevel('count', false), attentionLevel('capacity', false), attentionLevel('nodata', false), attentionLevel('other', false)]).toEqual([3, 3, 3, 3, 3, 3])
+    expect([attentionLevel('cpu', true), attentionLevel('memory', true), attentionLevel('capacity', true), attentionLevel('wait', true)]).toEqual([2, 2, 2, 2])
+  })
+
+  it('colours the sign red only for urgent attention', () => {
+    expect(toneOf([])).toBe('ok')
+    expect(toneOf([{ attention: 3 }, { attention: 2 }])).toBe('amber')
+    expect(toneOf([{ attention: 2 }, { attention: 1 }])).toBe('red')
   })
 
   it('says rising, steady or falling from the same figure an hour ago, and when it would turn red at that pace', () => {
@@ -163,7 +175,7 @@ describe('the line of a pillar\'s sign', () => {
 
   it('says the worst problem and how many more there are', () => {
     const list = problemsOf(withState(withState(healthyTown(), 'ldg.ledger-db', 'Degraded', { errorRate: 0.03 }), 'ldg.ledger-api', 'Down'))
-    expect(pillarLine(list)).toEqual({ level: 'down', text: 'Ledger API is down +1 more' })
-    expect(pillarLine(list.slice(0, 1))).toEqual({ level: 'down', text: 'Ledger API is down' })
+    expect(pillarLine(list)).toEqual({ level: 'red', text: 'Ledger API is down +1 more' })
+    expect(pillarLine(list.slice(0, 1))).toEqual({ level: 'red', text: 'Ledger API is down' })
   })
 })

@@ -176,7 +176,7 @@ test.describe('trouble', () => {
     // the big words say which service and what, not a count; the line under them says what it means
     expect(s.strip).toMatchObject({ headline: 'Orders API is down', tone: 'bad', pulsing: true })
     await expect(page.locator('#wall-headline')).toHaveText('Orders API is down')
-    await expect(page.locator('#wall-caption')).toContainText('Anything that depends on it is failing right now')
+    await expect(page.locator('#wall-caption')).toContainText('anything that depends on it cannot use it')
     await expect(page.locator('#wall-strip .wall-counts')).toHaveCount(0)
     await expect(page.locator('#wall-strip')).toHaveAttribute('data-tone', 'bad')
     // a cut has no glide: the camera is there before any time has passed

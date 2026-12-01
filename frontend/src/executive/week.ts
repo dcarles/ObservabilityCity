@@ -1,117 +1,230 @@
-// The "This week" and "Hotspots" tabs of the executive summary, as pure functions: the server's week of one pillar (hourly looks at the saved history) in, words and numbers out.
-// Nothing here guesses: an hour with no frame is not counted, and a week the history does not hold says so.
+// The "This week" and "Hotspots" tabs of the executive summary, as pure functions: the server's week of one pillar (stretches of problems and the times the history has frames for, read from the day
+// index) in, days and systems out. Hours are frames times the frame length. Nothing here guesses: a time with no frame is "no data", never good news, and a week the history does not hold says so.
+// The tabs show no percentages and no level words, only a dot: green, amber, or red for urgent attention, grey for no data.
 
-import type { PillarWeekSnapshot, WeekHotspotSnapshot, WeekSampleSnapshot } from '../types'
+import type { PillarWeekSnapshot, WeekStretchSnapshot } from '../types'
+import { formatAge, formatCount, formatMs, formatWait } from '../visuals'
 
-export type DayClass = 'g' | 'a' | 'r' | 'n'
+export type Dot = 'g' | 'a' | 'r' | 'n'
 
-export interface DayCell {
-  /** "Mon". */
+/** One stretch of one problem inside one day. */
+export interface StretchRow {
+  type: 'stretch'
+  nodeId: string
+  name: string
+  /** What was wrong, in a few words ("errors", "a job is overdue"). */
+  what: string
+  dot: Dot
+  hours: number
+  /** "09:00 to 10:00", or "all day". */
+  when: string
+  /** "peak 33% at 14:20, started at 3%, ended at 5%"; null when the problem has no figure. */
+  figure: string | null
+  /** The tenant, container, queue or job it was mostly about. */
+  who: string | null
+}
+
+/** A time inside a day with no frames in the history. */
+export interface GapRow { type: 'gap'; when: string; hours: number }
+
+export interface DayView {
+  /** "Tue 1 Dec". */
   label: string
-  /** The share of that day's looks with nothing degraded or down, 0 to 100; null when no frame was saved that day. */
-  pct: number | null
-  cls: DayClass
+  dot: Dot
+  hasData: boolean
+  /** Hours with a problem (any), 0 when none. */
+  hours: number
+  /** "Scheduler 2 h · Orders API 1 h", or "Nothing to look at", or "No data yet". */
+  summary: string
+  rows: (StretchRow | GapRow)[]
 }
 
 export interface HotspotRow {
   nodeId: string
   name: string
-  /** How many hours of the week it was not healthy, and the share of the looks. */
+  dot: Dot
   hours: number
-  share: number
-  down: number
-  episodes: number
-  reason: string | null
-  /** Requests a second on average. */
-  busy: number
-  /** "worse", "better" or "the same" against the week before, null when the history does not go back that far. */
-  versus: 'worse' | 'better' | 'same' | null
+  /** How many separate times it went wrong. */
+  times: number
+  /** What it was, in a few words, with the figure ("throttled up to 55%, mostly Tenant B"). */
+  summary: string
+  /** "3 h last week", "none last week"; null when last week cannot be compared yet. */
+  before: string | null
 }
 
 export interface WeekView {
+  /** False when the history holds nothing for this yet. */
   available: boolean
-  /** The share of the week's looks with no system degraded or down: dead letters are counted on their own, as everywhere else. */
-  healthyPct: number | null
-  previousPct: number | null
-  /** Points better (positive) or worse (negative) than the week before, null without a week before. */
-  delta: number | null
-  days: DayCell[]
-  worst: { when: string; systems: string[] } | null
+  days: DayView[]
+  /** How many of the seven days have any data. */
+  daysWithData: number
+  /** "Scheduler had a problem for 48 hours. Orders API ..." */
+  top: string
+  problemHours: number
+  /** The comparison with last week, or null while last week is not ready. */
+  versus: { before: number } | null
+  /** Systems that had a problem, and how many the pillar has. */
+  systemsAffected: number
+  systemCount: number
   hotspots: HotspotRow[]
-  /** The looks the week rests on, and how long a look is: "2 days of history" when the week is short. */
-  samples: number
   note: string
 }
 
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-export const dayClass = (pct: number | null): DayClass => (pct == null ? 'n' : pct >= 99 ? 'g' : pct >= 95 ? 'a' : 'r')
-const pct1 = (healthy: number, all: number): number => Math.round((healthy / all) * 1000) / 10
-const hhmm = (d: Date): string => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-const dayKey = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const HOUR = 3_600_000
+const hhmm = (ms: number): string => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 
-/** The seven days ending today (local time), each with the share of its looks that were healthy. */
-export function dayCells(samples: readonly WeekSampleSnapshot[], now: Date): DayCell[] {
-  const days: { date: Date; all: number; healthy: number }[] = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
-    days.push({ date: d, all: 0, healthy: 0 })
-  }
-  const index = new Map(days.map((d, i) => [dayKey(d.date), i]))
-  for (const s of samples) {
-    const i = index.get(dayKey(new Date(s.at)))
-    if (i == null) continue
-    days[i].all++
-    if (s.unhealthy === 0) days[i].healthy++
-  }
-  return days.map((d) => {
-    const pct = d.all > 0 ? Math.round((d.healthy / d.all) * 100) : null
-    return { label: DAY[d.date.getDay()], pct, cls: dayClass(pct) }
-  })
+/** "2 h", "1.5 h", "40 min". */
+export function hoursText(h: number): string {
+  if (h <= 0) return '0 h'
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`
+  const r = Math.round(h * 10) / 10
+  return `${Number.isInteger(r) ? r : r.toFixed(1)} h`
 }
 
-/** The worst stretch: the longest run of looks at the week's highest count of down and unhealthy systems, with the names at its start. Null when nothing was ever wrong. */
-export function worstMoment(samples: readonly WeekSampleSnapshot[], intervalMinutes: number): WeekView['worst'] {
-  const score = (s: WeekSampleSnapshot): number => s.down * 1000 + s.unhealthy
-  const top = Math.max(0, ...samples.map(score))
-  if (top === 0) return null
-  let best: [number, number] = [0, 0]
-  let start = -1
-  for (let i = 0; i <= samples.length; i++) {
-    const on = i < samples.length && score(samples[i]) === top
-    if (on && start < 0) start = i
-    if (!on && start >= 0) {
-      if (i - start > best[1] - best[0] || best[1] === best[0]) best = [start, i]
-      start = -1
-    }
+type Span = [number, number]
+
+function merge(spans: readonly Span[]): Span[] {
+  const out: Span[] = []
+  for (const s of [...spans].sort((a, b) => a[0] - b[0])) {
+    const last = out[out.length - 1]
+    if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1])
+    else out.push([s[0], s[1]])
   }
-  const first = new Date(samples[best[0]].at)
-  const last = new Date(new Date(samples[best[1] - 1].at).getTime() + intervalMinutes * 60_000)
-  return { when: `${DAY[first.getDay()]} ${hhmm(first)} to ${hhmm(last)}`, systems: samples[best[0]].systems.slice(0, 3) }
+  return out
+}
+const total = (spans: readonly Span[]): number => spans.reduce((t, s) => t + (s[1] - s[0]), 0)
+const clip = (s: Span, a: number, b: number): Span | null => { const from = Math.max(s[0], a), to = Math.min(s[1], b); return to > from ? [from, to] : null }
+
+const WHAT: Record<string, string> = {
+  down: 'not responding', missing: 'not found in the cloud', nodata: 'no recent reading', instances: 'some copies not responding', errors: 'errors', throttled: 'turning requests away',
+  capacity: 'capacity nearly used', cpu: 'processing power nearly used', memory: 'memory nearly used', wait: 'messages waiting too long', oldest: 'messages waiting too long', count: 'messages waiting',
+  slow: 'slow answers', job: 'a scheduled job is late or failed', deadLetters: 'dead letters', other: 'outside its limits',
 }
 
-export function hotspotRows(week: Pick<PillarWeekSnapshot, 'hotspots' | 'intervalMinutes'>): HotspotRow[] {
-  return week.hotspots.map((h: WeekHotspotSnapshot) => {
-    const prev = h.previousUnhealthySamples ?? null
-    return {
-      nodeId: h.nodeId, name: h.name, hours: Math.round((h.unhealthySamples * week.intervalMinutes) / 60), share: h.samples > 0 ? Math.round((h.unhealthySamples / h.samples) * 100) : 0,
-      down: h.downSamples, episodes: h.episodes, reason: h.reason ?? null, busy: h.requestsPerSecond,
-      versus: prev == null ? null : h.unhealthySamples > prev ? 'worse' : h.unhealthySamples < prev ? 'better' : 'same',
-    }
-  })
+/** The figure of a stretch in its own unit. */
+function figureText(kind: string, v: number): string {
+  switch (kind) {
+    case 'errors': case 'throttled': case 'capacity': case 'cpu': case 'memory': return `${v >= 0.1 ? Math.round(v * 100) : (v * 100).toFixed(1).replace(/\.0$/, '')}%`
+    case 'wait': return formatWait(v)
+    case 'oldest': return formatAge(v)
+    case 'slow': return formatMs(v)
+    case 'instances': return `${formatCount(v)} ${v === 1 ? 'copy' : 'copies'} down`
+    case 'count': return `${formatCount(v)} waiting`
+    default: return formatCount(v)
+  }
 }
 
+const hasFigure = (kind: string): boolean => !['down', 'missing', 'nodata', 'job', 'other'].includes(kind)
+
+/** "peak 33% at 14:20, started at 3%, ended at 5%". */
+export function rangeText(s: Pick<WeekStretchSnapshot, 'kind' | 'first' | 'peak' | 'peakAt' | 'last'>): string | null {
+  if (!hasFigure(s.kind) || s.peak == null) return null
+  const peak = `peak ${figureText(s.kind, s.peak)}${s.peakAt ? ` at ${hhmm(Date.parse(s.peakAt))}` : ''}`
+  const flat = s.first === s.peak && s.last === s.peak
+  if (flat || s.first == null || s.last == null) return peak
+  return `${peak}, started at ${figureText(s.kind, s.first)}, ended at ${figureText(s.kind, s.last)}`
+}
+
+const dotOf = (level: number): Dot => (level === 1 ? 'r' : 'a')
+const worst = (a: Dot, b: Dot): Dot => (a === 'r' || b === 'r' ? 'r' : a === 'a' || b === 'a' ? 'a' : a === 'g' ? b : a)
+
+/** The seven local days ending today, newest first, with every stretch cut to the day and every time with no frames shown as no data. */
 export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()): WeekView {
-  if (!week || !week.available || week.samples.length === 0) {
-    return { available: false, healthyPct: null, previousPct: null, delta: null, days: dayCells([], now), worst: null, hotspots: [], samples: 0, note: 'The saved history holds nothing for this yet, so there is no week to show.' }
+  const empty: WeekView = { available: false, days: [], daysWithData: 0, top: '', problemHours: 0, versus: null, systemsAffected: 0, systemCount: week?.systemCount ?? 0, hotspots: [], note: 'No saved history yet.' }
+  if (!week || !week.available || week.runs.length === 0) return empty
+  const slot = week.intervalMinutes * 60_000
+  const nowMs = now.getTime()
+  const ready: Span[] = merge(week.runs.filter((r) => r.ready).map((r): Span => [Date.parse(r.from), Date.parse(r.to)]))
+  const stretches = week.stretches.map((s) => ({ s, span: [Date.parse(s.from), Date.parse(s.to)] as Span }))
+
+  const days: DayView[] = []
+  const nodeSpans = new Map<string, Span[]>()
+  const nodeKinds = new Map<string, Map<string, { s: WeekStretchSnapshot; times: number }>>()
+  let all: Span[] = []
+  for (let i = 0; i < 7; i++) {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+    const a = start.getTime()
+    const b = Math.min(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i + 1).getTime(), nowMs)
+    const label = `${WEEKDAY[start.getDay()]} ${start.getDate()} ${MONTH[start.getMonth()]}`
+    const covered = ready.map((r) => clip(r, a, b)).filter((x): x is Span => x !== null)
+    if (covered.length === 0) { days.push({ label, dot: 'n', hasData: false, hours: 0, summary: 'No data yet', rows: [] }); continue }
+    // the gaps: the parts of the day with no frame (a short wobble at the very end of today is only the next frame not having arrived)
+    const gaps: Span[] = []
+    let at = a
+    for (const c of covered) { if (c[0] - at > 3 * slot) gaps.push([at, c[0]]); at = c[1] }
+    if (b - at > 3 * slot) gaps.push([at, b])
+    const rows: (StretchRow | GapRow)[] = []
+    const mine: { row: StretchRow; from: number }[] = []
+    let dot: Dot = 'g'
+    const daySpans: Span[] = []
+    for (const { s, span } of stretches) {
+      const cut = clip(span, a, b)
+      if (!cut) continue
+      const d = dotOf(s.level)
+      dot = worst(dot, d)
+      daySpans.push(cut)
+      const spans = nodeSpans.get(s.nodeId) ?? []
+      spans.push(cut)
+      nodeSpans.set(s.nodeId, spans)
+      const row: StretchRow = {
+        type: 'stretch', nodeId: s.nodeId, name: s.name, what: WHAT[s.kind] ?? s.kind, dot: d, hours: (cut[1] - cut[0]) / HOUR,
+        when: cut[0] === a && cut[1] >= b ? 'all day' : `${hhmm(cut[0])} to ${cut[1] >= a + 86_400_000 - 60_000 ? '24:00' : hhmm(cut[1])}`,
+        figure: rangeText(s), who: s.who ?? null,
+      }
+      mine.push({ row, from: cut[0] })
+    }
+    all = all.concat(daySpans)
+    const timeline: { at: number; row: StretchRow | GapRow }[] = [
+      ...mine.map((m) => ({ at: m.from, row: m.row as StretchRow | GapRow })),
+      ...gaps.map((g) => ({ at: g[0], row: { type: 'gap', when: `${hhmm(g[0])} to ${g[1] >= a + 86_400_000 - 60_000 ? '24:00' : hhmm(g[1])}`, hours: (g[1] - g[0]) / HOUR } as StretchRow | GapRow })),
+    ].sort((x, y) => x.at - y.at)
+    rows.push(...timeline.map((t) => t.row))
+    // per system, the day's hours: a system with several stretches counts its time once
+    const byNode = new Map<string, Span[]>()
+    for (const m of mine) byNode.set(m.row.nodeId, [...(byNode.get(m.row.nodeId) ?? []), [m.from, m.from + m.row.hours * HOUR]])
+    const names = new Map(mine.map((m) => [m.row.nodeId, m.row.name]))
+    const parts = [...byNode].map(([id, sp]) => ({ name: names.get(id)!, h: total(merge(sp)) / HOUR })).sort((x, y) => y.h - x.h)
+    const gapText = gaps.length > 0 ? `no data ${hoursText(total(gaps) / HOUR)}` : ''
+    const summary = [parts.length === 0 ? 'Nothing to look at' : parts.map((p) => `${p.name} ${hoursText(p.h)}`).join(' · '), gapText].filter(Boolean).join(' · ')
+    days.push({ label, dot, hasData: true, hours: total(merge(daySpans)) / HOUR, summary, rows })
   }
-  const healthy = week.samples.filter((s) => s.unhealthy === 0).length
-  const healthyPct = pct1(healthy, week.samples.length)
-  const previousPct = week.previousSamples > 0 ? pct1(week.previousHealthySamples, week.previousSamples) : null
-  const first = new Date(week.samples[0].at)
-  const days = Math.max(1, Math.round((now.getTime() - first.getTime()) / 86_400_000))
+
+  // the systems over the week
+  for (const { s } of stretches) {
+    const kinds = nodeKinds.get(s.nodeId) ?? new Map()
+    const k = kinds.get(s.kind) ?? { s, times: 0 }
+    k.times++
+    if ((s.peak ?? 0) > (k.s.peak ?? 0) || s.level < k.s.level) k.s = s
+    kinds.set(s.kind, k)
+    nodeKinds.set(s.nodeId, kinds)
+  }
+  const previous = week.previous
+  const weekCovered = total(ready.map((r) => clip(r, nowMs - 7 * 86_400_000, nowMs)).filter((x): x is Span => x !== null)) / HOUR
+  // last week can be compared once its history is there: at least as much of it as of this week (less would make this week look worse than it was)
+  const comparable = previous != null && previous.coveredHours >= weekCovered * 0.9
+  const before = new Map((previous?.byNode ?? []).map((n) => [n.nodeId, n.hours]))
+  const hotspots: HotspotRow[] = [...nodeSpans].map(([id, sp]): HotspotRow => {
+    const kinds = [...(nodeKinds.get(id) ?? new Map<string, { s: WeekStretchSnapshot; times: number }>()).values()]
+    const top = [...kinds].sort((x, y) => x.s.level - y.s.level || (y.s.peak ?? 0) - (x.s.peak ?? 0))[0]
+    const level = Math.min(...kinds.map((k) => k.s.level))
+    const range = top && hasFigure(top.s.kind) && top.s.peak != null ? ` up to ${figureText(top.s.kind, top.s.peak)}` : ''
+    const who = top?.s.who ? `, mostly ${top.s.who}` : ''
+    const h = total(merge(sp)) / HOUR
+    return {
+      nodeId: id, name: top?.s.name ?? id, dot: dotOf(level), hours: h, times: kinds.reduce((t, k) => t + k.times, 0),
+      summary: `${WHAT[top?.s.kind ?? ''] ?? ''}${range}${who}`.trim(),
+      before: comparable ? (before.get(id) ? `${hoursText(before.get(id)!)} last week` : 'none last week') : null,
+    }
+  }).sort((x, y) => y.hours - x.hours || x.name.localeCompare(y.name))
+
+  const problemHours = total(merge(all)) / HOUR
+  const lead = hotspots.slice(0, 2).map((h) => `${h.name} had a problem for ${hoursText(h.hours)}.`).join(' ')
+  const daysWithData = days.filter((d) => d.hasData).length
   return {
-    available: true, healthyPct, previousPct, delta: previousPct == null ? null : Math.round((healthyPct - previousPct) * 10) / 10,
-    days: dayCells(week.samples, now), worst: worstMoment(week.samples, week.intervalMinutes), hotspots: hotspotRows(week), samples: week.samples.length,
-    note: days < 7 ? `The saved history goes back ${days} ${days === 1 ? 'day' : 'days'}, so this is less than a full week.` : 'Read from the saved history, one look an hour. Dead letters are counted on their own, as everywhere else.',
+    available: true, days, daysWithData, top: hotspots.length === 0 ? 'Nothing needed a look this week.' : lead, problemHours,
+    versus: comparable ? { before: previous!.problemHours } : null, systemsAffected: hotspots.length, systemCount: week.systemCount, hotspots,
+    note: daysWithData < 7 ? `Based on ${daysWithData} of 7 days: the saved history does not go back further.` : `From the saved history, every ${week.intervalMinutes} minutes.`,
   }
 }
