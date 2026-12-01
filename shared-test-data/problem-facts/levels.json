@@ -1,0 +1,14 @@
+{
+  "cpu": { "kind": "cpu", "level": 3 },
+  "error-rate": { "kind": "errors", "level": 1 },
+  "instances": { "kind": "instances", "level": 2 },
+  "job-failed": { "kind": "job", "level": 2 },
+  "job-late": { "kind": "job", "level": 2 },
+  "memory": { "kind": "memory", "level": 3 },
+  "no-response": { "kind": "down", "level": 1 },
+  "oldest-message": { "kind": "oldest", "level": 3 },
+  "p99": { "kind": "slow", "level": 2 },
+  "queue-wait": { "kind": "wait", "level": 2 },
+  "store": { "kind": "capacity", "level": 2 },
+  "waiting-count": { "kind": "count", "level": 3 }
+}

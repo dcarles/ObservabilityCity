@@ -11,7 +11,7 @@ public static class HistoryEndpoints
     /// <summary>The most frames one request returns, so a playback fetch stays small.</summary>
     public const int MaxFrames = 12;
 
-    private static readonly TimeSpan WeekCacheFor = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan WeekCacheFor = TimeSpan.FromSeconds(30);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EnvironmentRuntime, System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset At, PillarWeekSnapshot Week)>> WeekCaches = new();
 
     public static void Map(WebApplication app, HistoryOptions options)
@@ -75,16 +75,21 @@ public static class HistoryEndpoints
             })
            .ExcludeFromDescription();
 
-        // The last week of one pillar for the executive summary: an hourly look at the saved frames, and the systems that were in trouble most. Kept for a few minutes, because reading a week of frames is not free.
-        app.MapGet("/api/history/week", (EnvironmentSet envs, string? env, string? pillar, TimeProvider time) =>
+        // The last week of one pillar for the executive summary, read from the day index only (no hour file is opened): the stretches in which its systems had problems, and which times have frames. Kept for half a minute.
+        app.MapGet("/api/history/week", (EnvironmentSet envs, string? env, string? pillar, TimeProvider time, ILoggerFactory logs) =>
             {
                 if (envs.Find(env) is not { } rt) return NotFound(envs, env);
                 if (string.IsNullOrWhiteSpace(pillar)) return Results.BadRequest(new { error = "pillar is needed." });
-                if (rt.HistoryView is not { } store) return Results.Ok(new PillarWeekSnapshot(false, pillar, null, null, 60, [], [], 0, 0));
+                if (rt.HistoryView is not { } store) return Results.Ok(new PillarWeekSnapshot(false, pillar, null, null, 5, 0, [], [], null));
                 var now = time.GetUtcNow();
                 var cache = WeekCaches.GetOrCreateValue(rt); // one cache for each environment, gone with it
                 if (cache.TryGetValue(pillar, out var hit) && now - hit.At < WeekCacheFor) return Results.Ok(hit.Week);
-                var week = PillarWeek.Build(store, pillar, now);
+                var logger = logs.CreateLogger("ObservabilityCity.History.Week");
+                var nodes = rt.Store.Latest?.Groups.FirstOrDefault(g => string.Equals(g.Id, pillar, StringComparison.OrdinalIgnoreCase))?.Nodes ?? [];
+                var names = nodes.ToDictionary(n => n.Id, n => n.Name, StringComparer.Ordinal);
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
+                var week = PillarWeek.Build(store, pillar, now, id => names.GetValueOrDefault(id, id), nodes.Count);
+                logger.LogInformation("Read the week of {Pillar} from the history index in {Ms} ms ({Stretches} stretches)", pillar, (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, week.Stretches.Count);
                 cache[pillar] = (now, week);
                 return Results.Ok(week);
             })

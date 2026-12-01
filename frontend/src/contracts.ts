@@ -671,12 +671,11 @@ export interface components {
             to?: string | null;
             /** Format: int32 */
             intervalMinutes: number;
-            samples: components["schemas"]["WeekSampleSnapshot"][];
-            hotspots: components["schemas"]["WeekHotspotSnapshot"][];
             /** Format: int32 */
-            previousSamples: number;
-            /** Format: int32 */
-            previousHealthySamples: number;
+            systemCount: number;
+            runs: components["schemas"]["WeekRunSnapshot"][];
+            stretches: components["schemas"]["WeekStretchSnapshot"][];
+            previous?: components["schemas"]["WeekPreviousSnapshot"];
         };
         QueueLinkSnapshot: {
             name: string;
@@ -938,35 +937,46 @@ export interface components {
             overviewIslandSeconds?: number | null;
             light?: string | null;
         };
-        WeekHotspotSnapshot: {
+        WeekNodeHoursSnapshot: {
+            nodeId: string;
+            /** Format: double */
+            hours: number;
+        };
+        WeekPreviousSnapshot: {
+            /** Format: double */
+            coveredHours: number;
+            /** Format: double */
+            problemHours: number;
+            byNode: components["schemas"]["WeekNodeHoursSnapshot"][];
+        };
+        WeekRunSnapshot: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            ready: boolean;
+        };
+        WeekStretchSnapshot: {
             nodeId: string;
             name: string;
+            kind: string;
             /** Format: int32 */
-            samples: number;
-            /** Format: int32 */
-            unhealthySamples: number;
-            /** Format: int32 */
-            downSamples: number;
-            /** Format: int32 */
-            deadLetterSamples: number;
-            /** Format: int32 */
-            episodes: number;
-            reason?: string | null;
-            /** Format: double */
-            requestsPerSecond: number;
-            /** Format: int32 */
-            previousUnhealthySamples?: number | null;
-        };
-        WeekSampleSnapshot: {
+            level: number;
             /** Format: date-time */
-            at: string;
+            from: string;
+            /** Format: date-time */
+            to: string;
             /** Format: int32 */
-            unhealthy: number;
-            /** Format: int32 */
-            down: number;
-            /** Format: int32 */
-            deadLetters: number;
-            systems: string[];
+            frames: number;
+            /** Format: double */
+            first?: number | null;
+            /** Format: double */
+            peak?: number | null;
+            /** Format: date-time */
+            peakAt?: string | null;
+            /** Format: double */
+            last?: number | null;
+            who?: string | null;
         };
     };
     responses: never;

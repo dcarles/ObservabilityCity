@@ -2104,10 +2104,9 @@
           "available",
           "groupId",
           "intervalMinutes",
-          "samples",
-          "hotspots",
-          "previousSamples",
-          "previousHealthySamples"
+          "systemCount",
+          "runs",
+          "stretches"
         ],
         "type": "object",
         "properties": {
@@ -2131,25 +2130,24 @@
             "type": "integer",
             "format": "int32"
           },
-          "samples": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WeekSampleSnapshot"
-            }
-          },
-          "hotspots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WeekHotspotSnapshot"
-            }
-          },
-          "previousSamples": {
+          "systemCount": {
             "type": "integer",
             "format": "int32"
           },
-          "previousHealthySamples": {
-            "type": "integer",
-            "format": "int32"
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekRunSnapshot"
+            }
+          },
+          "stretches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekStretchSnapshot"
+            }
+          },
+          "previous": {
+            "$ref": "#/components/schemas/WeekPreviousSnapshot"
           }
         }
       },
@@ -3144,16 +3142,76 @@
           }
         }
       },
-      "WeekHotspotSnapshot": {
+      "WeekNodeHoursSnapshot": {
+        "required": [
+          "nodeId",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WeekPreviousSnapshot": {
+        "required": [
+          "coveredHours",
+          "problemHours",
+          "byNode"
+        ],
+        "type": "object",
+        "properties": {
+          "coveredHours": {
+            "type": "number",
+            "format": "double"
+          },
+          "problemHours": {
+            "type": "number",
+            "format": "double"
+          },
+          "byNode": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekNodeHoursSnapshot"
+            }
+          }
+        }
+      },
+      "WeekRunSnapshot": {
+        "required": [
+          "from",
+          "to",
+          "ready"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WeekStretchSnapshot": {
         "required": [
           "nodeId",
           "name",
-          "samples",
-          "unhealthySamples",
-          "downSamples",
-          "deadLetterSamples",
-          "episodes",
-          "requestsPerSecond"
+          "kind",
+          "level",
+          "from",
+          "to",
+          "frames"
         ],
         "type": "object",
         "properties": {
@@ -3163,72 +3221,48 @@
           "name": {
             "type": "string"
           },
-          "samples": {
+          "kind": {
+            "type": "string"
+          },
+          "level": {
             "type": "integer",
             "format": "int32"
           },
-          "unhealthySamples": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "downSamples": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "deadLetterSamples": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "episodes": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "requestsPerSecond": {
-            "type": "number",
-            "format": "double"
-          },
-          "previousUnhealthySamples": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          }
-        }
-      },
-      "WeekSampleSnapshot": {
-        "required": [
-          "at",
-          "unhealthy",
-          "down",
-          "deadLetters",
-          "systems"
-        ],
-        "type": "object",
-        "properties": {
-          "at": {
+          "from": {
             "type": "string",
             "format": "date-time"
           },
-          "unhealthy": {
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "frames": {
             "type": "integer",
             "format": "int32"
           },
-          "down": {
-            "type": "integer",
-            "format": "int32"
+          "first": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           },
-          "deadLetters": {
-            "type": "integer",
-            "format": "int32"
+          "peak": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           },
-          "systems": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "peakAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "who": {
+            "type": "string",
+            "nullable": true
           }
         }
       }

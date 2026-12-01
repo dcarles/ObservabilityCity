@@ -28,8 +28,8 @@
 .es-where { color: var(--stale-ink); font-size: 13px; }
 .es-tr { font-size: 13px; white-space: nowrap; }
 .es-window .up { color: var(--bad-ink); } .es-window .down { color: var(--ok-ink); } .es-window .flat { color: var(--stale-ink); }
-.es-sev { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.05em; min-width: 132px; text-align: center; }
-.es-sev.watch { background: var(--pill); color: var(--warn-ink); } .es-sev.attention { background: var(--amber); color: #1d1500; } .es-sev.urgent { background: var(--red); color: #fff; }
+.es-sev { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.05em; min-width: 112px; text-align: center; }
+.es-sev.l3 { background: var(--pill); color: var(--warn-ink); } .es-sev.l2 { background: var(--amber); color: #1d1500; } .es-sev.l1 { background: var(--red); color: #fff; }
 .es-chev { color: var(--link-ink); border: 1px solid var(--link-ink); border-radius: 99px; padding: 3px 12px; font-size: 13px; white-space: nowrap; font-weight: 500; }
 .es-chev .lt { display: none; } .es-acc[open] .es-chev .lt { display: inline; } .es-acc[open] .es-chev .mt { display: none; }
 .es-item { padding: 14px 18px 16px; border-top: 1px dashed var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 8px 24px; }
@@ -42,19 +42,15 @@
 .es-track { position: relative; height: 10px; border-radius: 5px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--green) 0, var(--green) var(--a), var(--amber) var(--a), var(--amber) var(--r), var(--red) var(--r), var(--red) 100%); opacity: 0.85; }
 .es-track i { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: var(--ink); transform: translateX(-2px); }
 .es-scale { display: flex; justify-content: space-between; }
-.es-rep { padding: 16px 18px; display: grid; gap: 10px; }
-.es-rep h3 { margin: 0; font-size: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.es-delta { font-size: 13px; font-weight: 400; }
-.es-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.es-days div { border-radius: 6px; padding: 6px 4px; text-align: center; font-size: 12px; border: 1px solid var(--line); }
-.es-days b { display: block; font-variant-numeric: tabular-nums; }
-.es-days .g { color: var(--ok-ink); } .es-days .a { color: var(--warn-ink); } .es-days .r { color: var(--bad-ink); } .es-days .n { color: var(--stale-ink); }
-.es-cols { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; } .es-cols > div { min-width: 200px; flex: 1; }
-.es-tablewrap { overflow-x: auto; }
-.es-body table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.es-body th, .es-body td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
-.es-body th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--stale-ink); border-top: 0; }
-.es-hb { height: 8px; border-radius: 4px; background: var(--pill); min-width: 90px; } .es-hb i { display: block; height: 100%; border-radius: 4px; background: var(--accent); } .es-hb.u i { background: var(--amber); }
+.es-top { margin: 0; padding: 14px 18px 4px; font-size: 16px; }
+.es-cmp { padding: 2px 18px 12px; font-size: 14px; }
+.es-d { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--green); display: inline-block; }
+.es-d.warn { background: var(--amber); } .es-d.bad { background: var(--red); } .es-d.none { background: transparent; border: 2px solid var(--stale-ink); box-sizing: border-box; }
+.es-hrs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 56px; text-align: right; }
+.es-more { padding: 6px 18px 14px 44px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
+.es-sys { display: grid; grid-template-columns: 130px 14px minmax(0, 1fr); gap: 10px; align-items: start; padding-top: 8px; } .es-sys .es-d { margin-top: 5px; }
+.es-why { font-size: 14px; }
+.es-retry { border: 1px solid var(--link-ink); background: none; color: var(--link-ink); border-radius: 99px; padding: 2px 12px; font: inherit; cursor: pointer; margin-left: 8px; }
 
 /* the buttons that open it, in the dashboard's pillar row and the architecture view's pick bar */
 .es-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }

@@ -64,6 +64,13 @@ public sealed class HistoryRecorder(
             store.EnsureIndex();
             rebuilt?.EnsureIndex();
             Prune();
+            // days saved before problems were kept get them once, in the background, newest first; the week shows the days that are done
+            _ = Task.Run(() =>
+            {
+                try { store.UpgradeIndex(ct: ct); rebuilt?.UpgradeIndex(ct: ct); }
+                catch (OperationCanceledException) { }
+                catch (Exception e) { log?.LogWarning(e, "The history index could not be upgraded"); }
+            }, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

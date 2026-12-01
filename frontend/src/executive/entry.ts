@@ -3,10 +3,10 @@
 
 import type { Snapshot } from '../types'
 import { escapeHtml } from '../picker'
-import { problemsOf, EXECUTIVE_SUMMARY, type Level } from './problems'
+import { problemsOf, EXECUTIVE_SUMMARY, type Tone } from './problems'
 
 export interface EntryState {
-  level: 'ok' | Level
+  level: Tone
   /** How many problems the pillar has now. */
   count: number
 }
@@ -20,7 +20,8 @@ export function entryStates(s: Snapshot): Map<string, EntryState> {
     const e = out.get(p.groupId)
     if (!e) continue
     e.count++
-    if (e.level === 'ok') e.level = p.level // the list is in the shared order, so the first one is the worst
+    if (p.attention === 1) e.level = 'red'
+    else if (e.level === 'ok') e.level = 'amber' // red only for urgent attention
   }
   return out
 }

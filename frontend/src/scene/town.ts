@@ -705,7 +705,7 @@ export class Town {
     this.guard('signs over the roads', () => { for (const p of problemsOf(s)) if (p.groupId) worst.set(p.groupId, [...(worst.get(p.groupId) ?? []), p]) })
     for (const isl of this.islands) this.guard(`road sign ${isl.group.id}`, () => {
       const line = pillarLine(worst.get(isl.group.id) ?? [])
-      isl.gantry.set(isl.group.displayName, line.text, EXECUTIVE_PROMPT, line.level === 'ok' ? 'ok' : line.level === 'amber' ? 'amber' : 'red')
+      isl.gantry.set(isl.group.displayName, line.text, EXECUTIVE_PROMPT, line.level)
     })
     const pillarFlows = new Map(flowsOf(s).map((f) => [f.id, f]))
     const traffic = pillarTraffic(s)
