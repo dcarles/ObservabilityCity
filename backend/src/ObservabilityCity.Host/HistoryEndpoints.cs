@@ -85,11 +85,13 @@ public static class HistoryEndpoints
                 var cache = WeekCaches.GetOrCreateValue(rt); // one cache for each environment, gone with it
                 if (cache.TryGetValue(pillar, out var hit) && now - hit.At < WeekCacheFor) return Results.Ok(hit.Week);
                 var logger = logs.CreateLogger("ObservabilityCity.History.Week");
-                var nodes = rt.Store.Latest?.Groups.FirstOrDefault(g => string.Equals(g.Id, pillar, StringComparison.OrdinalIgnoreCase))?.Nodes ?? [];
+                var known = rt.Store.Latest?.Groups.FirstOrDefault(g => string.Equals(g.Id, pillar, StringComparison.OrdinalIgnoreCase));
+                var nodes = known?.Nodes ?? [];
+                var shown = known?.Id ?? "unknown"; // the log gets the town's own id, never what the request said
                 var names = nodes.ToDictionary(n => n.Id, n => n.Name, StringComparer.Ordinal);
                 var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var week = PillarWeek.Build(store, pillar, now, id => names.GetValueOrDefault(id, id), nodes.Count);
-                logger.LogInformation("Read the week of {Pillar} from the history index in {Ms} ms ({Stretches} stretches)", pillar, (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, week.Stretches.Count);
+                logger.LogInformation("Read the week of {Pillar} from the history index in {Ms} ms ({Stretches} stretches)", shown, (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, week.Stretches.Count);
                 cache[pillar] = (now, week);
                 return Results.Ok(week);
             })
