@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/history/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPillarWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -646,6 +662,22 @@ export interface components {
             /** Format: int32 */
             windowSeconds: number;
         };
+        PillarWeekSnapshot: {
+            available: boolean;
+            groupId: string;
+            /** Format: date-time */
+            from?: string | null;
+            /** Format: date-time */
+            to?: string | null;
+            /** Format: int32 */
+            intervalMinutes: number;
+            samples: components["schemas"]["WeekSampleSnapshot"][];
+            hotspots: components["schemas"]["WeekHotspotSnapshot"][];
+            /** Format: int32 */
+            previousSamples: number;
+            /** Format: int32 */
+            previousHealthySamples: number;
+        };
         QueueLinkSnapshot: {
             name: string;
             url: string;
@@ -905,6 +937,36 @@ export interface components {
             /** Format: double */
             overviewIslandSeconds?: number | null;
             light?: string | null;
+        };
+        WeekHotspotSnapshot: {
+            nodeId: string;
+            name: string;
+            /** Format: int32 */
+            samples: number;
+            /** Format: int32 */
+            unhealthySamples: number;
+            /** Format: int32 */
+            downSamples: number;
+            /** Format: int32 */
+            deadLetterSamples: number;
+            /** Format: int32 */
+            episodes: number;
+            reason?: string | null;
+            /** Format: double */
+            requestsPerSecond: number;
+            /** Format: int32 */
+            previousUnhealthySamples?: number | null;
+        };
+        WeekSampleSnapshot: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            unhealthy: number;
+            /** Format: int32 */
+            down: number;
+            /** Format: int32 */
+            deadLetters: number;
+            systems: string[];
         };
     };
     responses: never;
@@ -1277,6 +1339,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryFill"];
+                };
+            };
+        };
+    };
+    GetPillarWeek: {
+        parameters: {
+            query?: {
+                env?: string;
+                pillar?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PillarWeekSnapshot"];
                 };
             };
         };

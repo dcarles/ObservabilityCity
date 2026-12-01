@@ -16,7 +16,7 @@ describe('what changed between two snapshots', () => {
     const cues = diffCues(healthyTown(), withState(healthyTown(), 'ldg.ledger-api', 'Down'))
 
     expect(cues).toHaveLength(1)
-    expect(cues[0]).toMatchObject({ kind: 'trouble', subject: 'ldg.ledger-api', text: 'Ledger API (Core Ledger) is down' })
+    expect(cues[0]).toMatchObject({ kind: 'trouble', subject: 'ldg.ledger-api', text: 'Ledger API is down' })
     expect(cues[0].attention?.focus).toEqual({ kind: 'building', id: 'ldg.ledger-api' })
   })
 
@@ -24,10 +24,10 @@ describe('what changed between two snapshots', () => {
     const withDead = withState(healthyTown(), 'ldg.ledger-api', 'Healthy', { deadLetters: 12, queues: [{ name: 'q-ledger', backlog: 0, deadLetters: 12 }] } as never)
     const cues = diffCues(healthyTown(), withDead)
     expect(cues).toHaveLength(1)
-    expect(cues[0]).toMatchObject({ kind: 'trouble', subject: 'ldg.ledger-api', text: 'Ledger API (Core Ledger) has 12 dead letters in q-ledger' })
+    expect(cues[0]).toMatchObject({ kind: 'trouble', subject: 'ldg.ledger-api:dead', text: 'Ledger API has 12 dead letters in a queue' })
 
     const back = diffCues(withDead, healthyTown())
-    expect(back).toEqual([{ kind: 'resolved', subject: 'ldg.ledger-api', text: 'Resolved: Ledger API is healthy again' }])
+    expect(back).toEqual([{ kind: 'resolved', subject: 'ldg.ledger-api:dead', text: 'Resolved: Ledger API has no dead letters now' }])
   })
 
   it('is new trouble for a new incident, aimed at its island', () => {

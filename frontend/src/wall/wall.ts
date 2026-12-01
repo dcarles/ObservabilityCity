@@ -77,7 +77,8 @@ export class WallMode<P = TownPlace> {
       model: stripModel(s),
       townName: s.townName,
       environmentName: s.environmentName,
-      caption: this.director.current?.caption ?? '',
+      caption: this.director.current?.headline ? this.director.current.detail ?? '' : this.director.current?.caption ?? '',
+      headline: this.director.current?.headline,
       note: this.director.note?.text ?? null,
       clock: clock(s.dayFraction),
     })
@@ -89,7 +90,7 @@ export class WallMode<P = TownPlace> {
   status() {
     return {
       mode: this.director.mode,
-      stop: this.director.current ? { key: this.director.current.key, kind: this.director.current.kind, caption: this.director.current.caption, cut: this.director.current.cut } : null,
+      stop: this.director.current ? { key: this.director.current.key, kind: this.director.current.kind, caption: this.director.current.caption, headline: this.director.current.headline ?? null, cut: this.director.current.cut } : null,
       note: this.director.note?.text ?? null,
       cuts: this.director.cuts,
       strip: this.strip.read(),

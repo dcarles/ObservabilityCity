@@ -171,10 +171,13 @@ test.describe('trouble', () => {
 
     const s = await wall(page)
     expect(s.mode).toBe('alert')
-    expect(s.stop).toMatchObject({ key: 'down:aa.orders-api', cut: true, caption: 'Orders API (Alpha) is down' })
+    expect(s.stop).toMatchObject({ key: 'down:aa.orders-api', cut: true, caption: 'Orders API is down' })
     expect(s.cuts).toBe(1)
-    expect(s.strip).toMatchObject({ headline: '1 DOWN', tone: 'bad', pulsing: true })
-    await expect(page.locator('#wall-headline')).toHaveText('1 DOWN')
+    // the big words say which service and what, not a count; the line under them says what it means
+    expect(s.strip).toMatchObject({ headline: 'Orders API is down', tone: 'bad', pulsing: true })
+    await expect(page.locator('#wall-headline')).toHaveText('Orders API is down')
+    await expect(page.locator('#wall-caption')).toContainText('Anything that depends on it is failing right now')
+    await expect(page.locator('#wall-strip .wall-counts')).toHaveCount(0)
     await expect(page.locator('#wall-strip')).toHaveAttribute('data-tone', 'bad')
     // a cut has no glide: the camera is there before any time has passed
     expect(await lookingAway(page, 'building', 'aa.orders-api')).toBeLessThan(0.5)
@@ -189,8 +192,9 @@ test.describe('trouble', () => {
 
     const s = await wall(page)
     expect(s.mode).toBe('alert')
-    expect(s.stop!.caption).toMatch(/^Orders worker \(Alpha\) .*has \d+ dead letters?/) // the demo town reads no queue names, so only the count is said
-    expect(s.strip.headline).not.toMatch(/DEGRADED/)
+    expect(s.stop!.caption).toMatch(/^Orders worker has \d+ dead letters?/) // the demo town reads no queue names, so only the count is said
+    expect(s.strip.headline).toBe(s.stop!.caption)
+    await expect(page.locator('#wall-caption')).toContainText('Dead letters (DLQ) are messages that failed again and again')
   })
 
   test('stops pulsing after a few seconds, and holds on the trouble for a full stop', async ({ town, page }) => {
@@ -260,7 +264,7 @@ test.describe('trouble', () => {
     await page.waitForFunction(() => (window as any).city.wall().stop?.kind === 'down')
     await tour(page, 3)
     await expect(page.locator('#wall-strip')).toHaveAttribute('data-tone', 'bad')
-    await expect(page.locator('#wall-headline')).toHaveText('1 DOWN')
+    await expect(page.locator('#wall-headline')).toHaveText('Orders API is down')
   })
 })
 
@@ -333,7 +337,7 @@ test.describe('a view for one team (?islands=)', () => {
 
     await town.effect('aa.orders-api', 'Down')
     await page.waitForFunction(() => (window as any).city.wall().stop?.kind === 'down')
-    await expect(page.locator('#wall-headline')).toHaveText('1 DOWN')
+    await expect(page.locator('#wall-headline')).toHaveText('Orders API is down')
   })
 
   test('is a plain address, so a team can bookmark it', async ({ town, page }) => {
@@ -546,18 +550,19 @@ test.describe('the overview of the whole town', () => {
     expect(seen.every((k) => k.startsWith('down:'))).toBe(true)
   })
 
-  test('puts the systems with dead letters in red next to the headline, or as the headline when nothing else is wrong', async ({ town, page }) => {
+  test('on a system\'s trouble the big words are the plain sentence, with no count and no red DLQ label beside it', async ({ town, page }) => {
     await openOn(town, page, '&wall=1&hold=2&overview=0')
     await town.effect('aa.orders-worker', 'Poison')
     await town.until('aa.orders-worker', (n) => (n.deadLetters ?? 0) >= 1)
-    await expect(page.locator('#wall-headline')).toHaveText('1 WITH DLQ')
+    await expect(page.locator('#wall-headline')).toHaveText(/^Orders worker has \d+ dead letters?/)
     await expect(page.locator('#wall-dlq')).toHaveCount(0)
 
+    await page.evaluate(() => (window as any).city.step(4)) // past the cooldown between two cuts, so the camera goes to the new trouble
     await town.effect('bb.ledger-api', 'Down')
     await town.until('bb.ledger-api', (n) => n.state === 'Down')
-    await expect(page.locator('#wall-headline')).toHaveText('1 DOWN')
-    await expect(page.locator('#wall-dlq')).toHaveText('/ 1 with DLQ')
-    expect((await wall(page)).strip.dlq).toBe('/ 1 with DLQ')
+    await expect(page.locator('#wall-headline')).toHaveText('Ledger API is down')
+    await expect(page.locator('#wall-dlq')).toHaveCount(0)
+    expect((await wall(page)).strip.dlq).toBe('')
   })
 })
 

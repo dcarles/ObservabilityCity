@@ -1,0 +1,209 @@
+import type { Page } from '@playwright/test'
+import { test, expect } from '../support/test'
+
+// The executive summary on mini-town (islands aa Alpha, bb Beta, cc Gamma): a plain-words window for one pillar, opened from the sign over the island's road in the town, from a button in
+// the dashboard's pillar row and from a button in the architecture view's pick bar. Alpha has Orders API throwing errors; Beta is healthy. The demo town keeps no history, so the week tabs say so.
+
+const ERRORS = /^Orders API is failing \d+% of requests$/
+
+/** Puts errors on Alpha's Orders API and waits until the server says it is not healthy. */
+async function breakOrdersApi(town: { reset(): Promise<void>; open(q?: string): Promise<void>; effect(t: string, k: string, i?: number): Promise<string>; until(id: string, f: (n: any) => boolean, t?: number): Promise<void> }): Promise<void> {
+  await town.reset()
+  await town.open()
+  await town.effect('aa.orders-api', 'Errors', 1)
+  await town.until('aa.orders-api', (n) => n.state === 'Degraded')
+}
+
+/** Frames the camera on an island's sign and returns where its middle is on the screen. */
+async function frameSign(page: Page, island: string): Promise<{ x: number; y: number; target: number[] }> {
+  return page.evaluate((id) => {
+    const c = (window as any).city
+    const hit = c.town.gantryHits().find((o: any) => o.userData.gantryIsland === id)
+    hit.updateWorldMatrix(true, false)
+    const p = new c.THREE.Vector3().setFromMatrixPosition(hit.matrixWorld)
+    c.stage.focus(p.clone().setY(7), 46, true)
+    c.step(8)
+    c.stage.render()
+    const v = p.clone().project(c.stage.camera)
+    const t = c.stage.controls.target
+    return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight, target: [t.x, t.y, t.z] }
+  }, island)
+}
+
+test.describe('the sign over the road in the town', () => {
+  test('says all systems go over a healthy island and the worst problem in plain words over a pillar with trouble, with the click prompt under both', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.waitForFunction(() => /failing/.test((window as any).city.town.gantryText('aa')?.line ?? ''))
+    const text = (id: string) => page.evaluate((i) => (window as any).city.town.gantryText(i), id)
+
+    const alpha = await text('aa')
+    expect(alpha.name).toBe('Alpha')
+    expect(alpha.line).toMatch(ERRORS)
+    expect(alpha.level).toBe('red')
+    expect(alpha.prompt).toBe('Click here for executive summary')
+    expect(await text('bb')).toMatchObject({ name: 'Beta', line: 'All systems go', level: 'ok', prompt: 'Click here for executive summary' })
+  })
+
+  test('opens the summary from a click on the sign and leaves the camera where it is', async ({ town, page }) => {
+    await page.setViewportSize({ width: 1500, height: 850 })
+    await breakOrdersApi(town)
+    await page.waitForFunction(() => /failing/.test((window as any).city.town.gantryText('aa')?.line ?? ''))
+    const where = await frameSign(page, 'aa')
+
+    await page.mouse.click(where.x, where.y)
+
+    await expect(page.locator('#exec-summary')).toBeVisible()
+    await expect(page.locator('#exec-summary h2')).toHaveText('Alpha')
+    await expect(page.locator('#exec-summary .es-acc summary b').first()).toHaveText(ERRORS)
+    const after = await page.evaluate(() => { const t = (window as any).city.stage.controls.target; return [t.x, t.y, t.z] })
+    expect(after).toEqual(where.target)
+    // no building was opened behind it
+    await expect(page.locator('#inspector')).toBeHidden()
+  })
+
+  test('a click on the island still glides to it, and the white sign still shows the request info (the summary is only the sign over the road)', async ({ town, page }) => {
+    await town.open()
+    expect(await page.evaluate(() => (window as any).city.town.signHits().length)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => (window as any).city.town.gantryHits().length)).toBeGreaterThan(0)
+    const white = await page.evaluate(() => (window as any).city.town.signHits().every((o: any) => o.userData.gantryIsland === undefined))
+    expect(white).toBe(true)
+  })
+
+  test('puts the white pillar sign out of the way of the sign over the road', async ({ town, page }) => {
+    await town.open()
+    const apart = await page.evaluate(() => {
+      const c = (window as any).city, T = c.THREE
+      const at = (o: any) => { o.updateWorldMatrix(true, false); return new T.Vector3().setFromMatrixPosition(o.matrixWorld) }
+      const white = at(c.town.signHits().find((o: any) => o.userData.signIsland === 'aa'))
+      const road = at(c.town.gantryHits().find((o: any) => o.userData.gantryIsland === 'aa'))
+      return white.distanceTo(road)
+    })
+    expect(apart).toBeGreaterThan(9)
+  })
+})
+
+test.describe('the window', () => {
+  test('explains a problem in plain words: what it means, whether it is a problem now, what happens if it gets worse, and the exact figures', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+
+    const win = page.locator('#exec-summary')
+    await expect(win).toBeVisible()
+    await expect(win.locator('.es-verdict')).toHaveText('1 urgent.')
+    const row = win.locator('.es-acc').first()
+    await expect(row.locator('.es-sev')).toHaveText('Urgent')
+    await expect(row.locator('summary b')).toHaveText(ERRORS)
+    await expect(row.locator('.es-where')).toContainText('error rate')
+    // the first urgent row is open; the others start closed, and a click on a row opens and closes it
+    await expect(row).toHaveAttribute('open', '')
+    await expect(row).toContainText('What this means')
+    await expect(row).toContainText('Is it a problem now?')
+    await expect(row).toContainText('Yes. It is past its red line.')
+    await expect(row).toContainText('If it gets worse')
+    await row.locator('summary').click()
+    await expect(row).not.toHaveAttribute('open', '')
+    await expect(row.locator('.es-chev')).toContainText('What does this mean?')
+  })
+
+  test('has the three tabs, and says plainly that the week is not there when no history is kept', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+
+    await expect(win.locator('.es-tab')).toHaveText([/Now/, /This week/, /Hotspots/])
+    await win.getByRole('tab', { name: /This week/ }).click()
+    await expect(win.locator('.es-body')).toContainText('holds nothing')
+    await win.getByRole('tab', { name: /Hotspots/ }).click()
+    await expect(win.locator('.es-body')).toContainText('holds nothing')
+    await win.getByRole('tab', { name: /Now/ }).click()
+    await expect(win.locator('.es-acc')).toHaveCount(1)
+  })
+
+  test('opens a healthy pillar on This week, with the good news, and Escape and the close button shut it', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.evaluate(() => (window as any).city.openSummary('bb'))
+    const win = page.locator('#exec-summary')
+
+    await expect(win.locator('.es-verdict')).toHaveText('All systems go. Nothing is amber or red.')
+    await expect(win.getByRole('tab', { name: /This week/ })).toHaveAttribute('aria-selected', 'true')
+    await win.getByRole('tab', { name: /Now/ }).click()
+    await expect(win.locator('.es-body')).toContainText('Nothing to explain right now')
+
+    await page.keyboard.press('Escape')
+    await expect(win).toHaveCount(0)
+    await page.evaluate(() => (window as any).city.openSummary('bb'))
+    await page.locator('[data-es-close]').click()
+    await expect(page.locator('#exec-summary')).toHaveCount(0)
+  })
+
+  test('opens the system in the drawer from "Open"', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    await page.locator('#exec-summary [data-es-go]').first().click()
+    await expect(page.locator('#exec-summary')).toHaveCount(0)
+    await expect(page.locator('#inspector')).toBeVisible()
+    await expect(page.locator('#inspector')).toContainText('Orders API')
+  })
+})
+
+test.describe('the dashboard', () => {
+  async function openDashboard(town: Parameters<typeof breakOrdersApi>[0], page: Page): Promise<void> {
+    await breakOrdersApi(town)
+    await page.goto('/?view=dashboard&test=1')
+    await page.waitForFunction(() => (window as any).dash?.seen.snapshots > 0)
+  }
+
+  test('puts an Executive summary button first in each pillar row: amber with how many things to check, green when nothing is wrong', async ({ town, page }) => {
+    await openDashboard(town, page)
+    const alpha = page.locator('section.card[data-pillar="aa"] .acts .es-btn')
+    await expect(alpha).toHaveText('Executive summary · 1 to check', { timeout: 20_000 })
+    await expect(alpha).toHaveClass(/bad|warn/)
+    expect(await page.locator('section.card[data-pillar="aa"] .acts button').first().getAttribute('data-summary')).toBe('aa')
+    const beta = page.locator('section.card[data-pillar="bb"] .acts .es-btn')
+    await expect(beta).toHaveText('Executive summary')
+    await expect(beta).toHaveClass(/ok/)
+  })
+
+  test('opens the summary for that pillar, and the same words as the town', async ({ town, page }) => {
+    await openDashboard(town, page)
+    await page.locator('section.card[data-pillar="aa"] .es-btn').click()
+    await expect(page.locator('#exec-summary h2')).toHaveText('Alpha')
+    await expect(page.locator('#exec-summary .es-acc summary b').first()).toHaveText(ERRORS)
+    await page.keyboard.press('Escape')
+    await page.locator('section.card[data-pillar="bb"] .es-btn').click()
+    await expect(page.locator('#exec-summary h2')).toHaveText('Beta')
+  })
+
+  test('is not on the wall, where nobody clicks', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.goto('/?view=dashboard&test=1&wall=1')
+    await page.waitForFunction(() => (window as any).dash?.seen.snapshots > 0)
+    await expect(page.locator('section.card[data-pillar="aa"] .acts')).toBeHidden()
+  })
+})
+
+test.describe('the architecture view', () => {
+  test('puts the button beside Open when a pillar is picked, and it opens the same window', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.goto('/?view=architecture&test=1')
+    await page.waitForFunction(() => (window as any).dash?.architecture?.()?.boxes.length > 0)
+    await page.evaluate(() => (window as any).dash.pick('aa'))
+
+    const button = page.locator('#arch-pick [data-summary]')
+    await expect(button).toHaveText('Executive summary · 1 to check', { timeout: 20_000 })
+    await expect(page.locator('#arch-pick-open')).toBeVisible()
+    await button.click()
+    await expect(page.locator('#exec-summary h2')).toHaveText('Alpha')
+    await expect(page.locator('#exec-summary .es-acc summary b').first()).toHaveText(ERRORS)
+  })
+
+  test('has no such button on a box that is not a pillar', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    await page.goto('/?view=architecture&test=1')
+    await page.waitForFunction(() => (window as any).dash?.architecture?.()?.boxes.length > 0)
+    const other = await page.evaluate(() => (window as any).dash.architecture().boxes.find((b: any) => b.kind !== 'pillar' && b.kind !== 'vendor')?.id)
+    test.skip(!other, 'this town has only pillars')
+    await page.evaluate((id) => (window as any).dash.pick(id), other)
+    await expect(page.locator('#arch-pick [data-summary]')).toHaveCount(0)
+  })
+})

@@ -6,7 +6,9 @@ import { startHistory } from '../history/start'
 import { Connection, markFeed, SILENT_WORDS, type ConnectionState } from '../connection'
 import { checkSnapshot } from '../snapshotGuard'
 import { Inspector } from '../inspector'
-import { requestedScope } from '../scope'
+import { requestedScope, scopeParams } from '../scope'
+import { ExecutiveSummary } from '../executive/popup'
+import { entryStates } from '../executive/entry'
 import { ViewBar } from '../viewbar'
 import { NoticesPanel } from '../noticesPanel'
 import { UnknownHostsPanel } from '../unknownHosts'
@@ -87,7 +89,7 @@ export function startDashboard(plug?: PagePlug): void {
     if (isViewMode(to)) window.location.href = viewSwitchAddress(window.location, to, store)
   })
 
-  const ui = { openPillars: new Set<string>(), groups: new Map<string, boolean>(), databases: new Map<string, boolean>(), connections: new Set<string>(), sections: new Set<string>() }
+  const ui = { openPillars: new Set<string>(), groups: new Map<string, boolean>(), databases: new Map<string, boolean>(), connections: new Set<string>(), sections: new Set<string>(), summary: new Map() as ReadonlyMap<string, import('../executive/entry').EntryState> }
   let tenantView: TenantView = loadTenantView(store)
   let islands: readonly string[] = parseIslands(window.location.search)
   /** Third parties the viewer hid on their own; the server already drops one whose callers are all hidden. */
@@ -167,6 +169,7 @@ export function startDashboard(plug?: PagePlug): void {
     if (!last) return
     const shownSnapshot = withoutHiddenVendors(last, hiddenVendors)
     model = buildDashboard(shownSnapshot, tenantView)
+    ui.summary = entryStates(shownSnapshot)
     const y = window.scrollY
     const active = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-toggle],[data-hide],[data-show],[data-db],[data-group],[data-conn]')
     const key = active ? (['toggle', 'hide', 'show', 'db', 'group'] as const).map((k) => (active.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(active.dataset[k]!)}"]` : '')).join('') : ''
@@ -324,6 +327,16 @@ export function startDashboard(plug?: PagePlug): void {
     b.style.display = 'block'
   }, islands, { persistent: wallParams.on, retryMs: wallParams.retry * 1000 })
   connection.start()
+
+  // the executive summary: its button is in a pillar's row here and in the architecture view's pick bar, so one listener on the page opens it
+  let summary: ExecutiveSummary | null = null
+  document.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-summary]')?.dataset.summary
+    if (id === undefined || !last) return
+    summary?.close()
+    summary = new ExecutiveSummary({ query: scopeParams(scope), pillarId: id, pillarName: last.groups.find((g) => g.id === id)?.displayName ?? id, snapshot: () => last, go: (n) => inspector.open(n) })
+    summary.open()
+  })
 
   // one listener for the whole page: the markup is redrawn with every snapshot
   const root = $('dash-root')

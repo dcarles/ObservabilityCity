@@ -544,6 +544,42 @@
           }
         }
       }
+    },
+    "/api/history/week": {
+      "get": {
+        "tags": [
+          "ObservabilityCity.Host"
+        ],
+        "operationId": "GetPillarWeek",
+        "parameters": [
+          {
+            "name": "env",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pillar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PillarWeekSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2063,6 +2099,60 @@
           }
         }
       },
+      "PillarWeekSnapshot": {
+        "required": [
+          "available",
+          "groupId",
+          "intervalMinutes",
+          "samples",
+          "hotspots",
+          "previousSamples",
+          "previousHealthySamples"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "intervalMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekSampleSnapshot"
+            }
+          },
+          "hotspots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekHotspotSnapshot"
+            }
+          },
+          "previousSamples": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousHealthySamples": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "QueueLinkSnapshot": {
         "required": [
           "name",
@@ -3051,6 +3141,94 @@
           "light": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "WeekHotspotSnapshot": {
+        "required": [
+          "nodeId",
+          "name",
+          "samples",
+          "unhealthySamples",
+          "downSamples",
+          "deadLetterSamples",
+          "episodes",
+          "requestsPerSecond"
+        ],
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unhealthySamples": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "downSamples": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deadLetterSamples": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "episodes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestsPerSecond": {
+            "type": "number",
+            "format": "double"
+          },
+          "previousUnhealthySamples": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "WeekSampleSnapshot": {
+        "required": [
+          "at",
+          "unhealthy",
+          "down",
+          "deadLetters",
+          "systems"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unhealthy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "down": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deadLetters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
