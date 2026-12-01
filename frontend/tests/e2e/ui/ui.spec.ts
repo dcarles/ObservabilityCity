@@ -650,6 +650,24 @@ test.describe('island names', () => {
     expect((await town.island('bb')).health).toBe('green')
   })
 
+  test('each sign keeps its pillar\'s own colour on its outline', async ({ town, page }) => {
+    await town.open()
+    await page.evaluate(() => { const c = (window as any).city; c.stage.focus(c.stage.controls.target.clone(), 400, true) })
+    await town.step(4)
+    const signs = await page.evaluate(() => {
+      const c = (window as any)
+      c.city.step(0.2)
+      return c.city.town.islandLabels().filter((l: any) => !l.vendor).map((l: any) => {
+        const el = document.querySelector(`#island-labels [data-id="${l.id}"]`)!
+        const want = new c.city.THREE.Color(l.color)
+        return { id: l.id, got: getComputedStyle(el).borderTopColor.replace(/\s/g, ''), want: want.getStyle().replace(/\s/g, ''), colour: l.color }
+      })
+    })
+    expect(signs.length).toBeGreaterThan(1)
+    for (const s of signs) expect(s.got, `${s.id} sign`).toBe(s.want)
+    expect(new Set(signs.map((s: any) => s.colour)).size).toBeGreaterThan(1) // the pillars differ, so the signs do
+  })
+
   test('the ground under an island is told apart from the sea, by name', async ({ town, page }) => {
     await town.open()
     const spot = await page.evaluate(() => {

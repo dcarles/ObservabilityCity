@@ -41,6 +41,7 @@ export class IslandLabels {
     if (!t) {
       tag.className = `island-label${l.vendor ? ' vendor' : ''}`
       tag.dataset.id = l.id
+      tag.style.borderColor = l.color // each pillar's own colour; a third party's is neutral
       this.el.appendChild(tag)
     }
     tag.style.visibility = 'hidden'
