@@ -47,6 +47,9 @@ public sealed record AzureSettings : IDeadLetterLinkSettings, IQueueLinkSettings
     /// <summary>For a resource-health source: how long a resolved report stays listed (green) after the resource recovered, a number and a unit like 4h. Null: 4h.</summary>
     public string? KeepResolvedFor { get; init; }
 
+    /// <summary>For a job source (functionjobs): the time zone the functions' cron schedules are written in, as the system names it (Europe/London). Null: UTC, the function runtime's own default.</summary>
+    public string? ScheduleTimeZone { get; init; }
+
     EntityLink? IDeadLetterLinkSettings.DeadLetterLink => Entities?.DeadLetterLink;
     IReadOnlyList<EntityRegionLink>? IDeadLetterLinkSettings.DeadLetterLinks => Entities?.DeadLetterLinks;
     EntityLink? IQueueLinkSettings.QueueLink => Entities?.QueueLink;

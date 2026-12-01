@@ -16,7 +16,7 @@ namespace ObservabilityCity.Adapters.Azure;
 /// <c>file:name.json</c> replays a recorded answer kept beside the town's files.
 /// </summary>
 public sealed class FunctionJobsSource(
-    string name, string environmentId, RegistrySource definition, LogAnalyticsReader reader, ScopeStore store, ScopeRules rules, string? recording, TimeProvider time) : IPastMetricSource, IMetricSource
+    string name, string environmentId, RegistrySource definition, LogAnalyticsReader reader, ScopeStore store, ScopeRules rules, string? recording, TimeProvider time, FunctionSchedules? schedules = null) : IPastMetricSource, IMetricSource
 {
     public string Name => name;
     public TimeSpan PollInterval => definition.PollInterval;
@@ -90,7 +90,33 @@ public sealed class FunctionJobsSource(
             else
                 rows = past ? await reader.QueryJobsAsync(workspace, SourceQuery.AtPast(rendered, at), at - Window, at, ct) : await reader.QueryJobsAsync(workspace, rendered, Window, ct);
         }
+        if (!past && schedules is not null) rows = await WithScheduledNextAsync(rows, at, ct);
         return Readings(asked, rows, at);
+    }
+
+    /// <summary>
+    /// The rows with the next run taken from the real schedule: the cron of the job's timer trigger, read from the function app the row belongs to, gives the first time after
+    /// its last run. A job whose schedule cannot be read (no access, a setting reference, an unknown job) keeps the next run the query gave. Only for the live poll: the schedule
+    /// is known as it is now, not as it was.
+    /// </summary>
+    private async Task<IReadOnlyList<JobRow>> WithScheduledNextAsync(IReadOnlyList<JobRow> rows, DateTimeOffset at, CancellationToken ct)
+    {
+        var zone = ScheduleZone();
+        var result = new List<JobRow>(rows.Count);
+        foreach (var row in rows)
+        {
+            var next = row.LastRun is { } last && (await schedules!.GetAsync(row.ResourceId, ct)).TryGetValue(row.Job, out var cron)
+                ? CronSchedule.TryParse(cron)?.NextAfter(last, zone) : null;
+            result.Add(next is null ? row : row with { Next = next });
+        }
+        return result;
+    }
+
+    private TimeZoneInfo ScheduleZone()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ScheduleTimeZone)) return TimeZoneInfo.Utc;
+        try { return TimeZoneInfo.FindSystemTimeZoneById(_settings.ScheduleTimeZone.Trim()); }
+        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException) { return TimeZoneInfo.Utc; }
     }
 
     /// <summary>A reading for every asked function: the jobs of the rows whose app is one of its resources, each in the region of that resource (else the row's own).</summary>
@@ -126,8 +152,10 @@ public sealed class FunctionJobsSourceFactory(HttpClient? http = null, TimeProvi
         }
         else if (context.Source.Query is null)
             throw new InvalidOperationException("it has no query. Write the query that returns one row per function app and job with the columns " + string.Join(", ", LogAnalyticsReader.JobColumns));
+        var clock = time ?? TimeProvider.System;
         return new FunctionJobsSource(context.Source.Name, context.EnvironmentId, context.Source, new LogAnalyticsReader(http ?? Shared, context.Credential),
-            context.Scope ?? new ScopeStore(), context.Rules ?? ScopeRules.None, recording, time ?? TimeProvider.System);
+            context.Scope ?? new ScopeStore(), context.Rules ?? ScopeRules.None, recording, clock,
+            recording is null ? new FunctionSchedules(new AzureMonitorReader(http ?? Shared, context.Credential), clock) : null);
     }
 
     private static readonly HttpClient Shared = new();
