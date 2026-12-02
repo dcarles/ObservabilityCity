@@ -39,6 +39,9 @@ export interface DayView {
   rows: (StretchRow | GapRow)[]
 }
 
+/** One time a system went wrong: "Tue 1 Dec 09:00 to 10:00", for how long, what, its peak and who was worst. */
+export interface Occasion { when: string; hours: number; what: string; dot: Dot; figure: string | null; who: string | null }
+
 export interface HotspotRow {
   nodeId: string
   name: string
@@ -46,6 +49,9 @@ export interface HotspotRow {
   hours: number
   /** How many separate times it went wrong. */
   times: number
+  /** Each time it went wrong, newest first (at most eight; `more` says how many were left out). */
+  occasions: Occasion[]
+  more: number
   /** What it was, in a few words, with the figure ("throttled up to 55%, mostly Tenant B"). */
   summary: string
   /** "3 h last week", "none last week"; null when last week cannot be compared yet. */
@@ -212,7 +218,13 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const range = top && hasFigure(top.s.kind) && top.s.peak != null ? ` up to ${figureText(top.s.kind, top.s.peak)}` : ''
     const who = top?.s.who ? `, mostly ${top.s.who}` : ''
     const h = total(merge(sp)) / HOUR
+    const mine = stretches.filter((x) => x.s.nodeId === id).sort((x, y) => y.span[0] - x.span[0])
+    const occasions = mine.slice(0, 8).map(({ s: st, span }): Occasion => {
+      const d = new Date(span[0])
+      return { when: `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]} ${hhmm(span[0])} to ${hhmm(span[1])}`, hours: (span[1] - span[0]) / HOUR, what: WHAT[st.kind] ?? st.kind, dot: dotOf(st.level), figure: rangeText(st), who: st.who ?? null }
+    })
     return {
+      occasions, more: Math.max(0, mine.length - occasions.length),
       nodeId: id, name: top?.s.name ?? id, dot: dotOf(level), hours: h, times: kinds.reduce((t, k) => t + k.times, 0),
       summary: `${WHAT[top?.s.kind ?? ''] ?? ''}${range}${who}`.trim(),
       before: comparable ? (before.get(id) ? `${hoursText(before.get(id)!)} last week` : 'none last week') : null,
