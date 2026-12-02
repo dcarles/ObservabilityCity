@@ -20,6 +20,7 @@ describe('every rule of the server', () => {
     expect(p.headline).not.toMatch(/degraded|amber/i) // it says what is wrong, not that something is "degraded"
     expect(p.meaning.length).toBeGreaterThan(20)
     expect(p.whatToDo.length).toBeGreaterThan(10)
+    expect(p.whatToDo).toMatch(/^(Review with the team|Usually clears)/) // a suggestion for a director or product owner, never an order
     expect([1, 2, 3]).toContain(p.attention)
     expect(p.figures.length).toBeGreaterThan(0)
     expect(['down', 'red', 'amber']).toContain(p.level)
