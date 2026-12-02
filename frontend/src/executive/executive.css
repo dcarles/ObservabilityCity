@@ -51,7 +51,7 @@ body.dash[data-mode="dark"] { --ok-ink: #7fdba0; --warn-ink: #ffc46b; --bad-ink:
 .es-d.warn { background: var(--amber); } .es-d.bad { background: var(--red); } .es-d.none { background: transparent; border: 2px solid var(--stale-ink); box-sizing: border-box; }
 .es-hrs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 56px; text-align: right; }
 .es-more { padding: 6px 18px 14px 44px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
-.es-sys { display: grid; grid-template-columns: 150px 14px minmax(0, 1fr); gap: 10px; align-items: start; padding-top: 8px; } .es-sys .es-d { margin-top: 5px; }
+.es-sys { display: grid; grid-template-columns: 215px 14px minmax(0, 1fr); gap: 10px; align-items: start; padding-top: 8px; } .es-sys .es-d { margin-top: 5px; }
 .es-why { font-size: 14px; }
 .es-retry { border: 1px solid var(--link-ink); background: none; color: var(--link-ink); border-radius: 99px; padding: 2px 12px; font: inherit; cursor: pointer; margin-left: 8px; }
 

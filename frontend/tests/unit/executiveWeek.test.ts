@@ -90,6 +90,7 @@ describe('the week of a pillar', () => {
     expect(v.hotspots[1]).toMatchObject({ dot: 'a', before: 'none last week' })
     expect(v.hotspots[0].occasions.map((o) => [o.when.slice(-14).trim(), o.hours, o.who])).toEqual([['07:00 to 08:00', 1, 'Tenant B'], ['01:00 to 05:00', 4, 'Tenant B']])
     expect(v.hotspots[0].more).toBe(0)
+    expect(weekView(week([stretch({})]), NOW).hotspots[0].before).toBe('not enough data yet')
     expect(v.versus).toEqual({ before: 8 })
     expect(v.problemHours).toBe(6)
     expect(v.top).toBe('Ledger DB had a problem for 5 h. Orders API had a problem for 1 h.')

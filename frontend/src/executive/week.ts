@@ -54,8 +54,8 @@ export interface HotspotRow {
   more: number
   /** What it was, in a few words, with the figure ("throttled up to 55%, mostly Tenant B"). */
   summary: string
-  /** "3 h last week", "none last week"; null when last week cannot be compared yet. */
-  before: string | null
+  /** "3 h last week", "none last week", or "not enough data yet" while last week is not covered enough to compare. */
+  before: string
 }
 
 export interface WeekView {
@@ -227,7 +227,7 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
       occasions, more: Math.max(0, mine.length - occasions.length),
       nodeId: id, name: top?.s.name ?? id, dot: dotOf(level), hours: h, times: kinds.reduce((t, k) => t + k.times, 0),
       summary: `${WHAT[top?.s.kind ?? ''] ?? ''}${range}${who}`.trim(),
-      before: comparable ? (before.get(id) ? `${hoursText(before.get(id)!)} last week` : 'none last week') : null,
+      before: comparable ? (before.get(id) ? `${hoursText(before.get(id)!)} last week` : 'none last week') : 'not enough data yet',
     }
   }).sort((x, y) => y.hours - x.hours || x.name.localeCompare(y.name))
 
