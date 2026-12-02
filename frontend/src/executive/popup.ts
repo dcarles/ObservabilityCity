@@ -6,7 +6,7 @@ import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
 import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
-import { hoursText, weekView, type Dot, type DayView, type WeekView } from './week'
+import { hoursText, weekContext, weekView, type Dot, type DayView, type StretchRow, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -147,7 +147,7 @@ export class ExecutiveSummary {
     try {
       const r = await fetch(`/api/history/week?${[this.opt.query, `pillar=${encodeURIComponent(this.opt.pillarId)}`].filter(Boolean).join('&')}`)
       if (!r.ok) throw new Error(String(r.status))
-      this.week = weekView((await r.json()) as PillarWeekSnapshot)
+      this.week = weekView((await r.json()) as PillarWeekSnapshot, new Date(), weekContext(this.opt.snapshot(), this.opt.pillarId))
       this.weekState = 'idle'
     } catch {
       this.weekState = 'failed'
@@ -206,9 +206,19 @@ export class ExecutiveSummary {
       return `<details class="es-acc es-day"><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span><span class="es-hrs">${d.hasData ? '0 h' : ''}</span></summary></details>`
     }
     const key = `day:${d.label}`
-    const rows = d.rows.map((r) => r.type === 'gap'
-      ? `<div class="es-sys"><b>No data</b><span class="es-d none" aria-hidden="true"></span><span class="es-why">${escapeHtml(r.when)}. Not counted as good or bad.</span></div>`
-      : `<div class="es-sys"><b>${escapeHtml(r.name)}</b>${dot(r.dot)}<span class="es-why"><b>${hoursText(r.hours)}</b>: ${escapeHtml(r.when)}<br>${escapeHtml(r.what)}${r.figure ? `<br>${escapeHtml(r.figure)}` : ''}${r.who ? `<br>${escapeHtml(r.who)}` : ''}</span></div>`).join('')
+    const when = (r: StretchRow): string => `<div class="es-sys"><b>${escapeHtml(r.when)}</b>${dot(r.dot)}<span class="es-why"><b>${hoursText(r.hours)}</b>${r.figure || r.who ? `<br><span class="es-fig">${[r.figure, r.who].filter(Boolean).map((x) => escapeHtml(x!)).join('<br>')}</span>` : ''}</span></div>`
+    // one block for each system and kind of problem in the day: its title, each time it went wrong, what it meant and what to review once
+    type Block = { first: StretchRow; rows: StretchRow[] }
+    const items: (string | Block)[] = []
+    for (const r of d.rows) {
+      if (r.type === 'gap') { items.push(`<div class="es-sys"><b>No data</b><span class="es-d none" aria-hidden="true"></span><span class="es-why">${escapeHtml(r.when)}. Not counted as good or bad.</span></div>`); continue }
+      let blk = items.find((x): x is Block => typeof x !== 'string' && x.first.nodeId === r.nodeId && x.first.kind === r.kind)
+      if (!blk) { blk = { first: r, rows: [] }; items.push(blk) }
+      blk.rows.push(r)
+    }
+    const rows = items.map((x) => typeof x === 'string' ? x :
+      `<div class="es-blk"><div class="es-ptitle">${dot(x.rows.some((r) => r.dot === 'r') ? 'r' : x.first.dot)}<b>${escapeHtml(x.first.title)}</b></div>${x.rows.map(when).join('')}` +
+      `<div class="es-say"><p><b>What it meant</b>${escapeHtml(x.first.meant)}</p><p><b>What to review</b>${escapeHtml(x.first.review)}</p></div></div>`).join('')
     return `<details class="es-acc es-day" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span>` +
       `<span class="es-hrs">${hoursText(d.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary><div class="es-more">${rows}</div></details>`
   }
@@ -220,22 +230,26 @@ export class ExecutiveSummary {
     const cmp = w.versus
       ? `<b>${hoursText(w.problemHours)} with a problem this week</b>, against <b>${hoursText(w.versus.before)} last week</b>.`
       : `<b>${hoursText(w.problemHours)} with a problem this week.</b> Last week: not enough data yet.`
-    return `<p class="es-top">${escapeHtml(w.top)}</p><div class="es-cmp">${cmp}</div>${w.days.map((d) => this.dayHtml(d)).join('')}<div class="es-legend">${escapeHtml(w.note)}</div>`
+    const hours = (n: { hours: number }): string => hoursText(n.hours)
+    const lead = w.worst || w.affected.length > 0
+      ? `<div class="es-lead">${w.worst ? `<p><b>Worst moment</b>${escapeHtml(w.worst.when)}. ${escapeHtml(w.worst.title)}.</p>` : ''}${w.affected.length > 0 ? `<p><b>Most affected</b>${w.affected.map((a) => `${escapeHtml(a.name)}, ${hours(a)}: ${escapeHtml(a.what)}`).join('<br>')}</p>` : ''}</div>`
+      : `<p class="es-top">Nothing needed a look this week.</p>`
+    return `${lead}<div class="es-cmp">${cmp}</div>${w.days.map((d) => this.dayHtml(d)).join('')}<div class="es-legend">${escapeHtml(w.note)}</div>`
   }
 
   private hotHtml(): string {
     const note = this.weekNote()
     if (note) return note
     const w = this.week!
-    if (w.hotspots.length === 0) return `<div class="es-note">No system was in trouble this week.</div><div class="es-legend">${escapeHtml(w.note)}</div>`
+    if (w.hotspots.length === 0) return `<div class="es-note">Nothing kept coming back this week.</div><div class="es-legend">${escapeHtml(w.note)}</div>`
+    const say = (k: string, v: string): string => `<p><b>${k}</b>${escapeHtml(v)}</p>`
     const rows = w.hotspots.map((h) => {
       const key = `hot:${h.nodeId}`
-      return `<details class="es-acc" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(h.dot)}<span class="es-st"><b>${escapeHtml(h.name)}</b><span class="es-where">${escapeHtml(h.summary)}</span></span>` +
+      return `<details class="es-acc" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(h.dot)}<span class="es-st"><b>${escapeHtml(h.name)}</b><span class="es-where">${h.times} separate ${h.times === 1 ? 'time' : 'times'} on ${h.days} ${h.days === 1 ? 'day' : 'days'}</span></span>` +
         `<span class="es-hrs">${hoursText(h.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary>` +
-        `<div class="es-more">${h.occasions.map((o) => `<div class="es-sys"><b>${escapeHtml(o.when)}</b>${dot(o.dot)}<span class="es-why"><b>${hoursText(o.hours)}</b>: ${escapeHtml(o.what)}${o.figure ? `<br>${escapeHtml(o.figure)}` : ''}${o.who ? `<br>${escapeHtml(o.who)}` : ''}</span></div>`).join('')}` +
-        `${h.more > 0 ? `<div class="es-sys"><b></b><span></span><span class="es-why">and ${h.more} earlier ${h.more === 1 ? 'time' : 'times'}</span></div>` : ''}` +
-        `${h.before ? `<div class="es-sys"><b>Week before</b><span></span><span class="es-why">${escapeHtml(h.before)}</span></div>` : ''}</div></details>`
+        `<div class="es-more"><div class="es-say">${say('Why it is a hotspot', h.tests)}${say('What kind of problems', h.kinds)}${say('How bad it can be', h.bad)}${h.busy ? say('How busy it is', h.busy) : ''}${say('What to review', h.review)}${say('Week before', h.before)}</div></div></details>`
     }).join('')
-    return `<div class="es-note">${w.systemsAffected} of ${w.systemCount} systems had a problem this week, the ones in trouble most first.</div>${rows}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
+    const more = w.hotspotsMore > 0 ? `<div class="es-note">and ${w.hotspotsMore} more ${w.hotspotsMore === 1 ? 'system' : 'systems'} also kept coming back. The day by day list is in This week.</div>` : ''
+    return `<div class="es-note">${w.hotspots.length + w.hotspotsMore} of ${w.systemCount} systems kept coming back this week: problems on 3 or more days or at least 4 separate times, and busy, depended on or urgent. Dead letters alone never make a hotspot. Busiest and most often unhealthy first.</div>${rows}${more}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
   }
 }

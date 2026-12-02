@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hoursText, rangeText, weekView } from '../../src/executive/week'
+import { hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -77,23 +77,60 @@ describe('the week of a pillar', () => {
     expect(short.versus).toBeNull()
   })
 
-  it('ranks the hotspots by hours, with each time it went wrong, the peak and last week', () => {
-    const w = week([
-      stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 1), to: at(0, 5), who: 'Tenant B', peak: 0.55 }),
-      stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 7), to: at(0, 8), who: 'Tenant B', peak: 0.2 }),
-      stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(0, 9), to: at(0, 10), peak: 0.02 }),
-    ], { previous: { coveredHours: 168, problemHours: 8, byNode: [{ nodeId: 'aa.db', hours: 3 }] } })
-    const v = weekView({ ...w, runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW)
-    expect(v.systemsAffected).toBe(2)
-    expect(v.hotspots.map((h) => h.name)).toEqual(['Ledger DB', 'Orders API'])
-    expect(v.hotspots[0]).toMatchObject({ hours: 5, times: 2, dot: 'r', summary: 'turning requests away up to 55%, mostly Tenant B', before: '3 h last week' })
-    expect(v.hotspots[1]).toMatchObject({ dot: 'a', before: 'none last week' })
-    expect(v.hotspots[0].occasions.map((o) => [o.when.slice(-14).trim(), o.hours, o.who])).toEqual([['07:00 to 08:00', 1, 'Tenant B'], ['01:00 to 05:00', 4, 'Tenant B']])
-    expect(v.hotspots[0].more).toBe(0)
-    expect(weekView(week([stretch({})]), NOW).hotspots[0].before).toBe('not enough data yet')
+  const ctx = (extra: Partial<WeekContext> = {}): WeekContext => ({ traffic: new Map([['aa.db', { rps: 840, mps: 0 }], ['aa.api', { rps: 10, mps: 0 }], ['aa.q', { rps: 0, mps: 5 }]]), busy: new Set(['aa.db']), callers: new Map([['aa.db', 12]]), ...extra })
+  const db = (h: number, d = 0): WeekStretchSnapshot => stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(d, h), to: at(d, h + 1), who: 'Tenant B', peak: 0.55 })
+
+  it('names a hotspot only when it kept coming back (3 days or 4 times) and matters, and says why', () => {
+    const w = week([db(1), db(3), db(5), db(7, 1), db(9, 2), stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(0, 9), to: at(0, 10), peak: 0.02 })],
+      { previous: { coveredHours: 168, problemHours: 8, byNode: [{ nodeId: 'aa.db', hours: 3 }] } })
+    const v = weekView({ ...w, runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
+    expect(v.hotspots.map((h) => h.name)).toEqual(['Ledger DB'])
+    expect(v.hotspots[0]).toMatchObject({ hours: 5, times: 5, days: 3, dot: 'r', before: '3 h last week' })
+    expect(v.hotspots[0].tests).toBe('It kept coming back: problems on 3 days, 5 separate times. And it matters: it is one of the busiest here, about 840 requests a second, 12 other systems depend on it and it had urgent attention problems.')
+    expect(v.hotspots[0].kinds).toBe('turning requests away (5 times).')
+    expect(v.hotspots[0].bad).toContain('5 of the 5 times reached urgent attention. The worst was turning requests away up to 55%')
+    expect(v.hotspots[0].busy).toBe('About 840 requests a second. 12 other systems depend on it.')
+    expect(v.hotspots[0].review).toContain('Review with the team what was behind the load')
+    expect(v.hotspotsMore).toBe(0)
+    expect(weekView(week([db(1), db(3), db(5), db(7)]), NOW, ctx()).hotspots[0].before).toBe('not enough data yet')
     expect(v.versus).toEqual({ before: 8 })
-    expect(v.problemHours).toBe(6)
-    expect(v.top).toBe('Ledger DB had a problem for 5 h. Orders API had a problem for 1 h.')
+  })
+
+  it('does not make a hotspot of one long stretch, a quiet system with no urgent problem, or dead letters', () => {
+    const once = weekView(week([stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 1), to: at(0, 9) })]), NOW, ctx())
+    expect(once.hotspots).toEqual([])
+    const quiet = (h: number, d = 0): WeekStretchSnapshot => stretch({ nodeId: 'aa.q', name: 'Slow queue', kind: 'errors', level: 2, from: at(d, h), to: at(d, h + 1), peak: 0.02 })
+    expect(weekView(week([quiet(1), quiet(3), quiet(5), quiet(7)]), NOW, ctx()).hotspots).toEqual([])
+    expect(weekView(week([quiet(1), quiet(3), quiet(5), quiet(7)]), NOW, ctx({ callers: new Map([['aa.q', 3]]) })).hotspots.map((h) => h.name)).toEqual(['Slow queue'])
+    const dead = (d: number): WeekStretchSnapshot => stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'deadLetters', level: 2, from: at(d, 0), to: at(d, 20), peak: 40 })
+    expect(weekView(week([dead(0), dead(1), dead(2), dead(3)]), NOW, ctx()).hotspots).toEqual([])
+    expect(weekView(week([db(1), db(3), db(5), db(7)]), NOW).hotspots.map((h) => h.name)).toEqual(['Ledger DB'])
+  })
+
+  it('shows at most five hotspots, busiest and most often unhealthy first, and counts the rest', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+    const many = ids.flatMap((id, i) => [1, 3, 5, 7].map((h) => stretch({ nodeId: `aa.${id}`, name: `Sys ${id}`, kind: 'errors', level: 1, from: at(0, h), to: at(0, h + 1 + (i === 0 ? 1 : 0)) })))
+    const v = weekView(week(many), NOW)
+    expect(v.hotspots).toHaveLength(5)
+    expect(v.hotspots[0].name).toBe('Sys a')
+    expect(v.hotspotsMore).toBe(1)
+  })
+
+  it('names the worst moment and the three most affected systems, leaving dead letters out', () => {
+    const v = weekView(week([
+      db(1), db(3),
+      stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(1, 9), to: at(1, 10), peak: 0.02 }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(0, 0), to: at(0, 12), peak: 120 }),
+    ]), NOW)
+    expect(v.worst).toEqual({ when: 'Tue 1 Dec, 03:00 to 04:00', title: 'Ledger DB was rejecting up to 55% of requests' })
+    expect(v.affected.map((a) => [a.name, a.hours, a.what])).toEqual([['Ledger DB', 2, 'turning requests away'], ['Orders API', 1, 'errors']])
+    expect(v.problemHours).toBe(13)
+    expect(weekView(week([]), NOW).worst).toBeNull()
+  })
+
+  it('gives each problem a title, what it meant and what to review with the team', () => {
+    const row = weekView(week([db(1)]), NOW).days[0].rows[0]
+    expect(row).toMatchObject({ kind: 'throttled', title: 'Ledger DB was rejecting up to 55% of requests', meant: expect.stringContaining('turned some requests away'), review: expect.stringContaining('Review with the team') })
   })
 
   it('writes hours and figures in plain units', () => {

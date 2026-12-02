@@ -52,7 +52,10 @@ body.dash[data-mode="dark"] { --ok-ink: #7fdba0; --warn-ink: #ffc46b; --bad-ink:
 .es-hrs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 56px; text-align: right; }
 .es-more { padding: 6px 18px 14px 44px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
 .es-sys { display: grid; grid-template-columns: 215px 14px minmax(0, 1fr); gap: 10px; align-items: start; padding-top: 8px; } .es-sys .es-d { margin-top: 5px; }
-.es-why { font-size: 14px; }
+.es-why { font-size: 14px; } .es-fig { color: var(--stale-ink); font-size: 13px; }
+.es-blk { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); } .es-blk:last-child { border-bottom: 0; }
+.es-ptitle { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.es-lead { padding: 14px 18px 4px; display: flex; flex-direction: column; gap: 8px; } .es-lead p { margin: 0; } .es-lead b { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stale-ink); display: block; }
 .es-retry { border: 1px solid var(--link-ink); background: none; color: var(--link-ink); border-radius: 99px; padding: 2px 12px; font: inherit; cursor: pointer; margin-left: 8px; }
 
 /* the buttons that open it, in the dashboard's pillar row and the architecture view's pick bar */
