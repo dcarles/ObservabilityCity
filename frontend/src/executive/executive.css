@@ -1,4 +1,7 @@
-/* The executive summary window (see popup.ts). It uses the page's own colour variables, so every theme and both lightings read right. */
+/* The executive summary window (see popup.ts). It uses the town page's colour variables, so every theme and both lightings read right. The dashboard and architecture pages have their own palette
+   (body.dash, dark by body[data-mode]) and none of those variables, so the window gets theirs mapped here. */
+body.dash { --field: var(--surface); --accent: var(--daccent); --green: var(--ok); --amber: var(--warn); --red: var(--bad); --ok-ink: var(--ok); --warn-ink: var(--warn); --bad-ink: var(--bad); --stale-ink: var(--muted); --link-ink: var(--daccent); --pill: var(--surface2); --row-hover: color-mix(in srgb, var(--daccent) 12%, transparent); }
+body.dash[data-mode="dark"] { --ok-ink: #7fdba0; --warn-ink: #ffc46b; --bad-ink: #ff8f85; --link-ink: #7cbcff; --green: #45c984; --amber: #f0b43a; --red: #f06a60; }
 .es-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(10, 20, 35, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow-y: auto; }
 .es-window { width: min(980px, 100%); background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(10, 20, 35, 0.4); overflow: hidden; font-size: 15px; line-height: 1.5; }
 .es-head { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px 12px; }

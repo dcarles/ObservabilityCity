@@ -223,6 +223,19 @@ test.describe('the dashboard', () => {
     await expect(page.locator('#exec-summary h2')).toHaveText('Beta')
   })
 
+  test('follows the dashboard\'s dark mode: a dark window in dark, a light one in light', async ({ town, page }) => {
+    await openDashboard(town, page)
+    const shade = async (mode: string): Promise<number> => {
+      await page.evaluate((m) => { document.body.dataset.mode = m }, mode)
+      await page.locator('section.card[data-pillar="aa"] .es-btn').click()
+      const rgb = await page.locator('#exec-summary').evaluate((e) => getComputedStyle(e).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number))
+      await page.keyboard.press('Escape')
+      return (rgb[0] + rgb[1] + rgb[2]) / 3
+    }
+    expect(await shade('dark')).toBeLessThan(80)
+    expect(await shade('light')).toBeGreaterThan(200)
+  })
+
   test('is not on the wall, where nobody clicks', async ({ town, page }) => {
     await breakOrdersApi(town)
     await page.goto('/?view=dashboard&test=1&wall=1')
