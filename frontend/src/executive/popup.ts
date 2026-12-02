@@ -232,7 +232,8 @@ export class ExecutiveSummary {
       const key = `hot:${h.nodeId}`
       return `<details class="es-acc" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(h.dot)}<span class="es-st"><b>${escapeHtml(h.name)}</b><span class="es-where">${escapeHtml(h.summary)}</span></span>` +
         `<span class="es-hrs">${hoursText(h.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary>` +
-        `<div class="es-more"><div class="es-sys"><b>Went wrong</b><span></span><span class="es-why">${h.times} ${h.times === 1 ? 'time' : 'separate times'}, 1 of ${w.systemCount} systems in this pillar</span></div>` +
+        `<div class="es-more">${h.occasions.map((o) => `<div class="es-sys"><b>${escapeHtml(o.when)}</b>${dot(o.dot)}<span class="es-why"><b>${hoursText(o.hours)}</b>: ${escapeHtml(o.what)}${o.figure ? `<br>${escapeHtml(o.figure)}` : ''}${o.who ? `<br>${escapeHtml(o.who)}` : ''}</span></div>`).join('')}` +
+        `${h.more > 0 ? `<div class="es-sys"><b></b><span></span><span class="es-why">and ${h.more} earlier ${h.more === 1 ? 'time' : 'times'}</span></div>` : ''}` +
         `${h.before ? `<div class="es-sys"><b>Week before</b><span></span><span class="es-why">${escapeHtml(h.before)}</span></div>` : ''}</div></details>`
     }).join('')
     return `<div class="es-note">${w.systemsAffected} of ${w.systemCount} systems had a problem this week, the ones in trouble most first.</div>${rows}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`

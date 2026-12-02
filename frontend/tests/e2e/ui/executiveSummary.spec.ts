@@ -175,7 +175,10 @@ test.describe('the week', () => {
     await expect(win.locator('.es-day').nth(5)).toContainText('No data yet')
     await expect(win.locator('.es-legend')).toContainText('Based on 4 of 7 days')
     await win.getByRole('tab', { name: /Hotspots/ }).click()
-    await expect(win.locator('.es-body')).toContainText('1 of 4 systems in this pillar')
+    await expect(win.locator('.es-body')).toContainText('4 systems had a problem'.replace('4', '1 of 4'))
+    await win.locator('.es-acc').first().locator('summary').click()
+    await expect(win.locator('.es-acc').first()).toContainText('peak 33%')
+    await expect(win.locator('.es-body')).not.toContainText('separate times')
   })
 
   test('says it is reading while the week loads, and offers Retry when it could not be read', async ({ town, page }) => {

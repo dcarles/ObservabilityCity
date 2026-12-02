@@ -77,7 +77,7 @@ describe('the week of a pillar', () => {
     expect(short.versus).toBeNull()
   })
 
-  it('ranks the hotspots by hours, with "1 of N systems", the times, the peak and last week', () => {
+  it('ranks the hotspots by hours, with each time it went wrong, the peak and last week', () => {
     const w = week([
       stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 1), to: at(0, 5), who: 'Tenant B', peak: 0.55 }),
       stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 7), to: at(0, 8), who: 'Tenant B', peak: 0.2 }),
@@ -88,6 +88,9 @@ describe('the week of a pillar', () => {
     expect(v.hotspots.map((h) => h.name)).toEqual(['Ledger DB', 'Orders API'])
     expect(v.hotspots[0]).toMatchObject({ hours: 5, times: 2, dot: 'r', summary: 'turning requests away up to 55%, mostly Tenant B', before: '3 h last week' })
     expect(v.hotspots[1]).toMatchObject({ dot: 'a', before: 'none last week' })
+    expect(v.hotspots[0].occasions.map((o) => [o.when.slice(-14).trim(), o.hours, o.who])).toEqual([['07:00 to 08:00', 1, 'Tenant B'], ['01:00 to 05:00', 4, 'Tenant B']])
+    expect(v.hotspots[0].more).toBe(0)
+    expect(weekView(week([stretch({})]), NOW).hotspots[0].before).toBe('not enough data yet')
     expect(v.versus).toEqual({ before: 8 })
     expect(v.problemHours).toBe(6)
     expect(v.top).toBe('Ledger DB had a problem for 5 h. Orders API had a problem for 1 h.')
