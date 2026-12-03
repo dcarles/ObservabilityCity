@@ -578,9 +578,9 @@ export interface components {
             /** Format: double */
             errorRate: number;
             /** Format: double */
-            p99Ms: number;
+            latencyMs: number;
             /** Format: double */
-            slaP99Ms: number;
+            slaLatencyMs: number;
             /** Format: double */
             errorAmber: number;
             /** Format: double */
@@ -885,7 +885,7 @@ export interface components {
             /** Format: double */
             errorRate: number;
             /** Format: double */
-            p99Ms: number;
+            latencyMs: number;
             /** Format: int32 */
             degraded: number;
             /** Format: int32 */

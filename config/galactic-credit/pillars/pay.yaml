@@ -3,7 +3,7 @@ pillar: pay
 displayName: Payments
 color: "#f2994a"
 defaults:
-  api: { slaP99Ms: 500 }
+  api: { slaLatencyMs: 500 }
 systems:
   - { id: pay.payments-api, service: payments, name: Payments API, role: api, external: true, calls: [pay.payments-db, pay.refunds-api], gatewayCalls: [fra.screening-api, ldg.posting-api] }
   - { id: pay.payments-worker, service: payments, name: Payments worker, role: worker, calls: [pay.payments-db] }

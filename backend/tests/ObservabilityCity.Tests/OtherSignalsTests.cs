@@ -152,9 +152,9 @@ public class OtherSignalsTests
 
         var bureau = Node(await rig.Run(), "ext.bureau");
 
-        Assert.True(bureau.P99Ms > bureau.SlaP99Ms);
+        Assert.True(bureau.LatencyMs > bureau.SlaLatencyMs);
         Assert.Equal(HealthState.Degraded, bureau.State);
-        Assert.Equal(1500, bureau.SlaP99Ms); // from third-parties.yaml
+        Assert.Equal(1500, bureau.SlaLatencyMs); // from third-parties.yaml
     }
 
     [Fact]

@@ -56,7 +56,7 @@ test.describe('a live town', () => {
     const bar = page.locator('#topbar')
     await expect(bar).not.toContainText('req/s')
     await expect(bar).not.toContainText('errors')
-    await expect(bar).not.toContainText('p99')
+    await expect(bar).not.toContainText('latency')
     await expect(bar).not.toContainText('DLQ')
     // nothing is missing data: there is nothing configured to miss
     await expect(page.locator('#topbar [data-list="Stale"] b')).toHaveText('0')

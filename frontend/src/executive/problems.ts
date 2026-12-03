@@ -178,13 +178,13 @@ function conditions(n: NodeSnapshot): Parts[] {
   }
 
   // slow answers
-  if (!isAbsent(n, 'latency') && n.p99Ms > n.slaP99Ms) {
+  if (!isAbsent(n, 'latency') && n.latencyMs > n.slaLatencyMs) {
     out.push({
-      level: 'amber', kind: 'slow', overshoot: n.slaP99Ms > 0 ? n.p99Ms / n.slaP99Ms : 1,
-      headline: `${name} is slower than promised: the slowest 1 in 100 answers take ${formatMs(n.p99Ms)}`,
-      meaning: `It answers, but slowly: the slowest 1 in 100 people wait ${formatMs(n.p99Ms)} where ${formatMs(n.slaP99Ms)} is the limit.`,
+      level: 'amber', kind: 'slow', overshoot: n.slaLatencyMs > 0 ? n.latencyMs / n.slaLatencyMs : 1,
+      headline: `${name} is slower than promised: answers are taking ${formatMs(n.latencyMs)}`,
+      meaning: `It answers, but slowly: answers are taking ${formatMs(n.latencyMs)} where ${formatMs(n.slaLatencyMs)} is the limit.`,
       whatToDo: 'Review with the team why it is slow and whether anyone has noticed.',
-      figures: `slowest 1% of answers (p99) ${formatMs(n.p99Ms)}, limit ${formatMs(n.slaP99Ms)}`, value: n.p99Ms, redLine: null, amberLine: n.slaP99Ms,
+      figures: `answer time ${formatMs(n.latencyMs)}, limit ${formatMs(n.slaLatencyMs)}`, value: n.latencyMs, redLine: null, amberLine: n.slaLatencyMs,
     })
   }
 
@@ -318,7 +318,7 @@ function oldValue(n: NodeSnapshot, p: Problem): number | null {
     case 'oldest': return n.oldestMessageSeconds ?? 0
     case 'wait': return Math.max(0, ...(n.queues ?? []).map((q) => q.waitSeconds ?? 0))
     case 'count': return n.queueDepth ?? 0
-    case 'slow': return n.p99Ms
+    case 'slow': return n.latencyMs
     case 'deadLetters': return dlqCount(n)
     case 'instances': return n.instancesTotal - n.instancesHealthy
     default: return null

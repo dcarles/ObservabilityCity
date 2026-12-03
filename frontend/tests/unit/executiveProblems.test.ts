@@ -78,9 +78,9 @@ describe('the sentences the manager asked for', () => {
   })
 
   it('keeps one problem for one system, with its other readings in the figures, and the dead letters as a problem of their own', () => {
-    const list = problemsOfNode(node({ name: 'Orders API', state: 'Degraded', errorRate: 0.1, errorAmber: 0.01, errorRed: 0.05, p99Ms: 4000, slaP99Ms: 1000, deadLetters: 3 }), 'g')
+    const list = problemsOfNode(node({ name: 'Orders API', state: 'Degraded', errorRate: 0.1, errorAmber: 0.01, errorRed: 0.05, latencyMs: 4000, slaLatencyMs: 1000, deadLetters: 3 }), 'g')
     expect(list.map((p) => p.kind)).toEqual(['errors', 'deadLetters'])
-    expect(list[0].figures).toContain('slowest 1% of answers (p99) 4.0 s')
+    expect(list[0].figures).toContain('answer time 4.0 s')
   })
 })
 

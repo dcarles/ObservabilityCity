@@ -134,7 +134,7 @@ describe('the legend tabs', () => {
 
   it('explains the top bar numbers, the buttons and wall mode', () => {
     const controls = LEGEND.filter((s) => s.tab === 'controls').flatMap((s) => s.entries).map((e) => e.id)
-    for (const id of ['chip-requests', 'chip-messages', 'chip-errors', 'chip-p99', 'chip-dlq', 'chip-degraded', 'chip-incidents', 'chip-time', 'btn-layers', 'btn-theme', 'btn-quality', 'btn-search', 'btn-lighting', 'btn-dashboard', 'btn-home', 'wall', 'break']) expect(controls).toContain(id)
+    for (const id of ['chip-requests', 'chip-messages', 'chip-errors', 'chip-latency', 'chip-dlq', 'chip-degraded', 'chip-incidents', 'chip-time', 'btn-layers', 'btn-theme', 'btn-quality', 'btn-search', 'btn-lighting', 'btn-dashboard', 'btn-home', 'wall', 'break']) expect(controls).toContain(id)
   })
 
   it('gives every entry a picture, and every drawn picture exists', () => {

@@ -3,7 +3,7 @@ group: chk
 displayName: Checkout
 color: "#f2994a"
 defaults:
-  api: { slaP99Ms: 500 }
+  api: { slaLatencyMs: 500 }
 systems:
   - { id: chk.cart-api, service: cart, name: Cart API, role: api, external: true, calls: [chk.cart-cache, chk.orders-api, inv.stock-api] }
   - { id: chk.cart-cache, service: cart, name: Cart cache, role: cache }

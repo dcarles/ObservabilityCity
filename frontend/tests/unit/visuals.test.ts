@@ -49,7 +49,7 @@ describe('signals', () => {
     expect(beaconLevel({ ...base, errorRate: 0.2, state: 'Degraded' })).toBe('red') // failing requests stay red
   })
 
-  it('slows walkers as p99 nears the SLA', () => {
+  it('slows walkers as latency nears the SLA', () => {
     expect(speedFactor(100, 1000)).toBeGreaterThan(speedFactor(900, 1000))
     expect(speedFactor(5000, 1000)).toBe(0.25)
   })

@@ -37,7 +37,7 @@ public static class LogSections
 
 /// <summary>
 /// The variables the logs query template may use, besides the scope variables and {environment}: {roles} (the system's telemetry name, double-quoted),
-/// {from} and {to} (UTC, ISO 8601), {window} (for example 4h), {windowSeconds}, {slaMs} (the system's own p99 SLA, the line slow requests are measured
+/// {from} and {to} (UTC, ISO 8601), {window} (for example 4h), {windowSeconds}, {slaMs} (the system's own latency SLA, the line slow requests are measured
 /// against) and {kind} (api, worker and so on). The query returns one row for each kind of entry with the columns <c>section</c> (failed, slow, logs or
 /// exceptions), <c>at</c> (the newest time) and <c>text</c>; <c>count</c>, <c>level</c>, <c>durationMs</c> and <c>result</c> may be left out.
 /// </summary>

@@ -189,7 +189,7 @@ public static partial class AdapterContract
             Rule(r.InstancesHealthy >= 0 && r.InstancesHealthy <= r.InstancesTotal, $"InstancesHealthy is {r.InstancesHealthy} of {r.InstancesTotal}");
             Rule(r.RequestsPerSecond >= 0, $"RequestsPerSecond is {r.RequestsPerSecond}");
             Rule(r.ErrorRate is >= 0 and <= 1, $"ErrorRate is {r.ErrorRate}; it is a share between 0 and 1");
-            Rule(r.P99Ms >= 0, $"P99Ms is {r.P99Ms}");
+            Rule(r.LatencyMs >= 0, $"LatencyMs is {r.LatencyMs}");
             Rule(r.Load >= 0, $"Load is {r.Load}");
             foreach (var (name, value) in new[] { ("Cpu", r.Cpu), ("Memory", r.Memory), ("Utilisation", r.Utilisation), ("Throttled", r.Throttled) })
                 Rule(value is null or (>= 0 and <= 1), $"{name} is {value}; it is a share between 0 and 1, or null when the source does not know");

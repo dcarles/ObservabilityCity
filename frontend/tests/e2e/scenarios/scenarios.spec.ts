@@ -115,7 +115,7 @@ test.describe('trouble shows up, and goes away', () => {
     // a busy, slow API: cars arrive faster than they are served, so the service lane fills
     await town.effect('aa.orders-api', 'Traffic')
     await town.effect('aa.orders-api', 'Latency')
-    await town.until('aa.orders-api', (n) => n.p99Ms > n.slaP99Ms * 1.5)
+    await town.until('aa.orders-api', (n) => n.latencyMs > n.slaLatencyMs * 1.5)
 
     // cars have to arrive and wait their turn before the warning goes up
     let honk = false
@@ -127,7 +127,7 @@ test.describe('trouble shows up, and goes away', () => {
     for (const id of ['bb.ledger-api', 'cc.notify-api']) expect((await town.inspect(id)).bubble?.honk ?? false, id).toBe(false)
 
     await town.removeEffects()
-    await town.until('aa.orders-api', (n) => n.p99Ms < n.slaP99Ms)
+    await town.until('aa.orders-api', (n) => n.latencyMs < n.slaLatencyMs)
     await town.step(30) // the queue drives off
     await expectCalm(town)
   })

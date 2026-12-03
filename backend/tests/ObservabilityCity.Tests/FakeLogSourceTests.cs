@@ -95,7 +95,7 @@ public class FakeLogSourceTests
         var logs = rig.Logs_("aa.orders-api");
 
         Assert.NotEmpty(logs.Sections.Single(s => s.Id == "slow").Groups);
-        Assert.Equal(rig.Registry.AllNodes.Single(n => n.Id == "aa.orders-api").SlaP99Ms, logs.SlowOverMs);
+        Assert.Equal(rig.Registry.AllNodes.Single(n => n.Id == "aa.orders-api").SlaLatencyMs, logs.SlowOverMs);
     }
 
     [Fact]

@@ -59,7 +59,7 @@ describe('the status strip', () => {
 
     const m = stripModel(s)
 
-    expect(m.numbers.map((n) => n.label)).toEqual(['req/s', 'errors', 'p99', 'DLQ'])
+    expect(m.numbers.map((n) => n.label)).toEqual(['req/s', 'errors', 'latency', 'DLQ'])
     expect(m.numbers.find((n) => n.label === 'errors')).toMatchObject({ value: '6.0%', tone: 'bad' })
     expect(m.numbers.find((n) => n.label === 'DLQ')).toMatchObject({ value: '12', tone: 'bad' })
   })

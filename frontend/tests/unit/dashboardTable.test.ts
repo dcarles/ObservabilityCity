@@ -36,17 +36,17 @@ describe('latency against the target', () => {
     expect(latencyLevel(null, 100)).toBe('none')
   })
 
-  it('shows the p99 coloured, with the SLA below it, and the SLA line only when there is a target', () => {
+  it('shows the latency coloured, with the SLA below it, and the SLA line only when there is a target', () => {
     const s = golden('calm')
     const n = node(s, 'pay.payments-api')
-    n.p99Ms = 400; n.slaP99Ms = 500
+    n.latencyMs = 400; n.slaLatencyMs = 500
     expect(row(s, 'pay.payments-api').latency).toBe('ok')
     expect(table(s, 'pay')).toContain('class="lat ok"')
     expect(table(s, 'pay')).toContain('SLA 500 ms')
-    n.p99Ms = 520
+    n.latencyMs = 520
     expect(row(s, 'pay.payments-api').latency).toBe('bad')
     expect(table(s, 'pay')).toContain('class="lat bad"')
-    n.slaP99Ms = 0
+    n.slaLatencyMs = 0
     expect(row(s, 'pay.payments-api').sla).toBeNull()
     const html = table(s, 'pay')
     const mine = html.slice(html.indexOf('data-system="pay.payments-api"'), html.indexOf('data-system="pay.payments-worker"'))

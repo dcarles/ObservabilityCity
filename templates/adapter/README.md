@@ -16,7 +16,7 @@ Nothing in `backend/` or `frontend/` changes. The upstream build does not includ
 ## What it reads
 
 ```json
-{ "systems": { "aa.orders-api": { "requestsPerSecond": 12, "errorRate": 0.01, "p99Ms": 120, "instances": 3, "instancesHealthy": 3, "cpu": 0.4 } } }
+{ "systems": { "aa.orders-api": { "requestsPerSecond": 12, "errorRate": 0.01, "latencyMs": 120, "instances": 3, "instancesHealthy": 3, "cpu": 0.4 } } }
 ```
 
 (`field` names another property than `systems`, as an example of a setting of the adapter's own)

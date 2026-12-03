@@ -219,11 +219,11 @@ test.describe(`a live town with scope rules (${B ? 'tags and derived names' : 'n
     const snap = await (await request.get(`${API}/api/snapshot/latest`)).json()
     const nodes = Object.fromEntries(snap.groups.flatMap((g: any) => g.nodes).map((n: any) => [n.id, n]))
 
-    expect(nodes['aa.orders-api']).toMatchObject({ state: 'Degraded', errorRate: 0.02, p99Ms: 120, quiet: false, instancesTotal: 3 })
-    expect(nodes['aa.orders-worker']).toMatchObject({ state: 'Healthy', requestsPerSecond: 2, p99Ms: 400, quiet: false })
+    expect(nodes['aa.orders-api']).toMatchObject({ state: 'Degraded', errorRate: 0.02, latencyMs: 120, quiet: false, instancesTotal: 3 })
+    expect(nodes['aa.orders-worker']).toMatchObject({ state: 'Healthy', requestsPerSecond: 2, latencyMs: 400, quiet: false })
     expect(nodes['hub.apim']).toMatchObject({ state: 'Healthy', requestsPerSecond: 20, quiet: false })
     // four calls, every one an error and slow: past every line if it counted, so it is quiet and healthy
-    expect(nodes['bb.ledger-api']).toMatchObject({ state: 'Healthy', quiet: true, errorRate: 0, p99Ms: 0, instancesTotal: 5 })
+    expect(nodes['bb.ledger-api']).toMatchObject({ state: 'Healthy', quiet: true, errorRate: 0, latencyMs: 0, instancesTotal: 5 })
     expect(nodes['bb.ledger-api'].requestsPerSecond).toBeCloseTo(4 / 300, 6)
     // no row at all: no calls in the window
     expect(nodes['bb.ledger-worker']).toMatchObject({ state: 'Healthy', quiet: true, requestsPerSecond: 0 })
@@ -234,11 +234,11 @@ test.describe(`a live town with scope rules (${B ? 'tags and derived names' : 'n
   test('the inspector shows the real numbers of a busy system and says quiet for a quiet one', async ({ page }) => {
     await openOverview(page, 'Orders API')
     await expect(page.locator('#inspector .row', { hasText: 'Errors' })).toContainText('2.00%')
-    await expect(page.locator('#inspector .row', { hasText: 'p99 / SLA' })).toContainText('120 ms')
+    await expect(page.locator('#inspector .row', { hasText: 'Latency / SLA' })).toContainText('120 ms')
 
     await openOverview(page, 'Ledger API')
     await expect(page.locator('#inspector .row', { hasText: 'Errors' })).toContainText('quiet: too few calls to judge')
-    await expect(page.locator('#inspector .row', { hasText: 'p99 / SLA' })).toContainText('quiet: too few calls to judge')
+    await expect(page.locator('#inspector .row', { hasText: 'Latency / SLA' })).toContainText('quiet: too few calls to judge')
     await expect(page.locator('#inspector .row', { hasText: 'Requests' })).toContainText('0.0/s')
   })
 

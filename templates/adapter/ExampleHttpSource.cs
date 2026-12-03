@@ -62,7 +62,7 @@ public sealed class ExampleHttpSource(RegistrySource definition, string environm
                 Load: s.Cpu ?? 0,
                 RequestsPerSecond: s.RequestsPerSecond,
                 ErrorRate: s.ErrorRate,
-                P99Ms: s.P99Ms,
+                LatencyMs: s.LatencyMs,
                 Cpu: s.Cpu);
         }
         return readings;
@@ -71,7 +71,7 @@ public sealed class ExampleHttpSource(RegistrySource definition, string environm
     private sealed record Reading(
         [property: JsonPropertyName("requestsPerSecond")] double RequestsPerSecond,
         [property: JsonPropertyName("errorRate")] double ErrorRate,
-        [property: JsonPropertyName("p99Ms")] double P99Ms,
+        [property: JsonPropertyName("latencyMs")] double LatencyMs,
         [property: JsonPropertyName("instances")] int Instances,
         [property: JsonPropertyName("instancesHealthy")] int InstancesHealthy,
         [property: JsonPropertyName("cpu")] double? Cpu);

@@ -77,8 +77,8 @@ export interface NodeView {
   oldestMessageSeconds: number | null
   deadLetters: number | null
   queueDepth: number | null
-  p99Ms: number
-  slaP99Ms: number
+  latencyMs: number
+  slaLatencyMs: number
 }
 
 export class Town {

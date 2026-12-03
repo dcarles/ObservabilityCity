@@ -3,7 +3,7 @@ pillar: dat
 displayName: Data Platform
 color: "#8d99ae"
 defaults:
-  api: { slaP99Ms: 2000 }
+  api: { slaLatencyMs: 2000 }
 systems:
   - { id: dat.ingest-api, service: ingest, name: Ingest API, role: api, calls: [dat.ingest-db], gatewayCalls: [ldg.ledger-api, pay.payments-api] }
   - { id: dat.ingest-worker, service: ingest, name: Ingest worker, role: worker, calls: [dat.ingest-db] }

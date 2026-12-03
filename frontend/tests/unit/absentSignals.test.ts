@@ -15,7 +15,7 @@ const ALL = [...SIGNALS]
 const town = (): Snapshot => healthyTown()
 const nodeOf = (s: Snapshot, id: string): NodeSnapshot => s.groups.flatMap((g) => g.nodes).find((n) => n.id === id)!
 /** The system with nothing configured: Stale in the contract, every signal absent. */
-const unmonitored = (s: Snapshot, id: string): Snapshot => withState(s, id, 'Stale', { absent: ALL, requestsPerSecond: 0, errorRate: 0, p99Ms: 0, instancesTotal: 0, instancesHealthy: 0 })
+const unmonitored = (s: Snapshot, id: string): Snapshot => withState(s, id, 'Stale', { absent: ALL, requestsPerSecond: 0, errorRate: 0, latencyMs: 0, instancesTotal: 0, instancesHealthy: 0 })
 /** A system whose source supplies requests, errors and latency only. */
 const partly = (s: Snapshot, id: string, patch: Partial<NodeSnapshot> = {}): Snapshot =>
   withState(s, id, 'Healthy', { absent: ['instances', 'cpu', 'memory', 'utilisation', 'throttled', 'backlog', 'deadLetters'], instancesTotal: 0, instancesHealthy: 0, cpu: null, memory: null, ...patch })
@@ -117,7 +117,7 @@ describe('the inspector', () => {
   it('leaves out a row for each absent signal and shows the rest', () => {
     const n = nodeOf(partly(town(), 'ldg.ledger-api'), 'ldg.ledger-api')
 
-    expect(overviewRows(n).map((r) => r.label)).toEqual(['Requests', 'Errors', 'p99 / SLA'])
+    expect(overviewRows(n).map((r) => r.label)).toEqual(['Requests', 'Errors', 'Latency / SLA'])
   })
 
   it('shows no errors row and no error reason when errors are not measured, whatever the number says', () => {
@@ -137,7 +137,7 @@ describe('the inspector', () => {
   it('shows every row for a system with every signal, as before', () => {
     const n = nodeOf(town(), 'ldg.ledger-api')
 
-    expect(overviewRows(n).map((r) => r.label)).toEqual(expect.arrayContaining(['Instances', 'Requests', 'Errors', 'p99 / SLA', 'Load']))
+    expect(overviewRows(n).map((r) => r.label)).toEqual(expect.arrayContaining(['Instances', 'Requests', 'Errors', 'Latency / SLA', 'Load']))
   })
 })
 
@@ -187,15 +187,15 @@ describe('a service', () => {
   })
 
   it('prints only the numbers a source supplies', () => {
-    const base = { kind: 'Api' as const, unmonitored: false, requestsPerSecond: 12, errorRate: 0.01, p99Ms: 300, tenants: null }
+    const base = { kind: 'Api' as const, unmonitored: false, requestsPerSecond: 12, errorRate: 0.01, latencyMs: 300, tenants: null }
 
-    expect(systemNumbers({ ...base, absent: [] })).toBe('Api · 12/s · 1.00% errors · p99 300 ms')
+    expect(systemNumbers({ ...base, absent: [] })).toBe('Api · 12/s · 1.00% errors · latency 300 ms')
     expect(systemNumbers({ ...base, absent: ['errors', 'latency'] })).toBe('Api · 12/s')
     expect(systemNumbers({ ...base, unmonitored: true, absent: ALL })).toBe('Api · no source configured')
   })
 
   it('names the engine of a database next to its kind', () => {
-    const db = { kind: 'Database' as const, unmonitored: false, requestsPerSecond: 0, errorRate: 0, p99Ms: 0, tenants: null, absent: ['requests', 'errors', 'latency'], engine: 'Cosmos DB, Document' }
+    const db = { kind: 'Database' as const, unmonitored: false, requestsPerSecond: 0, errorRate: 0, latencyMs: 0, tenants: null, absent: ['requests', 'errors', 'latency'], engine: 'Cosmos DB, Document' }
 
     expect(systemNumbers(db)).toBe('Database (Cosmos DB, Document)')
     expect(systemNumbers({ ...db, unmonitored: true })).toBe('Database (Cosmos DB, Document) · no source configured')

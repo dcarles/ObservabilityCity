@@ -169,7 +169,7 @@ public class MessagingTests
     {
         using var copy = new RegistryCopy(TestPaths.LinksTown);
         File.WriteAllText(copy.FilePath("third-parties.yaml"), "vendors:\n  - { id: ext.mailer, name: Mailer, calledBy: [sta.idle-cron] }\n");
-        File.AppendAllText(copy.FilePath("fake.yaml"), "ext.mailer:  { rps: 5, p99Ms: 500, errorRate: 0.001 }\n");
+        File.AppendAllText(copy.FilePath("fake.yaml"), "ext.mailer:  { rps: 5, latencyMs: 500, errorRate: 0.001 }\n");
 
         var registry = RegistryLoader.Load(copy.Path);
         var sta = TownLinks.Of(registry)["sta"];

@@ -1729,8 +1729,8 @@
           "load",
           "requestsPerSecond",
           "errorRate",
-          "p99Ms",
-          "slaP99Ms",
+          "latencyMs",
+          "slaLatencyMs",
           "errorAmber",
           "errorRed",
           "resourceAmber",
@@ -1821,11 +1821,11 @@
             "type": "number",
             "format": "double"
           },
-          "p99Ms": {
+          "latencyMs": {
             "type": "number",
             "format": "double"
           },
-          "slaP99Ms": {
+          "slaLatencyMs": {
             "type": "number",
             "format": "double"
           },
@@ -2940,7 +2940,7 @@
         "required": [
           "requestsPerSecond",
           "errorRate",
-          "p99Ms",
+          "latencyMs",
           "degraded",
           "down",
           "incidents",
@@ -2956,7 +2956,7 @@
             "type": "number",
             "format": "double"
           },
-          "p99Ms": {
+          "latencyMs": {
             "type": "number",
             "format": "double"
           },

@@ -668,7 +668,7 @@ public class LinkDiscoveryTests
         var clock = new FakeTimeProvider(Now);
         var (town, copy) = Make(TownA, true, clock);
         using var _ = copy;
-        copy.Write("third-parties.yaml", copy.Read("third-parties.yaml").Replace("slaP99Ms: 1500 }", "slaP99Ms: 1500, domains: [bureau.example.test] }"));
+        copy.Write("third-parties.yaml", copy.Read("third-parties.yaml").Replace("slaLatencyMs: 1500 }", "slaLatencyMs: 1500, domains: [bureau.example.test] }"));
         var again = new Town(copy.Path, true, clock);
         var role = again.Roles["aa.orders-api"];
         var source = new FakeDependencies(_ => [

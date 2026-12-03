@@ -126,7 +126,7 @@ public sealed partial class SnapshotBuilder(IRegistryProvider registries, Latest
         var totals = new TownTotals(
             rps,
             rps > 0 ? live.Sum(n => n.RequestsPerSecond * n.ErrorRate) / rps : 0,
-            RequestWeightedP99(live),
+            RequestWeightedLatency(live),
             live.Concat(liveVendors).Count(n => n.State == HealthState.Degraded),
             live.Concat(liveVendors).Count(n => n.State == HealthState.Down),
             groups.Sum(g => g.Incidents.Count) + (events?.Count(e => e.State != "Resolved") ?? 0), // a resolved report is listed, not counted

@@ -101,7 +101,7 @@ test.describe('the wall screen', () => {
   test('shows the numbers of the town in the strip', async ({ town, page }) => {
     await town.open(WALL)
     const strip = page.locator('#wall-strip')
-    for (const label of ['req/s', 'errors', 'p99', 'DLQ']) await expect(strip).toContainText(label)
+    for (const label of ['req/s', 'errors', 'latency', 'DLQ']) await expect(strip).toContainText(label)
     const total = await page.evaluate(() => (window as any).city.seen.last.totals.requestsPerSecond as number)
     expect(total).toBeGreaterThan(0)
   })

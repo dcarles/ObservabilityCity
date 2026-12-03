@@ -110,7 +110,7 @@ public static partial class RegistryLoader
             kind,
             s.Service,
             s.External ?? pillarExternal,
-            Resolve("slaP99Ms", d => d?.SlaP99Ms, s.SlaP99Ms),
+            Resolve("slaLatencyMs", d => d?.SlaLatencyMs, s.SlaLatencyMs),
             Resolve("errors.amber", d => d?.Errors?.Amber, s.Errors?.Amber),
             Resolve("errors.red", d => d?.Errors?.Red, s.Errors?.Red),
             resourcesOff ? RegistryNode.NeverLine : Resolve("resources.amber", d => d?.Resources?.Amber, s.Resources?.Amber),

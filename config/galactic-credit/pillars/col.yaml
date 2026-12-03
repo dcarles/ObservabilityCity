@@ -3,7 +3,7 @@ pillar: col
 displayName: Collections
 color: "#9b6bd6"
 defaults:
-  api: { slaP99Ms: 600 }
+  api: { slaLatencyMs: 600 }
 systems:
   - { id: col.cases-api, service: cases, name: Cases API, role: api, calls: [col.cases-db, col.queue-cache, col.dunning-api], gatewayCalls: [bil.invoices-api, cst.profile-api] }
   - { id: col.cases-worker, service: cases, name: Cases worker, role: worker, calls: [col.cases-db] }

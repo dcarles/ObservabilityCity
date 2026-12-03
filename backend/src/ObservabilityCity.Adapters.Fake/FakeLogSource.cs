@@ -7,7 +7,7 @@ namespace ObservabilityCity.Adapters.Fake;
 
 /// <summary>
 /// Makes up what the Logs tab shows for a demo system, from what the fake source is doing to it right now: 5xx requests in proportion to its error rate,
-/// slow requests when p99 is over its SLA, warnings and errors (throttling on a store that turns requests away, dead letters on a consumer that parks
+/// slow requests when latency is over its SLA, warnings and errors (throttling on a store that turns requests away, dead letters on a consumer that parks
 /// them) and the exceptions behind the errors. The entries are a pure function of the system, the reading and the clock (an entry keeps its text and its
 /// time from one read to the next), and repeats are grouped with a count, newest first, as the live Logs tab does. A worker has only the logs and exceptions
 /// sections. The demo has no telemetry store to link to, so its sections have no header links.
@@ -30,7 +30,7 @@ public sealed class FakeLogSource(LatestState state, TimeProvider clock, TimeSpa
         var window = SourceQuery.Text(TimeSpan.FromSeconds(Steps * Step));
         var wanted = LogSections.For(node.Kind);
         var r = state.Get(node.Id);
-        if (r is null || now - r.At > staleAfter) return new SystemLogs(now, true, window, node.SlaP99Ms, wanted.Select(id => new LogSection(id, [])).ToList());
+        if (r is null || now - r.At > staleAfter) return new SystemLogs(now, true, window, node.SlaLatencyMs, wanted.Select(id => new LogSection(id, [])).ToList());
         var bucket = now.ToUnixTimeSeconds() / Step;
         var rows = new List<LogRow>();
         for (var j = 0; j < Steps; j++)
@@ -44,7 +44,7 @@ public sealed class FakeLogSource(LatestState state, TimeProvider clock, TimeSpa
         }
         var config = new LogsConfig("fake", "", TimeSpan.FromSeconds(Steps * Step), []);
         var environment = new RegistryEnvironment("demo", "demo", true, [], [], new HashSet<string>(), []);
-        return new SystemLogs(now, true, window, node.SlaP99Ms, QueryLogSource.Sections(rows, wanted, config, environment, node.Id, [], TimeSpan.FromSeconds(Steps * Step), now - TimeSpan.FromSeconds(Steps * Step), now));
+        return new SystemLogs(now, true, window, node.SlaLatencyMs, QueryLogSource.Sections(rows, wanted, config, environment, node.Id, [], TimeSpan.FromSeconds(Steps * Step), now - TimeSpan.FromSeconds(Steps * Step), now));
     }
 
     /// <summary>
@@ -55,8 +55,8 @@ public sealed class FakeLogSource(LatestState state, TimeProvider clock, TimeSpa
     {
         double Roll(int salt) => (double)((h >> salt) % 10_000) / 10_000;
         string Pick(string[] options, int salt) => options[(int)((h >> salt) % (ulong)options.Length)];
-        var slow = r.P99Ms > node.SlaP99Ms;
-        var ms = Math.Max(1, (int)(r.P99Ms * (0.15 + Roll(8) * (slow ? 1.3 : 0.5))));
+        var slow = r.LatencyMs > node.SlaLatencyMs;
+        var ms = Math.Max(1, (int)(r.LatencyMs * (0.15 + Roll(8) * (slow ? 1.3 : 0.5))));
         var service = node.Service ?? node.Id[(node.Id.IndexOf('.') + 1)..];
 
         if (!r.Up)

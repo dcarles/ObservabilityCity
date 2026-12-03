@@ -47,11 +47,11 @@ public class HealthReasonTests
     }
 
     [Fact]
-    public async Task Slow_responses_give_the_p99_as_the_reason()
+    public async Task Slow_responses_give_the_latency_as_the_reason()
     {
         var s = await Run(f => f.Add("aa.orders-api", FakeEffectKind.Latency, 1));
 
-        Assert.Contains("p99", Node(s, "aa.orders-api").Reason);
+        Assert.Contains("latency", Node(s, "aa.orders-api").Reason);
     }
 
     [Fact]

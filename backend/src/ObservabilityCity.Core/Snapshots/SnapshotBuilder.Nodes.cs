@@ -57,7 +57,7 @@ public sealed partial class SnapshotBuilder
         // Quiet: too few calls in the source's window for its error share and latency to mean anything. The numbers are left out (0 is no trouble to
         // any threshold), the rate stays, and nothing else about the building changes.
         var quiet = r.Calls is { } calls && calls < n.MinCalls;
-        if (quiet) r = r with { ErrorRate = 0, P99Ms = 0 };
+        if (quiet) r = r with { ErrorRate = 0, LatencyMs = 0 };
 
         var split = n.Kind == NodeKind.Api && !absent.Contains(Signals.Requests) ? Traffic?.Split(n.Id, r.RequestsPerSecond, now) : null;
 
@@ -85,7 +85,7 @@ public sealed partial class SnapshotBuilder
             : HealthState.Healthy;
 
         return new NodeSnapshot(n.Id, n.Name, n.Kind, n.Service, n.External, health, r.InstancesTotal, r.InstancesHealthy,
-            r.Load, r.Cpu, r.Memory, utilisation, throttled, r.QueueDepth, r.OldestMessageSeconds, r.DeadLetters, r.RequestsPerSecond, r.ErrorRate, r.P99Ms, n.SlaP99Ms, n.ErrorAmber, n.ErrorRed,
+            r.Load, r.Cpu, r.Memory, utilisation, throttled, r.QueueDepth, r.OldestMessageSeconds, r.DeadLetters, r.RequestsPerSecond, r.ErrorRate, r.LatencyMs, n.SlaLatencyMs, n.ErrorAmber, n.ErrorRed,
             n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r.At, tenants, absent, quiet, ServiceCode: n.ShownServiceCode,
             Routes: RouteSummary.TopRoutes(r.Routes), Methods: RouteSummary.ByMethod(r.Routes), Limit: tenants is null ? r.Limit : null, Parts: parts)
         {
@@ -116,7 +116,7 @@ public sealed partial class SnapshotBuilder
 
     private static NodeSnapshot Stale(RegistryNode n, NodeReading? r, IReadOnlyList<string> absent, RegistryEnvironment? env) =>
         new(n.Id, n.Name, n.Kind, n.Service, n.External, HealthState.Stale, 0, 0, 0, null, null, null, null, null, null, null, 0, 0, 0,
-            n.SlaP99Ms, n.ErrorAmber, n.ErrorRed, n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r?.At,
+            n.SlaLatencyMs, n.ErrorAmber, n.ErrorRed, n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r?.At,
             n.TenantPattern is null ? null : StaleUnits(n, env), absent, ServiceCode: n.ShownServiceCode);
 
     private static string Label(RegistryEnvironment? env, string region) => env?.Scope.Regions.Label(region) ?? region;
@@ -195,7 +195,7 @@ public sealed partial class SnapshotBuilder
             Calls = Gone(Signals.Requests) ? null : r.Calls,
             Routes = Gone(Signals.Requests) ? null : r.Routes,
             ErrorRate = Gone(Signals.Errors) ? 0 : r.ErrorRate,
-            P99Ms = Gone(Signals.Latency) ? 0 : r.P99Ms,
+            LatencyMs = Gone(Signals.Latency) ? 0 : r.LatencyMs,
             InstancesTotal = Gone(Signals.Instances) ? 0 : r.InstancesTotal,
             InstancesHealthy = Gone(Signals.Instances) ? 0 : r.InstancesHealthy,
             Cpu = Gone(Signals.Cpu) ? null : r.Cpu,

@@ -238,7 +238,7 @@ public class SourcePlumbingTests
         var calm = Find(Build(Prod(quiet), Read, "aa.orders-api"), "aa.orders-api");
         Assert.Equal(HealthState.Healthy, calm.State);
         Assert.Equal(0, calm.ErrorRate);
-        Assert.Equal(0, calm.P99Ms);
+        Assert.Equal(0, calm.LatencyMs);
         Assert.Contains("errors", calm.Absent);
         Assert.Contains("latency", calm.Absent);
     }

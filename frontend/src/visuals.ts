@@ -58,9 +58,9 @@ export function beaconLevel(n: BeaconInput): BeaconLevel {
   return 'green'
 }
 
-/** Walker speed multiplier: full speed when p99 is well inside the SLA, crawling as it reaches and passes it. */
-export function speedFactor(p99Ms: number, slaP99Ms: number): number {
-  const ratio = slaP99Ms > 0 ? p99Ms / slaP99Ms : 0
+/** Walker speed multiplier: full speed when latency is well inside the SLA, crawling as it reaches and passes it. */
+export function speedFactor(latencyMs: number, slaLatencyMs: number): number {
+  const ratio = slaLatencyMs > 0 ? latencyMs / slaLatencyMs : 0
   return clamp(1.1 - 0.7 * ratio, 0.25, 1.1)
 }
 

@@ -284,7 +284,7 @@ test.describe('the inspector drawer', () => {
     await expect(page.locator('#inspector .head')).toContainText('Orders API')
     await expect(page.locator('#inspector .head')).toContainText('Alpha')
     await expect(page.locator('#inspector .rows')).toContainText('Requests')
-    await expect(page.locator('#inspector .rows')).toContainText('p99 / SLA')
+    await expect(page.locator('#inspector .rows')).toContainText('Latency / SLA')
     await expect(page.locator('#inspector .fine')).toBeVisible()
   })
 

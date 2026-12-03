@@ -63,7 +63,7 @@ public static partial class RegistryValidator
             if (!ids.Contains(id) && !aliases.Contains(id) && !skipped) // a pillar that failed to load has no systems to name
                 c.Error("fake.yaml", line, "fake", $"fake.yaml describes '{id}', which is not a system in this town.{DidYouMean.Hint(id, ids)}");
             if (value is not YamlMappingNode profile) continue;
-            foreach (var field in new[] { "rps", "p99Ms", "perInstanceRps" })
+            foreach (var field in new[] { "rps", "latencyMs", "perInstanceRps" })
                 if (RawYaml.Get(profile, field) is { } f && RawYaml.Number(f) is not >= 0)
                     c.Error("fake.yaml", RawYaml.Line(f), "fake", $"{id}: {field} must be a number, 0 or more.");
             if (RawYaml.Get(profile, "perInstanceRps") is { } per && RawYaml.Number(per) is 0)

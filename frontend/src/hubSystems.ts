@@ -48,9 +48,9 @@ export interface BrokerSea {
  * The boats stand for the town's messaging as a whole, so they sail while at least one broker is up and sail as slowly as the slowest of those.
  * A broker with no reading yet counts as up at normal speed, and a hub with no broker leaves the boats as they were. One broker gives its own answer.
  */
-export function brokerSea(brokers: readonly (Pick<NodeSnapshot, 'state' | 'p99Ms' | 'slaP99Ms'> | null | undefined)[]): BrokerSea {
+export function brokerSea(brokers: readonly (Pick<NodeSnapshot, 'state' | 'latencyMs' | 'slaLatencyMs'> | null | undefined)[]): BrokerSea {
   const up = brokers.filter((b) => b?.state !== 'Down')
   if (brokers.length > 0 && up.length === 0) return { running: false, speed: 1 }
-  const speeds = up.map((b) => (b ? speedFactor(b.p99Ms, b.slaP99Ms) : 1))
+  const speeds = up.map((b) => (b ? speedFactor(b.latencyMs, b.slaLatencyMs) : 1))
   return { running: true, speed: speeds.length > 0 ? Math.min(...speeds) : 1 }
 }

@@ -8,7 +8,7 @@ namespace ObservabilityCity.Adapters.Fake;
 public sealed class FakeProfile
 {
     public double? Rps { get; set; }
-    public double? P99Ms { get; set; }
+    public double? LatencyMs { get; set; }
     public double? ErrorRate { get; set; }
     public double? PerInstanceRps { get; set; }
     public int? MinInstances { get; set; }
@@ -32,7 +32,7 @@ public static class FakeProfiles
 
     public static FakeProfile Fill(FakeProfile? p, NodeKind kind)
     {
-        var (rps, p99, perInst, min, max) = kind switch
+        var (rps, latency, perInst, min, max) = kind switch
         {
             NodeKind.Api => (120.0, 180.0, 40.0, 2, 24),
             NodeKind.Worker => (30.0, 6000.0, 12.0, 1, 12),
@@ -46,7 +46,7 @@ public static class FakeProfiles
         return new FakeProfile
         {
             Rps = p?.Rps ?? rps,
-            P99Ms = p?.P99Ms ?? p99,
+            LatencyMs = p?.LatencyMs ?? latency,
             ErrorRate = p?.ErrorRate ?? 0.002,
             PerInstanceRps = p?.PerInstanceRps ?? perInst,
             MinInstances = p?.MinInstances ?? min,

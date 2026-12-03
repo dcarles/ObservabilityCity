@@ -30,7 +30,7 @@ test.describe('a live town with some signals configured', () => {
     await expect(page.locator('#topbar [data-list="Stale"] b')).not.toHaveText('0')
     // requests, errors and latency are configured, so their totals stay; the queue signal is not, so its total goes
     await expect(page.locator('#topbar')).toContainText('req/s')
-    await expect(page.locator('#topbar')).toContainText('p99')
+    await expect(page.locator('#topbar')).toContainText('latency')
     await expect(page.locator('#topbar')).not.toContainText('DLQ')
   })
 
@@ -44,13 +44,13 @@ test.describe('a live town with some signals configured', () => {
   }
 
   test('given fresh numbers, only the configured signals appear in the drawer', async ({ page, request }) => {
-    await openServing(page, request, { state: 'Healthy', requestsPerSecond: 12, errorRate: 0.002, p99Ms: 120 })
+    await openServing(page, request, { state: 'Healthy', requestsPerSecond: 12, errorRate: 0.002, latencyMs: 120 })
     await page.locator('#search-input').fill('Orders API')
     await page.locator('#search-results .hit').first().click()
     const rows = page.locator('#inspector .rows')
     await expect(rows).toContainText('Requests')
     await expect(rows).toContainText('Errors')
-    await expect(rows).toContainText('p99 / SLA')
+    await expect(rows).toContainText('Latency / SLA')
     for (const label of ['Instances', 'CPU', 'Memory', 'Capacity used', 'Throttled', 'Waiting', 'Oldest message', 'Dead letters', 'Load'])
       await expect(rows).not.toContainText(label)
     await page.evaluate(() => (window as any).city.step(1))
@@ -61,7 +61,7 @@ test.describe('a live town with some signals configured', () => {
 
   test('a signal that is not configured stays out even when a number comes with it', async ({ page, request }) => {
     // the server never sends a number for an absent signal; a stray one must not be drawn or held against the system either
-    await openServing(page, request, { state: 'Healthy', cpu: 0.99, instancesTotal: 3, instancesHealthy: 1, requestsPerSecond: 5, errorRate: 0, p99Ms: 50 })
+    await openServing(page, request, { state: 'Healthy', cpu: 0.99, instancesTotal: 3, instancesHealthy: 1, requestsPerSecond: 5, errorRate: 0, latencyMs: 50 })
     await page.locator('#search-input').fill('Orders API')
     await page.locator('#search-results .hit').first().click()
     await expect(page.locator('#inspector .rows')).toContainText('Requests')

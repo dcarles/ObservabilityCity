@@ -40,15 +40,15 @@ describe('why a system is not healthy', () => {
   })
 
   it('says nothing about a healthy one', () => {
-    expect(reasons(node({ errorRate: 0, p99Ms: 1, instancesHealthy: 3, instancesTotal: 3, cpu: 0.1, memory: 0.1, utilisation: null, throttled: null }))).toEqual([])
+    expect(reasons(node({ errorRate: 0, latencyMs: 1, instancesHealthy: 3, instancesTotal: 3, cpu: 0.1, memory: 0.1, utilisation: null, throttled: null }))).toEqual([])
   })
 
   it('names the number and the line it crossed', () => {
-    const n = node({ errorRate: 0.03, errorAmber: 0.01, errorRed: 0.05, p99Ms: 900, slaP99Ms: 300, instancesTotal: 5, instancesHealthy: 3 })
+    const n = node({ errorRate: 0.03, errorAmber: 0.01, errorRed: 0.05, latencyMs: 900, slaLatencyMs: 300, instancesTotal: 5, instancesHealthy: 3 })
 
     expect(reasons(n)).toEqual([
       'Errors are at 3.0%, past the amber line of 1.0%.',
-      'p99 is 900 ms, over the SLA of 300 ms.',
+      'Latency is 900 ms, over the SLA of 300 ms.',
       '2 of 5 instances are unhealthy.',
     ])
   })
@@ -102,11 +102,11 @@ describe('why a system is not healthy', () => {
 
 describe('the overview rows', () => {
   it('lists the numbers every system has, and colours the ones past a line', () => {
-    const rows = overviewRows(node({ errorRate: 0.06, errorRed: 0.05, errorAmber: 0.01, p99Ms: 100, slaP99Ms: 300, cpu: null, memory: null, utilisation: null, throttled: null, queueDepth: null, oldestMessageSeconds: null, deadLetters: null }))
+    const rows = overviewRows(node({ errorRate: 0.06, errorRed: 0.05, errorAmber: 0.01, latencyMs: 100, slaLatencyMs: 300, cpu: null, memory: null, utilisation: null, throttled: null, queueDepth: null, oldestMessageSeconds: null, deadLetters: null }))
 
-    expect(rows.map((r) => r.label)).toEqual(['Instances', 'Requests', 'Errors', 'p99 / SLA', 'Load'])
+    expect(rows.map((r) => r.label)).toEqual(['Instances', 'Requests', 'Errors', 'Latency / SLA', 'Load'])
     expect(rows.find((r) => r.label === 'Errors')).toMatchObject({ value: '6.00%', tone: 'bad' })
-    expect(rows.find((r) => r.label === 'p99 / SLA')).toMatchObject({ value: '100 ms / 300 ms', tone: '' })
+    expect(rows.find((r) => r.label === 'Latency / SLA')).toMatchObject({ value: '100 ms / 300 ms', tone: '' })
   })
 
   it('names the worst throttled tenant on the Throttled row', () => {

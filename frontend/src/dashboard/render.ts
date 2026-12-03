@@ -146,8 +146,8 @@ function errorCell(r: Row): string {
 }
 
 function latencyCell(r: Row): string {
-  if (r.p99 == null) return '<span class="dim">–</span>'
-  return `<span class="lat ${r.latency}">${ms(r.p99)}${r.p99 < 1000 ? '<small>ms</small>' : ''}</span>${r.sla != null ? `<span class="sla">SLA ${ms(r.sla)}${r.sla < 1000 ? ' ms' : ''}</span>` : ''}`
+  if (r.latencyMs == null) return '<span class="dim">–</span>'
+  return `<span class="lat ${r.latency}">${ms(r.latencyMs)}${r.latencyMs < 1000 ? '<small>ms</small>' : ''}</span>${r.sla != null ? `<span class="sla">SLA ${ms(r.sla)}${r.sla < 1000 ? ' ms' : ''}</span>` : ''}`
 }
 
 function loadCell(r: Row): string {
@@ -203,7 +203,7 @@ function groupHtml(g: Group, ui: UiState): string {
   return head + (open ? g.rows.map((r) => rowHtml(r, ui)).join('') : '')
 }
 
-const HEAD = '<thead><tr><th>Service</th><th class="n">Traffic<small>requests / s</small></th><th class="n">Errors<small>share of requests</small></th><th class="n">Latency<small>p99 · against SLA</small></th><th>Load<small>CPU, memory, DB use</small></th><th>Connections<small>who talks to it</small></th><th></th></tr></thead>'
+const HEAD = '<thead><tr><th>Service</th><th class="n">Traffic<small>requests / s</small></th><th class="n">Errors<small>share of requests</small></th><th class="n">Latency<small>against SLA</small></th><th>Load<small>CPU, memory, DB use</small></th><th>Connections<small>who talks to it</small></th><th></th></tr></thead>'
 
 const jobStatus = (j: JobRow): 'bad' | 'warn' | 'ok' => (j.status === 'Failed' ? 'bad' : j.status === 'Overdue' ? 'warn' : 'ok')
 

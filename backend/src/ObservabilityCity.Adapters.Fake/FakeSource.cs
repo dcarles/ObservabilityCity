@@ -189,7 +189,7 @@ public sealed class FakeSource(
             var latencyFx = fx.Where(e => e.Kind == FakeEffectKind.Latency).Sum(e => 9 * e.Intensity);
             // Latency rises a little when instances are saturated, and with load on a degraded fleet.
             var saturation = healthy > 0 ? Math.Min(2.0, rps / (healthy * perInstanceRps)) : 2.0;
-            var p99 = p.P99Ms!.Value * (1 + latencyFx) * (0.9 + 0.2 * saturation) * (Calm ? 1 : 1 + 0.05 * Wobble(node.Id, t, 5));
+            var latency = p.LatencyMs!.Value * (1 + latencyFx) * (0.9 + 0.2 * saturation) * (Calm ? 1 : 1 + 0.05 * Wobble(node.Id, t, 5));
 
             double? cpu = null, memory = null, utilisation = null, throttled = null, errorThrottle = null;
             double load = down ? 0 : saturation;
@@ -298,7 +298,7 @@ public sealed class FakeSource(
 
             // A function runs two jobs. With errors on, its first job fails its last run; with the app down, its jobs are overdue.
             var jobs = node.Kind != NodeKind.Function ? null : FakeJobs(node, now, fx.Any(e => e.Kind == FakeEffectKind.Errors), down);
-            result[node.Id] = new NodeReading(now, !down, current, healthy, load, rps, errors, p99, cpu, memory, utilisation, throttled, queueDepth, oldest, deadLetters, tenantReadings,
+            result[node.Id] = new NodeReading(now, !down, current, healthy, load, rps, errors, latency, cpu, memory, utilisation, throttled, queueDepth, oldest, deadLetters, tenantReadings,
                 App: node.Kind == NodeKind.Function ? AppState.Running : null, Jobs: jobs, Regions: RegionsOf(p.Regions, down ? 0 : current, cpu, memory),
                 Routes: node.Kind == NodeKind.Api && !down ? FakeRoutes(node, rps, errors) : null,
                 Limit: ownLimit, Parts: ownParts);

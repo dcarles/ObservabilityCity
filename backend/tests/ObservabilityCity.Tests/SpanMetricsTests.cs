@@ -54,7 +54,7 @@ public class SpanMetricsTests
         var api = Node(snapshot, "aa.orders-api"); // 3000 calls in 5 minutes, 60 of them errors
         Assert.Equal(10, api.RequestsPerSecond);
         Assert.Equal(0.02, api.ErrorRate, 6);
-        Assert.Equal(120, api.P99Ms);
+        Assert.Equal(120, api.LatencyMs);
         Assert.Equal(HealthState.Degraded, api.State); // 2% is past the 1% amber line
         Assert.False(api.Quiet);
         Assert.Equal(3, api.InstancesTotal); // the instances still come from the inventory
@@ -67,7 +67,7 @@ public class SpanMetricsTests
         var worker = Node(snapshot, "aa.orders-worker");
         Assert.Equal(HealthState.Healthy, worker.State);
         Assert.Equal(2, worker.RequestsPerSecond);
-        Assert.Equal(400, worker.P99Ms);
+        Assert.Equal(400, worker.LatencyMs);
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public class SpanMetricsTests
         Assert.True(ledger.Quiet);
         Assert.Equal(HealthState.Healthy, ledger.State);
         Assert.Equal(0, ledger.ErrorRate);
-        Assert.Equal(0, ledger.P99Ms);
+        Assert.Equal(0, ledger.LatencyMs);
         Assert.Equal(4.0 / 300, ledger.RequestsPerSecond, 6);
         Assert.Equal(5, ledger.InstancesTotal);
     }
@@ -138,7 +138,7 @@ public class SpanMetricsTests
 
         Assert.False(judged.Quiet);
         Assert.Equal(1, judged.ErrorRate);
-        Assert.Equal(5000, judged.P99Ms);
+        Assert.Equal(5000, judged.LatencyMs);
         Assert.Equal(HealthState.Degraded, judged.State);
 
         copy.Replace("pillars/bb.yaml", "minCalls: 4,", "minCalls: 5,");
@@ -149,7 +149,7 @@ public class SpanMetricsTests
     public async Task Without_a_minimum_a_system_is_quiet_only_when_it_made_no_calls()
     {
         using var copy = new RegistryCopy(TownA);
-        copy.Write("defaults.yaml", "api: { slaP99Ms: 1000, errors: { amber: 0.01, red: 0.05 } }\nworker: { slaP99Ms: 30000, errors: { amber: 0.01, red: 0.05 } }\ndb: { slaP99Ms: 100, errors: { amber: 0.005, red: 0.02 } }\n");
+        copy.Write("defaults.yaml", "api: { slaLatencyMs: 1000, errors: { amber: 0.01, red: 0.05 } }\nworker: { slaLatencyMs: 30000, errors: { amber: 0.01, red: 0.05 } }\ndb: { slaLatencyMs: 100, errors: { amber: 0.005, red: 0.02 } }\n");
 
         var snapshot = await TownSnapshot(copy.Path, new FakeTimeProvider(T0));
 
@@ -482,7 +482,7 @@ public class SpanMetricsTests
         Assert.Equal(400, reading.Calls);
         Assert.Equal(400.0 / 300, reading.RequestsPerSecond, 6);
         Assert.Equal(1, reading.ErrorRate); // 510 errors reported of 400 calls: capped
-        Assert.Equal(125, reading.P99Ms, 6);
+        Assert.Equal(125, reading.LatencyMs, 6);
         Assert.Equal(T0, reading.At);
     }
 

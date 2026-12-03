@@ -81,7 +81,7 @@ public enum HealthState
 /// App says whether the cloud runs the app (see <see cref="AppState"/>); Jobs lists the scheduled jobs of a function building; Regions lists a service's regions
 /// when it runs in two or more, and the instances, Cpu and Memory above are then those of its worst region. A count of instances of 0 is never sent: it is not known, so
 /// "instances" is in Absent.
-/// Reason is a short plain-text line saying why the state is Degraded or Down ("error rate 2.4%, p99 640 ms"), built with the same thresholds that decided the state; null for a healthy or grey system.
+/// Reason is a short plain-text line saying why the state is Degraded or Down ("error rate 2.4%, latency 640 ms"), built with the same thresholds that decided the state; null for a healthy or grey system.
 /// BacklogCountAmber and BacklogCountRed are the number of waiting messages that turns the system amber (and the line past it), null when the system has no such rule: the reason
 /// the browser gives for an amber system has to name the same line.
 /// WaitAmberSeconds and WaitRedSeconds are the longest a new message may wait for this system's queues at the time of the reading (the limit that holds then, a daily window's or the system's own), null when no limit is set and the count is judged instead.
@@ -112,8 +112,8 @@ public sealed record NodeSnapshot(
     double? DeadLetters,
     double RequestsPerSecond,
     double ErrorRate,
-    double P99Ms,
-    double SlaP99Ms,
+    double LatencyMs,
+    double SlaLatencyMs,
     double ErrorAmber,
     double ErrorRed,
     double ResourceAmber,
@@ -359,7 +359,7 @@ public sealed record PillarFlowSnapshot(double? SentPerSecond, double? ReceivedP
 
 /// <summary>
 /// A third party outside the town (a credit bureau, a data warehouse). Node carries its health, worked out from our own calls to it:
-/// request rate, error rate and p99 of the calls that go out, with the vendor's own thresholds. CalledBy lists the ids of our systems that call it.
+/// request rate, error rate and latency of the calls that go out, with the vendor's own thresholds. CalledBy lists the ids of our systems that call it.
 /// A vendor with several services has one VendorSnapshot for each, all with the same IslandId (and IslandName): they stand on one island. Without IslandId the
 /// vendor is its own island. Internal marks the company's own services outside the monitored platform. Calls lists the ids of the town systems the building was
 /// seen calling through the API gateway (null when none).
@@ -396,7 +396,7 @@ public sealed record DependencySnapshot(
 public sealed record TownTotals(
     double RequestsPerSecond,
     double ErrorRate,
-    double P99Ms,
+    double LatencyMs,
     int Degraded,
     int Down,
     int Incidents,
@@ -612,7 +612,7 @@ public enum LogLevel
 /// <summary>
 /// What a system's Logs tab shows, read on demand and never part of its health: up to four separate sections (see <see cref="LogSection"/>) over the last
 /// <see cref="Window"/>. Configured is false when the environment says nowhere to read from, so the tab says so instead of showing empty sections.
-/// SlowOverMs is the latency line the slow requests are measured against (the system's own p99 SLA). At is when it was read.
+/// SlowOverMs is the latency line the slow requests are measured against (the system's own latency SLA). At is when it was read.
 /// </summary>
 public sealed record SystemLogs(DateTimeOffset At, bool Configured, string Window, double SlowOverMs, IReadOnlyList<LogSection> Sections);
 

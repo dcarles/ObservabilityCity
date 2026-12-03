@@ -53,7 +53,7 @@ export function staleCount(s: Pick<Snapshot, 'groups' | 'vendors'>): number {
 
 /**
  * What the top bar shows. With every tenant it is the snapshot's own totals. With a choice, requests per second are the chosen tenants' share and the
- * degraded and down counts follow their databases (a system with only dead letters counts as degraded); errors, p99, dead letters and incidents are not split by tenant, so they stay as they are.
+ * degraded and down counts follow their databases (a system with only dead letters counts as degraded); errors, latency, dead letters and incidents are not split by tenant, so they stay as they are.
  */
 export function viewTotals(s: Snapshot, view: TenantView): ViewTotals {
   const base = s.totals

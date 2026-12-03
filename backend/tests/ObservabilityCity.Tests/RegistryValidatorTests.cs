@@ -231,7 +231,7 @@ public class RegistryValidatorTests
     [InlineData("errors: { amber: 0.2, red: 0.1 }", "must be below")]
     [InlineData("errors: { amber: 0, red: 0.1 }", "share between 0 and 1")]
     [InlineData("errors: { amber: 0.05, red: 5 }", "share between 0 and 1")]
-    [InlineData("slaP99Ms: -5", "above 0")]
+    [InlineData("slaLatencyMs: -5", "above 0")]
     [InlineData("backlog: { amber: 300, red: 60 }", "must be below")]
     [InlineData("throttle: { amber: 0.9, red: 0.5 }", "must be below")]
     [InlineData("resources: { amber: 0.95, red: 0.8 }", "must be below")]
@@ -252,7 +252,7 @@ public class RegistryValidatorTests
     public void A_bad_threshold_in_the_defaults_is_reported_once_there_not_on_every_system()
     {
         using var f = new RegistryCopy(TestPaths.MiniTown);
-        f.Replace("defaults.yaml", "api:      { slaP99Ms: 1000, errors: { amber: 0.01, red: 0.05 } }", "api:      { slaP99Ms: 1000, errors: { amber: 0.5, red: 0.05 } }");
+        f.Replace("defaults.yaml", "api:      { slaLatencyMs: 1000, errors: { amber: 0.01, red: 0.05 } }", "api:      { slaLatencyMs: 1000, errors: { amber: 0.5, red: 0.05 } }");
 
         var hit = Single(Check(f), "threshold");
 
@@ -307,7 +307,7 @@ public class RegistryValidatorTests
     public void Fake_numbers_must_make_sense()
     {
         using var f = new RegistryCopy(TestPaths.MiniTown);
-        f.ReplaceLine("fake.yaml", "aa.orders-api:", "aa.orders-api: { rps: -1, p99Ms: 120, minInstances: 5, maxInstances: 3, errorRate: 4, perInstanceRps: 0 }");
+        f.ReplaceLine("fake.yaml", "aa.orders-api:", "aa.orders-api: { rps: -1, latencyMs: 120, minInstances: 5, maxInstances: 3, errorRate: 4, perInstanceRps: 0 }");
 
         var hits = Check(f).Findings.Where(x => x.Rule == "fake").Select(x => x.Message).ToList();
 
