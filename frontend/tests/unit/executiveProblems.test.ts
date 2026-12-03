@@ -84,6 +84,26 @@ describe('the sentences the manager asked for', () => {
   })
 })
 
+describe('slow answers', () => {
+  const slow = (latencyMs: number, urgentLatencyMs: number | null): Problem[] =>
+    problemsOfNode(node({ name: 'Orders API', state: 'Degraded', latencyMs, slaLatencyMs: 1000, urgentLatencyMs }), 'g').filter((p) => p.kind === 'slow')
+
+  it('is worth a check while it is over the limit, and says so without a technical word', () => {
+    const [p] = slow(2000, 3000)
+    expect(p.attention).toBe(2)
+    expect(p.headline).toBe('Orders API is slower than promised: answers are taking 2.0 s')
+    expect(p.meaning).toBe('It answers, but slowly: answers are taking 2.0 s where 1.0 s is the limit.')
+  })
+
+  it('is urgent from the urgent line the config sets, and only then', () => {
+    expect(slow(3000, 3000)[0].attention).toBe(1)
+    expect(slow(3000, 3000)[0].headline).toBe('Orders API is much slower than promised: answers are taking 3.0 s')
+    expect(slow(3000, 3000)[0].level).toBe('red')
+    expect(slow(2999, 3000)[0].attention).toBe(2)
+    expect(slow(9000, null)[0].attention).toBe(2) // no urgent line set: never urgent
+  })
+})
+
 describe('the one order', () => {
   const problem = (patch: Partial<Problem>): Problem => ({ key: patch.key ?? 'k', nodeId: 'n', groupId: 'g', name: patch.name ?? 'N', level: 'amber', kind: 'errors', headline: '', meaning: '', whatToDo: '', attention: 2, figures: '', dependents: 0, overshoot: 1, trend: null, redIn: null, value: null, redLine: null, ...patch })
   const order = (list: Problem[]): string[] => [...list].sort(compareProblems).map((p) => p.key)
@@ -131,7 +151,7 @@ describe('how much attention, and which way it is going', () => {
   })
 
   it('is urgent for down, errors and throttling past the red line; check for the rest that needs a question; keep an eye for early signs', () => {
-    expect([attentionLevel('down', true), attentionLevel('errors', true), attentionLevel('throttled', true)]).toEqual([1, 1, 1])
+    expect([attentionLevel('down', true), attentionLevel('errors', true), attentionLevel('throttled', true), attentionLevel('slow', true)]).toEqual([1, 1, 1, 1])
     expect([attentionLevel('errors', false), attentionLevel('throttled', false), attentionLevel('instances', false), attentionLevel('slow', false), attentionLevel('job', false), attentionLevel('deadLetters', false), attentionLevel('missing', true)]).toEqual([2, 2, 2, 2, 2, 2, 2])
     expect([attentionLevel('wait', false), attentionLevel('oldest', false), attentionLevel('count', false), attentionLevel('capacity', false), attentionLevel('nodata', false), attentionLevel('other', false)]).toEqual([3, 3, 3, 3, 3, 3])
     expect([attentionLevel('cpu', true), attentionLevel('memory', true), attentionLevel('capacity', true), attentionLevel('wait', true)]).toEqual([2, 2, 2, 2])

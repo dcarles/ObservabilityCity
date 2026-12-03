@@ -103,6 +103,15 @@ public static partial class RegistryLoader
         foreach (var e in waitErrors.Distinct()) if (!errors.Contains(e)) errors.Add(e);
         if (!waitRules.Any) waitRules = null;
 
+        // the multiple of the latency line from which the summary calls a slow system urgent; it must be past the line itself
+        var urgentMultiple = OptionalNumber(d => d?.UrgentLatencyMultiple, s.UrgentLatencyMultiple);
+        if (urgentMultiple is <= 1)
+        {
+            var e = $"{fileName}: '{s.Id}': urgentLatencyMultiple must be more than 1 (the number of times slaLatencyMs the latency may reach), not {urgentMultiple}";
+            if (!errors.Contains(e)) errors.Add(e);
+            urgentMultiple = null;
+        }
+
         return new RegistryNode(
             s.Id,
             s.Name ?? s.Id[(dot + 1)..],
@@ -123,6 +132,7 @@ public static partial class RegistryLoader
         {
             ResourcesOff = resourcesOff,
             MinCalls = Math.Max(1, (int)Resolve("minCalls", d => d?.MinCalls, s.MinCalls)),
+            UrgentLatencyMultiple = urgentMultiple,
             BacklogCountAmber = OptionalNumber(d => d?.BacklogCount?.Amber, s.BacklogCount?.Amber),
             BacklogCountRed = OptionalNumber(d => d?.BacklogCount?.Red, s.BacklogCount?.Red),
             MaxWait = waitRules,

@@ -90,7 +90,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.partner-apim",
@@ -145,7 +146,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.service-bus",
@@ -200,7 +202,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.event-stream",
@@ -255,7 +258,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.egress",
@@ -310,7 +314,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.customer-db",
@@ -371,7 +376,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.reference-db",
@@ -463,7 +469,8 @@
             }
           ],
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -672,7 +679,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.ledger-worker",
@@ -748,7 +756,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.ledger-db",
@@ -809,7 +818,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.posting-api",
@@ -924,7 +934,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.posting-worker",
@@ -982,7 +993,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.posting-db",
@@ -1043,7 +1055,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.statements-api",
@@ -1160,7 +1173,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.statements-worker",
@@ -1217,7 +1231,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.statements-db",
@@ -1278,7 +1293,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.statement-cron",
@@ -1350,7 +1366,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ldg.session-cache",
@@ -1405,7 +1422,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1578,7 +1596,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.accounts-worker",
@@ -1635,7 +1654,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.accounts-db",
@@ -1696,7 +1716,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.limits-api",
@@ -1811,7 +1832,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.limits-db",
@@ -1872,7 +1894,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.interest-cron",
@@ -1944,7 +1967,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acc.accounts-cache",
@@ -1999,7 +2023,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -2185,7 +2210,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.payments-worker",
@@ -2242,7 +2268,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.payments-db",
@@ -2303,7 +2330,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.refunds-api",
@@ -2419,7 +2447,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.refunds-worker",
@@ -2476,7 +2505,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.refunds-db",
@@ -2537,7 +2567,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -2688,7 +2719,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "fra.screening-worker",
@@ -2745,7 +2777,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "fra.screening-db",
@@ -2806,7 +2839,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "fra.cases-api",
@@ -2922,7 +2956,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "fra.cases-db",
@@ -2983,7 +3018,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "fra.rules-cache",
@@ -3038,7 +3074,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -3215,7 +3252,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.profile-worker",
@@ -3272,7 +3310,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.profile-db",
@@ -3333,7 +3372,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.consent-api",
@@ -3447,7 +3487,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.consent-worker",
@@ -3504,7 +3545,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.consent-db",
@@ -3565,7 +3607,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.kyc-api",
@@ -3679,7 +3722,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.kyc-db",
@@ -3740,7 +3784,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "cst.archive-cron",
@@ -3812,7 +3857,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -3970,7 +4016,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.applications-worker",
@@ -4027,7 +4074,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.applications-db",
@@ -4088,7 +4136,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.offers-api",
@@ -4202,7 +4251,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.offers-db",
@@ -4263,7 +4313,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.leads-api",
@@ -4380,7 +4431,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.leads-worker",
@@ -4437,7 +4489,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "acq.leads-db",
@@ -4498,7 +4551,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -4652,7 +4706,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dec.decision-worker",
@@ -4710,7 +4765,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dec.decision-db",
@@ -4771,7 +4827,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dec.scorecards-api",
@@ -4885,7 +4942,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dec.scorecards-db",
@@ -4946,7 +5004,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dec.features-cache",
@@ -5001,7 +5060,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -5169,7 +5229,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bil.invoices-worker",
@@ -5226,7 +5287,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bil.invoices-db",
@@ -5287,7 +5349,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bil.rating-api",
@@ -5401,7 +5464,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bil.rating-db",
@@ -5462,7 +5526,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bil.billing-cron",
@@ -5534,7 +5599,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -5717,7 +5783,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.cases-worker",
@@ -5774,7 +5841,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.cases-db",
@@ -5835,7 +5903,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.dunning-api",
@@ -5953,7 +6022,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.dunning-worker",
@@ -6010,7 +6080,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.dunning-db",
@@ -6071,7 +6142,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.agency-api",
@@ -6185,7 +6257,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.agency-worker",
@@ -6243,7 +6316,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.agency-db",
@@ -6304,7 +6378,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.letters-cron",
@@ -6377,7 +6452,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "col.queue-cache",
@@ -6432,7 +6508,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -6585,7 +6662,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dsp.disputes-worker",
@@ -6642,7 +6720,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dsp.disputes-db",
@@ -6703,7 +6782,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dsp.evidence-api",
@@ -6817,7 +6897,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dsp.evidence-db",
@@ -6878,7 +6959,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -7031,7 +7113,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rwd.points-worker",
@@ -7088,7 +7171,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rwd.points-db",
@@ -7149,7 +7233,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rwd.catalog-api",
@@ -7263,7 +7348,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rwd.catalog-db",
@@ -7324,7 +7410,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rwd.points-cache",
@@ -7379,7 +7466,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -7529,7 +7617,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "obk.consents-db",
@@ -7590,7 +7679,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "obk.data-api",
@@ -7709,7 +7799,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "obk.data-worker",
@@ -7766,7 +7857,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "obk.data-db",
@@ -7827,7 +7919,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "obk.tokens-cache",
@@ -7882,7 +7975,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -8057,7 +8151,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ntf.dispatch-worker",
@@ -8114,7 +8209,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ntf.dispatch-db",
@@ -8175,7 +8271,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ntf.templates-api",
@@ -8289,7 +8386,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ntf.templates-db",
@@ -8350,7 +8448,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ntf.digest-cron",
@@ -8422,7 +8521,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -8604,7 +8704,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.ingest-worker",
@@ -8661,7 +8762,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.ingest-db",
@@ -8722,7 +8824,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.reports-api",
@@ -8837,7 +8940,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.reports-worker",
@@ -8894,7 +8998,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.reports-db",
@@ -8955,7 +9060,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.refresh-cron",
@@ -9027,7 +9133,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "dat.reports-cache",
@@ -9082,7 +9189,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -9194,7 +9302,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rcn.matching-db",
@@ -9255,7 +9364,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "rcn.settlement-cron",
@@ -9327,7 +9437,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -9467,7 +9578,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "reg.rules-cache",
@@ -9522,7 +9634,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -9662,7 +9775,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "lost-found.batch-gateway-worker",
@@ -9719,7 +9833,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "lost-found.batch-gateway-db",
@@ -9780,7 +9895,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "lost-found.legacy-ftp-api",
@@ -9892,7 +10008,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -10015,7 +10132,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "dec.decision-api",
@@ -10137,7 +10255,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "pay.payments-api"
@@ -10258,7 +10377,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "ntf.dispatch-worker"
@@ -10379,7 +10499,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "dat.ingest-worker",

@@ -245,6 +245,9 @@ public sealed record RegistryNode(
 
     /// <summary>The number of messages waiting that turns a consumer amber and red, for a broker that reports counts and not ages. Null: the count is not judged.</summary>
     public double? BacklogCountAmber { get; init; }
+
+    /// <summary>How many times its latency line the latency may reach before the executive summary calls it urgent (<c>urgentLatencyMultiple</c>). Null: the summary only says it is slow. Nothing else follows it.</summary>
+    public double? UrgentLatencyMultiple { get; init; }
     public double? BacklogCountRed { get; init; }
 
     /// <summary>How long a new message may wait before a worker picks it up, from the system, its pillar's defaults and the app defaults (see <see cref="WaitRules"/>). Null: no layer says, so the count is judged as before.</summary>

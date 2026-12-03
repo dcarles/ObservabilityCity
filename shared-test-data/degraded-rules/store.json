@@ -51,5 +51,6 @@
   "limit": null,
   "parts": null,
   "waitAmberSeconds": null,
-  "waitRedSeconds": null
+  "waitRedSeconds": null,
+  "urgentLatencyMs": null
 }

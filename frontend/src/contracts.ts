@@ -629,6 +629,8 @@ export interface components {
             waitAmberSeconds?: number | null;
             /** Format: double */
             waitRedSeconds?: number | null;
+            /** Format: double */
+            urgentLatencyMs?: number | null;
         };
         OffscreenLink: {
             nodeId: string;

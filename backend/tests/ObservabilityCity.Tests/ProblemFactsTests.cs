@@ -49,13 +49,14 @@ public class ProblemFactsTests
     }
 
     [Fact]
-    public void Slowness_and_queues_without_a_red_line_crossed_never_reach_urgent()
+    public void Slowness_reaches_urgent_only_past_the_urgent_line_and_queues_without_a_red_line_crossed_never_do()
     {
         Assert.Equal(1, ProblemFacts.LevelOf("down", true));
         Assert.Equal(1, ProblemFacts.LevelOf("errors", true));
         Assert.Equal(2, ProblemFacts.LevelOf("errors", false));
         Assert.Equal(1, ProblemFacts.LevelOf("throttled", true));
         Assert.Equal(2, ProblemFacts.LevelOf("slow", false));
+        Assert.Equal(1, ProblemFacts.LevelOf("slow", true));
         Assert.Equal(2, ProblemFacts.LevelOf("job", false));
         Assert.Equal(2, ProblemFacts.LevelOf("deadLetters", false));
         Assert.Equal(3, ProblemFacts.LevelOf("count", false));
@@ -63,6 +64,20 @@ public class ProblemFactsTests
         Assert.Equal(3, ProblemFacts.LevelOf("cpu", false));
         Assert.Equal(2, ProblemFacts.LevelOf("cpu", true));
         Assert.Equal(3, ProblemFacts.LevelOf("nodata", false));
+    }
+
+    [Theory]
+    [InlineData(3000, 2500.0, 1)] // past the urgent line: urgent
+    [InlineData(2500, 2500.0, 1)] // on it: urgent
+    [InlineData(2000, 2500.0, 2)] // over the limit but short of the urgent line: worth a check
+    [InlineData(3000, null, 2)]   // no urgent line set: never urgent
+    public void A_slow_system_is_urgent_only_from_the_urgent_latency_line(double latency, double? urgentLine, int level)
+    {
+        var node = JsonSerializer.Deserialize<NodeSnapshot>(File.ReadAllText(Path.Combine(Rules, "latency.json")), Web)! with { LatencyMs = latency, SlaLatencyMs = 1000, UrgentLatencyMs = urgentLine };
+
+        var fact = Assert.Single(ProblemFacts.Of(node, "aa"), f => f.Kind == "slow");
+
+        Assert.Equal(level, fact.Level);
     }
 
     [Fact]

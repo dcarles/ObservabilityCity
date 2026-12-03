@@ -92,7 +92,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.service-bus",
@@ -147,7 +148,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.egress",
@@ -202,7 +204,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.customer-db",
@@ -257,7 +260,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -402,7 +406,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ful.orders-worker",
@@ -459,7 +464,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ful.orders-db",
@@ -514,7 +520,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -606,7 +613,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "wrk.batch-db",
@@ -661,7 +669,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -799,7 +808,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "nom.catalog-cache",
@@ -854,7 +864,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -961,7 +972,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1101,7 +1113,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "leg.feed-worker",
@@ -1158,7 +1171,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "leg.feed-db",
@@ -1213,7 +1227,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1322,7 +1337,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1441,7 +1457,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "ful.orders-api",
@@ -1563,7 +1580,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "nom.catalog-api"
@@ -1684,7 +1702,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "ful.orders-worker"

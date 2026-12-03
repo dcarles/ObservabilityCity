@@ -90,7 +90,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.service-bus",
@@ -145,7 +146,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.egress",
@@ -200,7 +202,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.customer-db",
@@ -255,7 +258,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -410,7 +414,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "aa.audit-cache",
@@ -465,7 +470,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "aa.orders-worker",
@@ -522,7 +528,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "aa.tools-cron",
@@ -594,7 +601,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "aa.orders-db",
@@ -870,7 +878,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1009,7 +1018,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bb.billing-db",
@@ -1130,7 +1140,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "bb.shared-db",
@@ -1216,7 +1227,8 @@
             }
           ],
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],

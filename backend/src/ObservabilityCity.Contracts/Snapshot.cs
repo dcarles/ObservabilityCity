@@ -85,6 +85,7 @@ public enum HealthState
 /// BacklogCountAmber and BacklogCountRed are the number of waiting messages that turns the system amber (and the line past it), null when the system has no such rule: the reason
 /// the browser gives for an amber system has to name the same line.
 /// WaitAmberSeconds and WaitRedSeconds are the longest a new message may wait for this system's queues at the time of the reading (the limit that holds then, a daily window's or the system's own), null when no limit is set and the count is judged instead.
+/// UrgentLatencyMs is the latency (in ms) from which the executive summary calls a slow system urgent: its latency line times the multiple config gives (<c>urgentLatencyMultiple</c>), null when none is set. It changes no colour.
 /// ServiceCode is the short code config gives the system's service (<c>serviceCode</c>), null when it has none or it is the service's own name: the town shows it on the service's sign and
 /// search finds the system by it.
 /// Absent lists the signals no source is configured for (requests, errors, latency, instances, cpu, memory, utilisation, throttled, backlog, deadLetters). They are not
@@ -146,7 +147,8 @@ public sealed record NodeSnapshot(
     double? Limit = null,
     IReadOnlyList<PartSnapshot>? Parts = null,
     double? WaitAmberSeconds = null,
-    double? WaitRedSeconds = null);
+    double? WaitRedSeconds = null,
+    double? UrgentLatencyMs = null);
 
 /// <summary>
 /// What a database runs on, from town.yaml databaseEngines: Id as pillar files write it, Name as shown (Cosmos DB), Type the id of its family (document)
