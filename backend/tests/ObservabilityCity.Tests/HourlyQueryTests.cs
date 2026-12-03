@@ -188,7 +188,7 @@ public class HourlyQueryTests
         var late = await source.PollAtAsync(loaded, DateTimeOffset.Parse("2026-11-20T03:15:00Z"), CancellationToken.None);
         var last = await source.PollAtAsync(loaded, DateTimeOffset.Parse("2026-11-20T04:00:00Z"), CancellationToken.None); // the last frame of the hour that started at 03:00
 
-        var sent = Assert.Single(http.Sent);
+        var sent = Assert.Single(http.Sent, r => r.Uri?.Host.Contains("loganalytics") == true); // the schedules are read from the management API too
         Assert.Equal($"{DateTimeOffset.Parse("2026-11-20T03:00:00Z") - source.Window:yyyy-MM-dd'T'HH:mm:ss'Z'}/2026-11-20T04:00:00Z", sent.Json.GetProperty("timespan").GetString());
         Assert.Contains("let start = datetime(2026-11-20T03:00:00Z);", sent.Json.GetProperty("query").GetString());
         var before = early["aa.sched-fn"].Jobs!.Single(j => j.Name == "tick");

@@ -49,7 +49,7 @@ public class FunctionBuildingTests
 
         var readings = await source.PollAtAsync(registry, at, CancellationToken.None);
 
-        var sent = Assert.Single(http.Sent);
+        var sent = Assert.Single(http.Sent, r => r.Uri?.Host.Contains("loganalytics") == true); // the schedules are read from the management API too
         var window = source.Window;
         Assert.Equal($"{(at - window):yyyy-MM-dd'T'HH:mm:ss'Z'}/2025-12-30T09:05:00Z", sent.Json.GetProperty("timespan").GetString());
         var query = sent.Json.GetProperty("query").GetString()!;
