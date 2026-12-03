@@ -706,6 +706,9 @@ export class Town {
     for (const isl of this.islands) this.guard(`road sign ${isl.group.id}`, () => {
       const line = pillarLine(worst.get(isl.group.id) ?? [])
       isl.gantry.set(isl.group.displayName, line.text, EXECUTIVE_PROMPT, line.level)
+      // a big island is framed from further away: its sign grows with that distance so it reads at the zoom a click on the island gives
+      const focus = this.islandFocusOf(isl.group.id)
+      if (focus) isl.gantry.fit(focus.distance)
     })
     const pillarFlows = new Map(flowsOf(s).map((f) => [f.id, f]))
     const traffic = pillarTraffic(s)
@@ -1275,8 +1278,9 @@ export class Town {
     decor.add(nameSign)
     for (const part of nameSign.children) part.userData.signIsland = g.id
     avoid.push({ x: signX, z: signZ, w: 12, d: 5 })
+    // not in the decor: that is merged into one static mesh, and this sign changes its size with the island's framing
     const gantry = new Gantry(0, gateZ - 6, g.id)
-    decor.add(gantry.object)
+    root.add(gantry.object)
     // a town whose islands call each other directly: a signpost opposite the island's own sign, for the traffic to and from hidden islands
     let post: Signpost | null = null
     if (signpost && (links.bridge || links.ring)) {

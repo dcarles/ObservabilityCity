@@ -5,6 +5,8 @@ import { GROUND } from './island'
 const W = 1280
 const H = 400
 const FONT = 'ui-monospace, Menlo, monospace'
+/** The size of the click line at the bottom of the board, in canvas pixels (the board is 400 high). */
+export const PROMPT_SIZE = 58
 
 /** How the pillar stands, as the sign shows it: green (all fine), amber (something to check or keep an eye on), red (urgent attention only). */
 export type SignLevel = 'ok' | 'amber' | 'red'
@@ -30,6 +32,11 @@ export function fitLines(ctx: Pick<CanvasRenderingContext2D, 'measureText' | 'fo
   const kept = best.lines.slice(0, lines)
   kept[lines - 1] = `${kept[lines - 1].replace(/\s+\S*$/, '')}…`
   return { size: best.size, lines: kept }
+}
+
+/** How much bigger than the usual sign the one over an island's road should be, from how far away the camera stands to see the whole island (world units): a big island is framed from further away, so its sign would look small. Islands framed from 80 or less keep the usual size; it grows with the distance and stops at 1.8 times (from 144), so a big sign never hides the buildings behind it. */
+export function signScale(framingDistance: number): number {
+  return Math.min(1.8, Math.max(1, framingDistance / 80))
 }
 
 /**
@@ -60,16 +67,22 @@ export class Gantry {
     back.castShadow = true
     const lit = new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false })
     const face = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 4.22), lit)
-    face.position.set(0, 10.1, 0.32)
+    face.position.set(0, 10.1, 0.42)
     // the same words on the back, for the islands whose gate faces away from the way the camera looks (the town is seen from every side)
     const rear = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 4.22), lit)
-    rear.position.set(0, 10.1, -0.12)
+    rear.position.set(0, 10.1, -0.22)
     rear.rotation.y = Math.PI
     const hang = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.3), steel)
     hang.position.set(0, 12.3, 0)
     this.object.add(post, beam, back, face, rear, hang)
     for (const part of [back, face, rear]) { part.userData.gantryIsland = islandId; this.hits.push(part) }
     this.object.position.set(x, GROUND, z)
+  }
+
+  /** Makes the whole sign (board, words, post) bigger for an island that is framed from far away. */
+  fit(framingDistance: number): void {
+    const k = Math.round(signScale(framingDistance) * 20) / 20
+    if (k !== this.object.scale.x) this.object.scale.setScalar(k)
   }
 
   /** What the sign says, for tests (a test page draws no pixels a test can read). */
@@ -96,19 +109,21 @@ export class Gantry {
     roundRect(ctx, 10, 10, W - 20, H - 20, 18)
     ctx.stroke()
     ctx.globalAlpha = 1
-    // no name line: the island's own sign says whose it is, so the sentence gets the whole board, in the colour of the worst level
+    // no name line: the island's own sign says whose it is, so the sentence gets the board above a band of its own for the prompt, in the colour of the worst level
     ctx.fillStyle = c
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const fit = fitLines(ctx, line.toUpperCase(), W - 100, [96, 84, 74, 64, 56], 3)
     ctx.font = `800 ${fit.size}px ${FONT}`
-    const mid = 172
+    const mid = 146
     const gap = fit.size * 1.1
     fit.lines.forEach((t, i) => ctx.fillText(t, W / 2, mid + (i - (fit.lines.length - 1) / 2) * gap, W - 80))
-    ctx.globalAlpha = 0.85
-    ctx.font = `700 38px ${FONT}`
-    ctx.fillText(prompt.toUpperCase(), W / 2, 352, W - 80)
+    ctx.globalAlpha = 0.45
+    ctx.fillRect(60, 298, W - 120, 3)
     ctx.globalAlpha = 1
+    // the click line is as big as the board allows (it is what a person has to find from far away)
+    ctx.font = `800 ${PROMPT_SIZE}px ${FONT}`
+    ctx.fillText(prompt.toUpperCase(), W / 2, 346, W - 80)
     this.tex.needsUpdate = true
   }
 }
