@@ -241,7 +241,10 @@ export class ExecutiveSummary {
     const note = this.weekNote()
     if (note) return note
     const w = this.week!
-    if (w.hotspots.length === 0) return `<div class="es-note">Nothing kept coming back this week.</div><div class="es-legend">${escapeHtml(w.note)}</div>`
+    if (w.hotspots.length === 0) {
+      const short = w.daysWithData < 7 ? ` Based on ${w.daysWithData} of 7 days, so one may still appear as more days are saved.` : ''
+      return `<div class="es-top">No important system had repeated problems this week.</div><div class="es-note">A hotspot needs both: problems on 3 or more days (or at least 4 separate times), and an important system, meaning a busy one, one that others depend on, or one that had urgent attention. Systems with one-off problems are in This week.${short}</div>`
+    }
     const say = (k: string, v: string): string => `<p><b>${k}</b>${escapeHtml(v)}</p>`
     const rows = w.hotspots.map((h) => {
       const key = `hot:${h.nodeId}`
