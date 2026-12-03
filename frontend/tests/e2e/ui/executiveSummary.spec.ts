@@ -180,7 +180,7 @@ test.describe('the week', () => {
     await expect(win.locator('.es-legend')).toContainText('Based on 4 of 7 days')
     await win.getByRole('tab', { name: /Hotspots/ }).click()
     // one problem on two hours of one day does not make a hotspot
-    await expect(win.locator('.es-body')).toContainText('Nothing kept coming back this week')
+    await expect(win.locator('.es-body')).toContainText('No important system had repeated problems this week')
   })
 
   test('names a hotspot by its system and explains why inside, not by listing the problems again', async ({ town, page }) => {
