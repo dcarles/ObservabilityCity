@@ -111,11 +111,11 @@ public sealed partial class SnapshotBuilder
     private NodeSnapshot WithCallRate(NodeSnapshot vendor) =>
         Traffic?.CallRates(vendor.Id) is { } calls ? vendor with { RequestsPerSecond = calls.Total, Inbound = calls.Callers } : vendor;
 
-    /// <summary>Headline latency: p99 averaged over request-serving nodes, weighted by traffic. Workers and crons are left out.</summary>
-    private static double RequestWeightedP99(List<NodeSnapshot> live)
+    /// <summary>Headline latency: latency averaged over request-serving nodes, weighted by traffic. Workers and crons are left out.</summary>
+    private static double RequestWeightedLatency(List<NodeSnapshot> live)
     {
         var serving = live.Where(n => n.Kind is NodeKind.Api or NodeKind.Gateway).ToList();
         var rps = serving.Sum(n => n.RequestsPerSecond);
-        return rps > 0 ? serving.Sum(n => n.P99Ms * n.RequestsPerSecond) / rps : 0;
+        return rps > 0 ? serving.Sum(n => n.LatencyMs * n.RequestsPerSecond) / rps : 0;
     }
 }

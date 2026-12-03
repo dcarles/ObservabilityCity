@@ -84,7 +84,7 @@ public static class SystemDetails
         {
             Row("role", role),
             Row("external", n.External ? "yes" : "no"),
-            Row("slaP99Ms", Ms(n.SlaP99Ms)),
+            Row("slaLatencyMs", Ms(n.SlaLatencyMs)),
             Row("errors.amber", Pct(n.ErrorAmber)),
             Row("errors.red", Pct(n.ErrorRed)),
             Row("resources.amber", n.ResourcesOff ? "off" : Pct(n.ResourceAmber)),

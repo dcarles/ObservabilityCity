@@ -21,9 +21,9 @@ public class TemplateAdapterTests
 
     private const string Answer = """
         { "systems": {
-            "aa.orders-api":    { "requestsPerSecond": 12, "errorRate": 0.01, "p99Ms": 120, "instances": 3, "instancesHealthy": 2, "cpu": 0.4 },
-            "aa.orders-worker": { "requestsPerSecond": 0,  "errorRate": 0,    "p99Ms": 0,   "instances": 1, "instancesHealthy": 1 },
-            "somewhere.else":   { "requestsPerSecond": 1,  "errorRate": 0,    "p99Ms": 1,   "instances": 1, "instancesHealthy": 1 } } }
+            "aa.orders-api":    { "requestsPerSecond": 12, "errorRate": 0.01, "latencyMs": 120, "instances": 3, "instancesHealthy": 2, "cpu": 0.4 },
+            "aa.orders-worker": { "requestsPerSecond": 0,  "errorRate": 0,    "latencyMs": 0,   "instances": 1, "instancesHealthy": 1 },
+            "somewhere.else":   { "requestsPerSecond": 1,  "errorRate": 0,    "latencyMs": 1,   "instances": 1, "instancesHealthy": 1 } } }
         """;
 
     private static TownFiles Town()
@@ -77,7 +77,7 @@ public class TemplateAdapterTests
         Assert.Equal(TimeSpan.FromSeconds(15), source.PollInterval);
         Assert.Equal(TimeSpan.FromSeconds(5), source.Timeout);
         var api = readings["aa.orders-api"];
-        Assert.Equal((12, 0.01, 120, 3, 2, 0.4), (api.RequestsPerSecond, api.ErrorRate, api.P99Ms, api.InstancesTotal, api.InstancesHealthy, api.Cpu));
+        Assert.Equal((12, 0.01, 120, 3, 2, 0.4), (api.RequestsPerSecond, api.ErrorRate, api.LatencyMs, api.InstancesTotal, api.InstancesHealthy, api.Cpu));
         Assert.True(api.Up);
         Assert.Null(readings["aa.orders-worker"].Cpu); // a source that does not know leaves it null, never zero
     }

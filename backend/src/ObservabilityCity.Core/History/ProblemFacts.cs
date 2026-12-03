@@ -130,8 +130,8 @@ public static class ProblemFacts
             c.Add(new("oldest", n.OldestMessageSeconds >= n.BacklogRed, n.BacklogAmber > 0 ? n.OldestMessageSeconds!.Value / n.BacklogAmber : 1, n.OldestMessageSeconds, null));
         if (!byWait && !Absent(n, "backlog") && n.BacklogCountAmber is { } countAmber && (n.QueueDepth ?? 0) >= countAmber)
             c.Add(new("count", n.BacklogCountRed is { } countRed && n.QueueDepth >= countRed, n.QueueDepth!.Value / countAmber, n.QueueDepth, null));
-        if (!Absent(n, "latency") && n.P99Ms > n.SlaP99Ms)
-            c.Add(new("slow", false, n.SlaP99Ms > 0 ? n.P99Ms / n.SlaP99Ms : 1, n.P99Ms, null));
+        if (!Absent(n, "latency") && n.LatencyMs > n.SlaLatencyMs)
+            c.Add(new("slow", false, n.SlaLatencyMs > 0 ? n.LatencyMs / n.SlaLatencyMs : 1, n.LatencyMs, null));
         foreach (var j in n.Jobs ?? [])
             if (j.Status != JobStatus.Ok) c.Add(new("job", false, 2, null, j.Name));
         return c;

@@ -506,11 +506,11 @@ export class Building {
     const unmonitored = isUnmonitored(n)
     const warn = n.state === 'Down' ? 'down' : isGrey(n) ? 'stale' : !unmonitored && (n.state !== 'Healthy' || n.instancesHealthy < n.instancesTotal) ? 'warn' : 'ok'
     const live = n.state !== 'Stale' && n.state !== 'Down'
-    // the error bar and the p99 note are drawn only for what a source supplies
+    // the error bar and the latency note are drawn only for what a source supplies
     const hasHealth = live && (!isAbsent(n, 'errors') || !isAbsent(n, 'latency'))
     const extra = this.extra ?? (n.app === 'Stopped' ? { text: 'UNDER CONSTRUCTION', hot: false } : this.regionText ? { text: this.regionText, hot: false } : null)
     const key = [n.name, text, warn, pct(n.cpu), pct(n.memory), pct(n.utilisation), Math.round((n.throttled ?? 0) * 1000),
-      Math.round(n.errorRate * 1000), Math.round(n.p99Ms / 10), Math.round((n.queueDepth ?? -1) / 5), Math.round((n.oldestMessageSeconds ?? -1) / 2), n.deadLetters ?? -1, extra?.text ?? '', extra?.hot ?? '', this.split?.text ?? '', this.split?.hot ?? ''].join('|')
+      Math.round(n.errorRate * 1000), Math.round(n.latencyMs / 10), Math.round((n.queueDepth ?? -1) / 5), Math.round((n.oldestMessageSeconds ?? -1) / 2), n.deadLetters ?? -1, extra?.text ?? '', extra?.hot ?? '', this.split?.text ?? '', this.split?.hot ?? ''].join('|')
     const hasMeters = live && (n.cpu != null || n.utilisation != null)
     const hasQueue = live && n.queueDepth != null
     if (!this.label) {
@@ -562,9 +562,9 @@ export class Building {
       top += 38
     }
     if (hasHealth) {
-      // errors (5xx, timeouts) as a share of requests, and how the slowest requests compare with the target
+      // errors (5xx, timeouts) as a share of requests, and how the latency compares with the target
       if (!isAbsent(n, 'errors')) bar(24, 224, 'ERR', n.errorRate / Math.max(n.errorRed * 1.5, 0.001), `${(n.errorRate * 100).toFixed(n.errorRate < 0.1 ? 1 : 0)}%`, n.errorAmber / Math.max(n.errorRed * 1.5, 0.001), n.errorRed / Math.max(n.errorRed * 1.5, 0.001))
-      if (!isAbsent(n, 'latency')) note(isAbsent(n, 'errors') ? 24 : 264, `p99 ${formatMs(n.p99Ms)} / ${formatMs(n.slaP99Ms)}`, n.p99Ms > n.slaP99Ms)
+      if (!isAbsent(n, 'latency')) note(isAbsent(n, 'errors') ? 24 : 264, `latency ${formatMs(n.latencyMs)} / ${formatMs(n.slaLatencyMs)}`, n.latencyMs > n.slaLatencyMs)
       top += 38
     }
     if (hasQueue) {

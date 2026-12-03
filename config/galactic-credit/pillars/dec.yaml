@@ -3,7 +3,7 @@ pillar: dec
 displayName: Decisioning
 color: "#7b8cde"
 defaults:
-  api: { slaP99Ms: 1500 }
+  api: { slaLatencyMs: 1500 }
 systems:
   - { id: dec.decision-api, service: decision, name: Decision API, role: api, external: true, calls: [dec.decision-db, dec.features-cache, dec.scorecards-api], gatewayCalls: [fra.screening-api, cst.profile-api] }
   - { id: dec.decision-worker, service: decision, name: Decision worker, role: worker, calls: [dec.decision-db, dec.scorecards-api] }

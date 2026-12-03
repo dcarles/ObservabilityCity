@@ -78,7 +78,7 @@ export interface RegionRow {
   share: number | null
 }
 
-/** How a p99 stands against its target: green under it, amber from 90% of it, red over it; none when there is no target or no number. */
+/** How a latency stands against its target: green under it, amber from 90% of it, red over it; none when there is no target or no number. */
 export type LatencyLevel = 'ok' | 'warn' | 'bad' | 'none'
 
 export interface Row {
@@ -91,7 +91,7 @@ export interface Row {
   reason: string | null
   rps: number | null
   errorPct: number | null
-  p99: number | null
+  latencyMs: number | null
   /** The latency target in ms (the service's SLA), null when none is set. */
   sla: number | null
   latency: LatencyLevel
@@ -208,10 +208,10 @@ const TYPE: Record<string, string> = { Api: 'API', Worker: 'Worker', Database: '
 const KIND_ORDER = ['Api', 'Function', 'Worker', 'Database', 'Cache', 'Gateway', 'Broker', 'Egress']
 const pct = (v: number | null | undefined): number | null => (v == null ? null : v * 100)
 
-/** p99 against its target: over is red, from 90% of it amber, under is green. No target or no number: none. */
-export function latencyLevel(p99: number | null, sla: number | null): LatencyLevel {
-  if (p99 == null || sla == null || sla <= 0) return 'none'
-  const ratio = p99 / sla
+/** Latency against its target: over is red, from 90% of it amber, under is green. No target or no number: none. */
+export function latencyLevel(latencyMs: number | null, sla: number | null): LatencyLevel {
+  if (latencyMs == null || sla == null || sla <= 0) return 'none'
+  const ratio = latencyMs / sla
   return ratio > 1 ? 'bad' : ratio >= 0.9 ? 'warn' : 'ok'
 }
 
@@ -302,8 +302,8 @@ function rowOf(n: NodeSnapshot, s: Snapshot, view: TenantView, links: ReturnType
   const instancesText = absent('instances') || n.instancesTotal === 0 ? null
     : counted.length >= 2 ? counted.map((r) => `${r.instances} ${r.label}`).join(' · ')
     : `${n.instancesTotal} instance${n.instancesTotal === 1 ? '' : 's'}`
-  const sla = n.slaP99Ms > 0 ? n.slaP99Ms : null
-  const p99 = db || absent('latency') || n.quiet ? null : n.p99Ms
+  const sla = n.slaLatencyMs > 0 ? n.slaLatencyMs : null
+  const latencyMs = db || absent('latency') || n.quiet ? null : n.latencyMs
   return {
     id: n.id,
     name: n.name,
@@ -313,9 +313,9 @@ function rowOf(n: NodeSnapshot, s: Snapshot, view: TenantView, links: ReturnType
     reason: level === 'warn' || level === 'bad' ? n.reason ?? (dlqCount(n) > 0 ? dlqReason(n) : null) : null,
     rps: db || absent('requests') ? null : n.requestsPerSecond,
     errorPct: db || absent('errors') || n.quiet ? null : n.errorRate * 100,
-    p99,
-    sla: p99 == null ? null : sla,
-    latency: latencyLevel(p99, sla),
+    latencyMs,
+    sla: latencyMs == null ? null : sla,
+    latency: latencyLevel(latencyMs, sla),
     instances: absent('instances') || n.instancesTotal === 0 ? null : `${n.instancesHealthy}/${n.instancesTotal}`,
     instancesText,
     regions,
@@ -375,7 +375,7 @@ export function detailText(r: Row): string {
   const parts: string[] = []
   if (r.rps != null && r.rps > 0) parts.push(`${num(r.rps, r.rps < 10 ? 1 : 0)} rps`)
   if (r.errorPct != null && r.rps != null && r.rps > 0) parts.push(`errors ${num(r.errorPct, 1)}%`)
-  if (r.p99 != null && r.rps != null && r.rps > 0) parts.push(`p99 ${num(r.p99)} ms`)
+  if (r.latencyMs != null && r.rps != null && r.rps > 0) parts.push(`latency ${num(r.latencyMs)} ms`)
   if (r.cpu != null) parts.push(`CPU ${num(r.cpu)}%`)
   if (r.ru != null) parts.push(`capacity ${num(r.ru)}%`)
   if (r.backlog != null) parts.push(`backlog ${num(r.backlog)}`)

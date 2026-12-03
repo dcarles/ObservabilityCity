@@ -72,8 +72,8 @@ export const LEGEND: readonly LegendSection[] = [
     tab: 'problems',
     entries: [
       { id: 'beacon-amber', sees: 'Amber beacon', means: 'A warning', more: 'The system is degraded: some errors, slow responses, unhealthy instances, throttling, CPU, memory or storage running hot, a failed or late job, or a long line of waiting messages. Dead letters in a queue it reads also turn it amber.', tone: 'amber', icon: 'svg:beacon-amber' },
-      { id: 'hazard', sees: 'Amber hazard lights on a car', means: 'Stuck in a line of cars behind a slow service', more: 'The service\'s p99 is past its SLA.', tone: 'amber', icon: '🚧' },
-      { id: 'bubble', sees: 'Bubble over a line of cars', means: 'A "!" or a "+N waiting"', more: 'The "!" shows when p99 is well past the SLA and a car is stuck behind it. "+N waiting" counts the requests in flight that the lane has no room to draw.', tone: 'amber', icon: '💬' },
+      { id: 'hazard', sees: 'Amber hazard lights on a car', means: 'Stuck in a line of cars behind a slow service', more: 'The service\'s latency is past its SLA.', tone: 'amber', icon: '🚧' },
+      { id: 'bubble', sees: 'Bubble over a line of cars', means: 'A "!" or a "+N waiting"', more: 'The "!" shows when latency is well past the SLA and a car is stuck behind it. "+N waiting" counts the requests in flight that the lane has no room to draw.', tone: 'amber', icon: '💬' },
       { id: 'crates', sees: 'Crates piling up on a pier', means: 'A backlog: messages waiting for a worker', tone: 'amber', icon: '📦' },
       { id: 'weather', sees: 'Weather over an island', means: 'An open incident there', more: 'Clouds for severity 4, overcast for 3, rain for 2, a storm with lightning for 1. The worst one wins.', tone: 'amber', icon: '⛈️', hidden: 'The incident work (Phase 5) is not built yet. Remove this when it is.' },
     ],
@@ -187,7 +187,7 @@ export const LEGEND: readonly LegendSection[] = [
     entries: [
       { id: 'car', sees: 'Blue car', means: 'A request between our own systems', tone: 'blue', icon: '🚙' },
       { id: 'taxi', sees: 'Yellow taxi', means: 'A request from outside', more: 'It arrives from the airport or the gateway.', tone: 'amber', icon: '🚕' },
-      { id: 'queue', sees: 'Cars lined up at a door', means: 'Latency', more: 'The slower p99 is, the longer the line of cars.', tone: 'neutral', icon: '🚦' },
+      { id: 'queue', sees: 'Cars lined up at a door', means: 'Latency', more: 'The higher the latency, the longer the line of cars.', tone: 'neutral', icon: '🚦' },
       { id: 'bridge', sees: 'Bridge', means: 'A synchronous call between islands', tone: 'neutral', icon: '🌉' },
       { id: 'boat', sees: 'Boats from the port to a pier', means: 'Messages: async traffic from the message broker', more: 'Messages never use a road. They travel from the broker to the island that reads them. With several brokers the boats stop only when every broker is down, and sail as slowly as the slowest one.', tone: 'neutral', icon: '⛵' },
       { id: 'arcs', sees: 'Dashed arcs between islands', means: 'Which islands call which', more: 'Thicker for more traffic. Off until you turn on Dependencies in Layers.', tone: 'neutral', icon: '🌈' },
@@ -201,7 +201,7 @@ export const LEGEND: readonly LegendSection[] = [
       { id: 'chip-requests', sees: 'req/s', means: 'Requests a second', more: 'For the islands and tenants you are looking at. A note on the number says when it is not split by tenant.', tone: 'neutral', icon: '🚗' },
       { id: 'chip-messages', sees: 'msg/s', means: 'Messages a second, taken in by queues', more: 'Each queue counts where it is read, so a message that crosses two queues is counted twice.', tone: 'neutral', icon: '✉️' },
       { id: 'chip-errors', sees: 'errors', means: 'The share of requests that fail', more: 'Amber from 1% and red from 5% by default; a system can set its own lines.', tone: 'neutral', icon: '⚠️' },
-      { id: 'chip-p99', sees: 'p99', means: 'How slow the slowest 1% of requests are', tone: 'neutral', icon: '⏱️' },
+      { id: 'chip-latency', sees: 'latency', means: 'How long requests take to answer', tone: 'neutral', icon: '⏱️' },
       { id: 'chip-dlq', sees: 'DLQ', means: 'Dead letters in all queues. Click to list', tone: 'neutral', icon: '📮' },
       { id: 'chip-degraded', sees: 'degraded, down, no data', means: 'Systems in each state. Click to list', tone: 'neutral', icon: '🩺' },
       { id: 'chip-incidents', sees: 'incidents', means: 'Islands with an incident. Click to list', tone: 'neutral', icon: '🔔' },

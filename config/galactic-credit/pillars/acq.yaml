@@ -4,7 +4,7 @@ displayName: Acquisition
 color: "#ef8354"
 external: true
 defaults:
-  api: { slaP99Ms: 700 }
+  api: { slaLatencyMs: 700 }
 systems:
   - { id: acq.applications-api, service: applications, name: Applications API, role: api, calls: [acq.applications-db, acq.offers-api], gatewayCalls: [dec.decision-api, cst.kyc-api] }
   - { id: acq.applications-worker, service: applications, name: Applications worker, role: worker, calls: [acq.applications-db] }

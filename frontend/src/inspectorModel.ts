@@ -84,7 +84,7 @@ export function reasons(n: NodeSnapshot, cloud?: string | null): string[] {
   if (isAbsent(n, 'errors')) { /* nothing measures errors here, so there is nothing to say about them */ }
   else if (n.errorRate >= n.errorRed) out.push(`Errors are at ${pct(n.errorRate, 1)}, past the red line of ${pct(n.errorRed, 1)}.`)
   else if (n.errorRate >= n.errorAmber) out.push(`Errors are at ${pct(n.errorRate, 1)}, past the amber line of ${pct(n.errorAmber, 1)}.`)
-  if (!isAbsent(n, 'latency') && n.p99Ms > n.slaP99Ms) out.push(`p99 is ${formatMs(n.p99Ms)}, over the SLA of ${formatMs(n.slaP99Ms)}.`)
+  if (!isAbsent(n, 'latency') && n.latencyMs > n.slaLatencyMs) out.push(`Latency is ${formatMs(n.latencyMs)}, over the SLA of ${formatMs(n.slaLatencyMs)}.`)
   if (!isAbsent(n, 'instances') && n.instancesHealthy < n.instancesTotal) out.push(n.instancesHealthy === 0 && n.instancesTotal > 0 ? `None of the ${n.instancesTotal} instances is healthy, so it counts as down.` : `${n.instancesTotal - n.instancesHealthy} of ${n.instancesTotal} instances are unhealthy.`)
   const use = resourceUse(n)
   if (use >= n.resourceAmber) {
@@ -145,7 +145,7 @@ function ownRows(n: NodeSnapshot, nameOf: (id: string) => string, cloud?: string
   const split = isAbsent(n, 'requests') ? null : inboundSplitText(n, nameOf)
   if (split) rows.push({ label: 'Comes from', value: `${split}${n.inboundEstimated ? ' (estimated)' : ' (measured)'}`, tone: '' })
   if (!isAbsent(n, 'errors')) rows.push(n.quiet ? { label: 'Errors', value: QUIET_TEXT, tone: '' } : { label: 'Errors', value: pct(n.errorRate, 2), tone: n.errorRate >= n.errorRed ? 'bad' : n.errorRate >= n.errorAmber ? 'warn' : '' })
-  if (!isAbsent(n, 'latency')) rows.push(n.quiet ? { label: 'p99 / SLA', value: QUIET_TEXT, tone: '' } : { label: 'p99 / SLA', value: `${formatMs(n.p99Ms)} / ${formatMs(n.slaP99Ms)}`, tone: n.p99Ms > n.slaP99Ms ? 'warn' : '' })
+  if (!isAbsent(n, 'latency')) rows.push(n.quiet ? { label: 'Latency / SLA', value: QUIET_TEXT, tone: '' } : { label: 'Latency / SLA', value: `${formatMs(n.latencyMs)} / ${formatMs(n.slaLatencyMs)}`, tone: n.latencyMs > n.slaLatencyMs ? 'warn' : '' })
   if (!isAbsent(n, 'requests') && !isAbsent(n, 'instances')) rows.push({ label: 'Load', value: pct(n.load), tone: '' })
   const hot = (v: number) => (v >= n.resourceRed ? 'bad' : v >= n.resourceAmber ? 'warn' : '') as Tone
   if (n.cpu != null && !isAbsent(n, 'cpu')) rows.push({ label: 'CPU', value: pct(n.cpu), tone: hot(n.cpu) })

@@ -135,7 +135,7 @@ describe('the piers and the port of the multi-hub town', () => {
 })
 
 describe('what the boats follow with several brokers', () => {
-  const broker = (state: string, p99Ms = 50, slaP99Ms = 100) => ({ state: state as NodeSnapshot['state'], p99Ms, slaP99Ms })
+  const broker = (state: string, latencyMs = 50, slaLatencyMs = 100) => ({ state: state as NodeSnapshot['state'], latencyMs, slaLatencyMs })
 
   it('gives one broker its own answer', () => {
     expect(brokerSea([broker('Healthy')])).toEqual({ running: true, speed: speedFactor(50, 100) })

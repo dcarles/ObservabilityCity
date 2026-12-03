@@ -68,7 +68,7 @@ export class TopBar {
         ${absentEverywhere(s!, 'requests') ? '' : `<div class="chip" id="chip-requests" title="${escapeHtml(scope + share)}"><b>${formatRate(t.requestsPerSecond)}</b><span>req/s</span></div>`}
         ${messages == null ? '' : `<div class="chip msgs" id="chip-messages" title="${escapeHtml('Messages a second taken in by all the queues of the town. Each queue counts where it is read, so a message that crosses two queues is counted twice, once in each.')}"><b>${formatRate(messages)}</b><span>msg/s</span></div>`}
         ${absentEverywhere(s!, 'errors') ? '' : `<div class="chip ${t.errorRate >= 0.05 ? 'bad' : t.errorRate >= 0.01 ? 'warn' : ''}" title="${escapeHtml(scope + wide)}"><b>${(t.errorRate * 100).toFixed(1)}%</b><span>errors</span></div>`}
-        ${absentEverywhere(s!, 'latency') ? '' : `<div class="chip p99" title="${escapeHtml(scope + wide)}"><b>${formatMs(t.p99Ms)}</b><span>p99</span></div>`}
+        ${absentEverywhere(s!, 'latency') ? '' : `<div class="chip latency" title="${escapeHtml(scope + wide)}"><b>${formatMs(t.latencyMs)}</b><span>latency</span></div>`}
         ${absentEverywhere(s!, 'deadLetters') ? '' : `<button class="chip clickable dlq ${t.deadLetters > 0 ? 'bad' : ''}" data-list="DeadLetters" title="${escapeHtml(`Messages in dead-letter queues: click to see which queues. ${scope}${wide}`)}"><b>${formatCount(t.deadLetters)}</b><span>DLQ</span></button>`}
         <button class="chip clickable ${t.degraded ? 'warn' : ''}" data-list="Degraded" title="Show the degraded systems"><b>${t.degraded}</b><span>degraded</span></button>
         <button class="chip clickable ${t.down ? 'bad' : ''}" data-list="Down" title="Show the systems that are down"><b>${t.down}</b><span>down</span></button>
@@ -103,7 +103,7 @@ export function showTooltip(n: NodeSnapshot | null, x: number, y: number, view: 
   const el = $('tooltip')
   if (!n) { el.hidden = true; return }
   const cls = n.state === 'Healthy' ? 'ok' : n.state === 'Degraded' ? 'warn' : n.state === 'Down' ? 'bad' : 'stale'
-  const slow = n.p99Ms > n.slaP99Ms
+  const slow = n.latencyMs > n.slaLatencyMs
   const none = isUnmonitored(n)
   const row = (signal: Signal, html: string) => (isAbsent(n, signal) ? '' : html)
   el.innerHTML = `
@@ -113,7 +113,7 @@ export function showTooltip(n: NodeSnapshot | null, x: number, y: number, view: 
     ${row('instances', `<div class="row"><span>instances</span><span>${n.instancesHealthy}/${n.instancesTotal} healthy</span></div>`)}
     ${row('requests', `<div class="row"><span>requests</span><span>${formatRate(n.requestsPerSecond)}/s</span></div>`)}
     ${row('errors', n.quiet ? `<div class="row"><span>errors</span><span>${QUIET_TEXT}</span></div>` : `<div class="row"><span>errors</span><span class="${n.errorRate >= n.errorRed ? 'bad' : n.errorRate >= n.errorAmber ? 'warn' : ''}">${(n.errorRate * 100).toFixed(2)}%</span></div>`)}
-    ${row('latency', n.quiet ? `<div class="row"><span>p99 / SLA</span><span>${QUIET_TEXT}</span></div>` : `<div class="row"><span>p99 / SLA</span><span class="${slow ? 'warn' : ''}">${formatMs(n.p99Ms)} / ${formatMs(n.slaP99Ms)}</span></div>`)}
+    ${row('latency', n.quiet ? `<div class="row"><span>Latency / SLA</span><span>${QUIET_TEXT}</span></div>` : `<div class="row"><span>Latency / SLA</span><span class="${slow ? 'warn' : ''}">${formatMs(n.latencyMs)} / ${formatMs(n.slaLatencyMs)}</span></div>`)}
     ${isAbsent(n, 'requests') || isAbsent(n, 'instances') ? '' : `<div class="row"><span>load</span><span>${Math.round(n.load * 100)}%</span></div>`}${tenantRows(n, view)}`
   el.hidden = false
   const w = el.offsetWidth, h = el.offsetHeight

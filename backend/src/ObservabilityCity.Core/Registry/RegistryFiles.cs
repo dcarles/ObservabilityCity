@@ -92,9 +92,34 @@ internal sealed class ResourceThresholdsFile
     public bool Off { get; set; }
 }
 
-internal sealed class RoleDefaultsFile
+/// <summary>
+/// The latency line a system should stay under, in milliseconds: <c>slaLatencyMs</c>. It is compared with the latency figure the source reports (an average if that is all the source has). The setting was once
+/// named for the 99th percentile, <c>slaP99Ms</c>; that name is still read, as the same setting, and both in one block are a mistake worth saying so.
+/// </summary>
+internal abstract class SlaLatencySetting
 {
-    public double? SlaP99Ms { get; set; }
+    private double? _sla;
+    private bool _named, _older;
+
+    public double? SlaLatencyMs
+    {
+        get => _sla;
+        set { if (_older) throw Both(); _named = true; _sla = value; }
+    }
+
+    /// <summary>The older name of <see cref="SlaLatencyMs"/>. Never written: it reads as nothing.</summary>
+    [YamlMember(Alias = "slaP99Ms")]
+    public double? OlderSlaName
+    {
+        get => null;
+        set { if (_named) throw Both(); _older = true; _sla = value; }
+    }
+
+    private static InvalidOperationException Both() => new("this block sets both 'slaLatencyMs' and 'slaP99Ms', which are one setting ('slaP99Ms' is the older name of 'slaLatencyMs'). Keep one of them");
+}
+
+internal sealed class RoleDefaultsFile : SlaLatencySetting
+{
     public ErrorThresholdsFile? Errors { get; set; }
     /// <summary>When CPU, memory or a data store's utilisation turns amber and red (0 to 1).</summary>
     public ResourceThresholdsFile? Resources { get; set; }
@@ -117,7 +142,7 @@ internal sealed class RoleDefaultsFile
 /// <summary>defaults.yaml and the "defaults" block of a pillar file: role name to defaults.</summary>
 internal sealed class DefaultsFile : Dictionary<string, RoleDefaultsFile>;
 
-internal sealed class SystemFile
+internal sealed class SystemFile : SlaLatencySetting
 {
     public string Id { get; set; } = "";
     public string? Name { get; set; }
@@ -129,7 +154,6 @@ internal sealed class SystemFile
     /// <summary>For a database: which engine it runs on, an id from town.yaml databaseEngines.</summary>
     public string? Engine { get; set; }
     public bool? External { get; set; }
-    public double? SlaP99Ms { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
     public ResourceThresholdsFile? Resources { get; set; }
     public ErrorThresholdsFile? Throttle { get; set; }
@@ -300,13 +324,12 @@ internal sealed class ThirdPartiesFile
     public List<VendorFile> Vendors { get; set; } = [];
 }
 
-internal sealed class VendorFile
+internal sealed class VendorFile : SlaLatencySetting
 {
     public string Id { get; set; } = "";
     public string? Name { get; set; }
     /// <summary>Ids of our systems that call this vendor. Its health is read from those calls.</summary>
     public List<string> CalledBy { get; set; } = [];
-    public double? SlaP99Ms { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
     /// <summary>Host names (and everything under them) that belong to this vendor, so a call to one is recognised as a vendor call by link discovery.</summary>
     public List<string> Domains { get; set; } = [];
@@ -317,7 +340,7 @@ internal sealed class VendorFile
 }
 
 /// <summary>One building on a vendor's island, and the addresses that mean a call to it.</summary>
-internal sealed class VendorServiceFile
+internal sealed class VendorServiceFile : SlaLatencySetting
 {
     /// <summary>Short id; the building's id is the vendor id, a dash and this.</summary>
     public string Id { get; set; } = "";
@@ -329,7 +352,6 @@ internal sealed class VendorServiceFile
     /// <summary>The telemetry names this service's own calls are recorded under (its telemetry role, for example AppRoleName in Azure). Link discovery reads their calls like those of a town system, so a service that calls town systems through the gateway is drawn calling them.</summary>
     public List<string> Roles { get; set; } = [];
     /// <summary>Overrides the vendor's own value.</summary>
-    public double? SlaP99Ms { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
 }
 

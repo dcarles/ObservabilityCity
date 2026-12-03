@@ -22,20 +22,20 @@ public class VendorIslandTests
 
     private const string ServicesA = """
         vendors:
-          - { id: ext.bureau, name: Credit bureau, calledBy: [aa.orders-api], slaP99Ms: 1500 }
+          - { id: ext.bureau, name: Credit bureau, calledBy: [aa.orders-api], slaLatencyMs: 1500 }
           - id: ext.shared
             name: Shared services
             internal: true
-            slaP99Ms: 800
+            slaLatencyMs: 800
             services:
               - { id: credit, name: Credit, match: [{ host: shared.a.example.test, path: '^/credit' }] }
-              - { id: identity, name: Identity, match: [{ host: shared.a.example.test, path: '^/identity' }, { host: id.a.example.test }], slaP99Ms: 300 }
+              - { id: identity, name: Identity, match: [{ host: shared.a.example.test, path: '^/identity' }, { host: id.a.example.test }], slaLatencyMs: 300 }
         """;
 
     // Town B writes the same two services with other hosts, no path on one of them and a declared caller.
     private const string ServicesB = """
         vendors:
-          - { id: ext.bureau, name: Credit bureau, calledBy: [aa.orders-api], slaP99Ms: 1500 }
+          - { id: ext.bureau, name: Credit bureau, calledBy: [aa.orders-api], slaLatencyMs: 1500 }
           - id: ext.shared
             name: Shared services
             internal: true
@@ -91,7 +91,7 @@ public class VendorIslandTests
 
         Assert.Equal(["ext.shared-credit", "ext.shared-identity"], shared.Select(v => v.Node.Id));
         Assert.All(shared, v => { Assert.True(v.Internal); Assert.Equal("Shared services", v.IslandName); });
-        Assert.Equal([800.0, 300.0], shared.Select(v => v.Node.SlaP99Ms)); // a service may override the vendor's target
+        Assert.Equal([800.0, 300.0], shared.Select(v => v.Node.SlaLatencyMs)); // a service may override the vendor's target
         Assert.Equal(2, shared[1].Matches.Count);
         var bureau = town.Holder.Current.Vendors.Single(v => v.Node.Id == "ext.bureau");
         Assert.Null(bureau.IslandId); // a plain vendor stays its own island

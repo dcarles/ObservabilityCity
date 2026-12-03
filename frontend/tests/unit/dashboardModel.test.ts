@@ -82,7 +82,7 @@ describe('pillar cards', () => {
 
   it('never shows a pillar-level rate, error rate or latency', () => {
     const html = pillarHtml(buildDashboard(golden('bad-day'), ALL_TENANTS).pillars[1], ui())
-    expect(html).not.toMatch(/class="m"><span>(rps|Errors?|p99|Latency)/i)
+    expect(html).not.toMatch(/class="m"><span>(rps|Errors?|latency|Latency)/i)
   })
 
   it('grey (no data) never counts as healthy or as affected', () => {
@@ -117,7 +117,7 @@ describe('groups and rows', () => {
     const d = buildDashboard(s, ALL_TENANTS)
     const rows = d.pillars.flatMap((p) => p.groups.flatMap((g) => g.rows))
     const r = rows.find((x) => x.id === 'pay.payments-api')!
-    expect(r.p99).toBeNull()
+    expect(r.latencyMs).toBeNull()
     expect(r.cpu).toBeNull()
     expect(rows.filter((x) => x.type === 'DB').every((x) => x.rps === null)).toBe(true)
   })

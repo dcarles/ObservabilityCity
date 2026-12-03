@@ -108,14 +108,14 @@ public class LogsTabTests
 
         var asked = Assert.Single(rig.Source.Asked);
         Assert.Contains($"\"{rig.Role(api)}\"", asked.Query);
-        Assert.Contains($"> {api.SlaP99Ms}", asked.Query);
+        Assert.Contains($"> {api.SlaLatencyMs}", asked.Query);
         Assert.Contains("== \"api\"", asked.Query);
         Assert.Contains("\"4h\" == \"4h\"", asked.Query);
         Assert.Contains("datetime(2026-11-01T08:00:00Z) .. datetime(2026-11-01T12:00:00Z)", asked.Query);
         Assert.Equal(TimeSpan.FromHours(4), asked.To - asked.From);
         Assert.True(logs.Configured);
         Assert.Equal("4h", logs.Window);
-        Assert.Equal(api.SlaP99Ms, logs.SlowOverMs);
+        Assert.Equal(api.SlaLatencyMs, logs.SlowOverMs);
     }
 
     [Fact]

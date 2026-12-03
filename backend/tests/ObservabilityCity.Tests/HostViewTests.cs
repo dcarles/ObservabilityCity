@@ -83,7 +83,7 @@ public class HostViewTests : IDisposable
         Assert.Equal("Alpha", d.IslandName);
         Assert.Equal("pillars/aa.yaml", d.File);
         Assert.Contains(d.Calls, l => l.Id == "ext.bureau" && l.Kind == LinkKind.Vendor);
-        Assert.Equal(SettingLayer.App, d.Config.Single(c => c.Key == "slaP99Ms").Layer);
+        Assert.Equal(SettingLayer.App, d.Config.Single(c => c.Key == "slaLatencyMs").Layer);
     }
 
     [Fact]

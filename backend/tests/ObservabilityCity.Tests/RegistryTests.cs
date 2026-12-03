@@ -31,9 +31,9 @@ public class RegistryTests
         var registry = RegistryLoader.Load(TestPaths.Registry);
         RegistryNode Node(string id) => registry.AllNodes.Single(n => n.Id == id);
 
-        Assert.Equal(800, Node("ldg.ledger-api").SlaP99Ms); // system override
-        Assert.Equal(300, Node("ldg.posting-api").SlaP99Ms);  // pillar default for api
-        Assert.Equal(30000, Node("ldg.posting-worker").SlaP99Ms); // app default for worker
+        Assert.Equal(800, Node("ldg.ledger-api").SlaLatencyMs); // system override
+        Assert.Equal(300, Node("ldg.posting-api").SlaLatencyMs);  // pillar default for api
+        Assert.Equal(30000, Node("ldg.posting-worker").SlaLatencyMs); // app default for worker
         Assert.Equal(0.005, Node("ldg.ledger-db").ErrorAmber); // app default for db
     }
 

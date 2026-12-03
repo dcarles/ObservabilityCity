@@ -90,7 +90,7 @@ public class SourceSettingsTests
     {
         ["sum by (system) (rate(requests_total[5m]))"] = new Dictionary<string, double> { ["aa.orders-api"] = 12, ["bb.ledger-api"] = 4, ["nowhere.else"] = 9 },
         ["sum by (system) (rate(requests_failed[5m]))"] = new Dictionary<string, double> { ["aa.orders-api"] = 0.25 },
-        ["max by (system) (latency_p99_ms)"] = new Dictionary<string, double> { ["aa.orders-api"] = 180, ["bb.ledger-api"] = 40 },
+        ["max by (system) (latency_ms)"] = new Dictionary<string, double> { ["aa.orders-api"] = 180, ["bb.ledger-api"] = 40 },
     };
 
     private static AdapterCatalog Catalog(params IAdapterModule[] more) =>
@@ -106,7 +106,7 @@ public class SourceSettingsTests
             queries:
               rate: "sum by (system) (rate(requests_total[5m]))"
               errors: "sum by (system) (rate(requests_failed[5m]))"
-              latency: "max by (system) (latency_p99_ms)"
+              latency: "max by (system) (latency_ms)"
         signals: { requests: telemetry, errors: telemetry, latency: telemetry }
 
         """;
@@ -128,7 +128,7 @@ public class SourceSettingsTests
         var result = RegistryValidator.Validate(town.Path, Catalog());
 
         Assert.Equal(0, result.Errors);
-        Assert.Equal(new MetricStoreQueries("sum by (system) (rate(requests_total[5m]))", "sum by (system) (rate(requests_failed[5m]))", "max by (system) (latency_p99_ms)"), source.Typed);
+        Assert.Equal(new MetricStoreQueries("sum by (system) (rate(requests_total[5m]))", "sum by (system) (rate(requests_failed[5m]))", "max by (system) (latency_ms)"), source.Typed);
         Assert.Equal(["queries"], source.Settings.Keys);
         Assert.Equal(15, source.PollSeconds); // the core's keys stay the core's
         Assert.Equal(source.Typed, MetricStore.Settings.For(RegistryLoader.Load(town.Path).Environments.Single().Sources.Single())); // a town loaded without the module: read when the source starts
@@ -148,7 +148,7 @@ public class SourceSettingsTests
         var snapshot = new SnapshotBuilder(registry, state, new FakeTimeProvider(T0)) { Environment = "prod" }.Build();
 
         var api = snapshot.Groups.SelectMany(g => g.Nodes).Single(n => n.Id == "aa.orders-api");
-        Assert.Equal((12, 0.25, 180), (api.RequestsPerSecond, api.ErrorRate, api.P99Ms));
+        Assert.Equal((12, 0.25, 180), (api.RequestsPerSecond, api.ErrorRate, api.LatencyMs));
         Assert.Equal(4, snapshot.Groups.SelectMany(g => g.Nodes).Single(n => n.Id == "bb.ledger-api").RequestsPerSecond);
     }
 
@@ -161,10 +161,10 @@ public class SourceSettingsTests
         // a key of the source the module does not have
         { "    queries:", "    quries:", "    quries:", "environments/prod.yaml (line 7): unknown key 'quries'. Did you mean 'queries'?" },
         // a value of the wrong shape: the YAML reader's words, as for the core's own files
-        { "    queries:\n      rate: \"sum by (system) (rate(requests_total[5m]))\"\n      errors: \"sum by (system) (rate(requests_failed[5m]))\"\n      latency: \"max by (system) (latency_p99_ms)\"\n", "    queries: [rate]\n", "    queries: [rate]", "environments/prod.yaml (line 7): No node deserializer was able to deserialize the node into type" },
+        { "    queries:\n      rate: \"sum by (system) (rate(requests_total[5m]))\"\n      errors: \"sum by (system) (rate(requests_failed[5m]))\"\n      latency: \"max by (system) (latency_ms)\"\n", "    queries: [rate]\n", "    queries: [rate]", "environments/prod.yaml (line 7): No node deserializer was able to deserialize the node into type" },
         // something required missing: the module's own check, on the line of the key it is about
         { "      rate: \"sum by (system) (rate(requests_total[5m]))\"\n", "      rate: \" \"\n", "      rate:", "environments/prod.yaml: source 'telemetry' queries.rate is empty; give the query for the request rate" },
-        { "    queries:\n      rate: \"sum by (system) (rate(requests_total[5m]))\"\n      errors: \"sum by (system) (rate(requests_failed[5m]))\"\n      latency: \"max by (system) (latency_p99_ms)\"\n", "", "    kind: metricstore", "environments/prod.yaml: source 'telemetry' needs queries: rate, errors and latency" },
+        { "    queries:\n      rate: \"sum by (system) (rate(requests_total[5m]))\"\n      errors: \"sum by (system) (rate(requests_failed[5m]))\"\n      latency: \"max by (system) (latency_ms)\"\n", "", "    kind: metricstore", "environments/prod.yaml: source 'telemetry' needs queries: rate, errors and latency" },
     };
 
     [Theory]

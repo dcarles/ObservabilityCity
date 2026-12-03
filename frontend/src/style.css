@@ -82,12 +82,12 @@ button.on { background: var(--accent); color: #fff; border-color: var(--accent);
 .picker-results .hit span, #state-list .hit span { opacity: 0.6; font-size: 12px; }
 .picker-results .hit.active, .picker-results .hit:hover, #state-list .hit:hover { background: rgba(47, 125, 225, 0.12); }
 @media (max-width: 1700px) { .status .label { display: none; } #topbar .town { max-width: 150px; } }
-@media (max-width: 1500px) { .chip.time, .chip.p99 { display: none; } }
+@media (max-width: 1500px) { .chip.time, .chip.latency { display: none; } }
 @media (max-width: 1400px) { .chip.dlq, .status { display: none; } .chip { padding: 2px 4px; } }
 @media (max-width: 1300px) { #topbar { flex-wrap: wrap; } #topbar #topbar-right { overflow: visible; flex-wrap: wrap; } }
 @media (max-width: 1100px) { #topbar .brand { display: none; } }
 /* what is left out, one step at a time, when the bar is still too full on one line (fitTopBar adds the classes) */
-#topbar.fit-1 .chip.time, #topbar.fit-2 .chip.p99, #topbar.fit-3 .status, #topbar.fit-5 .chip.msgs, #topbar.fit-6 .chip.dlq { display: none; }
+#topbar.fit-1 .chip.time, #topbar.fit-2 .chip.latency, #topbar.fit-3 .status, #topbar.fit-5 .chip.msgs, #topbar.fit-6 .chip.dlq { display: none; }
 /* last: Wall, Dashboard and Day/Dusk move into the "⋯" menu (startMoreMenu), when even the tighter bar is not enough */
 #topbar.fit-7 #wall-button, #topbar.fit-7 #view-switch, #topbar.fit-7 #lighting { display: none; }
 #topbar.fit-7 #more-button { display: block; }

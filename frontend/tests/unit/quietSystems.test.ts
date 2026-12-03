@@ -10,7 +10,7 @@ import { healthyTown, withState } from './wall.testutil'
 // says so. The browser must not turn those zeros into a proud "0.00% errors, 0 ms".
 
 const nodeOf = (s: Snapshot, id: string): NodeSnapshot => s.groups.flatMap((g) => g.nodes).find((n) => n.id === id)!
-const quietTown = (id = 'ldg.ledger-api'): Snapshot => withState(healthyTown(), id, 'Healthy', { quiet: true, requestsPerSecond: 0.013, errorRate: 0, p99Ms: 0 })
+const quietTown = (id = 'ldg.ledger-api'): Snapshot => withState(healthyTown(), id, 'Healthy', { quiet: true, requestsPerSecond: 0.013, errorRate: 0, latencyMs: 0 })
 const label = (rows: { label: string; value: string }[], name: string) => rows.find((r) => r.label === name)?.value
 
 describe('a quiet system', () => {
@@ -26,23 +26,23 @@ describe('a quiet system', () => {
 
     expect(label(rows, 'Requests')).toBe('0.0/s')
     expect(label(rows, 'Errors')).toBe(QUIET_TEXT)
-    expect(label(rows, 'p99 / SLA')).toBe(QUIET_TEXT)
+    expect(label(rows, 'Latency / SLA')).toBe(QUIET_TEXT)
     expect(rows.find((r) => r.label === 'Errors')?.tone).toBe('')
   })
 
   it('shows real numbers for a system that is not quiet', () => {
-    const rows = overviewRows(nodeOf(withState(healthyTown(), 'ldg.ledger-api', 'Healthy', { requestsPerSecond: 12, errorRate: 0.004, p99Ms: 90 }), 'ldg.ledger-api'))
+    const rows = overviewRows(nodeOf(withState(healthyTown(), 'ldg.ledger-api', 'Healthy', { requestsPerSecond: 12, errorRate: 0.004, latencyMs: 90 }), 'ldg.ledger-api'))
 
     expect(label(rows, 'Errors')).toBe('0.40%')
-    expect(label(rows, 'p99 / SLA')).toContain('90 ms')
+    expect(label(rows, 'Latency / SLA')).toContain('90 ms')
   })
 
   it('says quiet on the service card instead of printing zero errors and latency', () => {
-    const base = { kind: 'Api' as const, unmonitored: false, absent: [], requestsPerSecond: 0.5, errorRate: 0, p99Ms: 0, tenants: null }
+    const base = { kind: 'Api' as const, unmonitored: false, absent: [], requestsPerSecond: 0.5, errorRate: 0, latencyMs: 0, tenants: null }
 
     expect(systemNumbers({ ...base, quiet: true })).toBe('Api · 0.5/s · quiet')
-    expect(systemNumbers({ ...base, quiet: false })).toBe('Api · 0.5/s · 0.00% errors · p99 0 ms')
-    expect(systemNumbers(base)).toBe('Api · 0.5/s · 0.00% errors · p99 0 ms') // a card made before the field existed
+    expect(systemNumbers({ ...base, quiet: false })).toBe('Api · 0.5/s · 0.00% errors · latency 0 ms')
+    expect(systemNumbers(base)).toBe('Api · 0.5/s · 0.00% errors · latency 0 ms') // a card made before the field existed
   })
 
   it('carries quiet into the service summary and stays healthy', () => {

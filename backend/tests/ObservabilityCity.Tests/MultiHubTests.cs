@@ -76,9 +76,9 @@ public class MultiHubTests
         var gateways = Group(s, "hub").Nodes.Where(n => n.Kind == NodeKind.Gateway).ToList();
 
         Assert.Equal(2, gateways.Count);
-        // the headline p99 is weighted over every request-serving building, both gateways among them
+        // the headline latency is weighted over every request-serving building, both gateways among them
         var serving = s.Groups.SelectMany(g => g.Nodes).Where(n => n.Kind is NodeKind.Api or NodeKind.Gateway).ToList();
-        Assert.Equal(serving.Sum(n => n.P99Ms * n.RequestsPerSecond) / serving.Sum(n => n.RequestsPerSecond), s.Totals.P99Ms, 6);
+        Assert.Equal(serving.Sum(n => n.LatencyMs * n.RequestsPerSecond) / serving.Sum(n => n.RequestsPerSecond), s.Totals.LatencyMs, 6);
         Assert.Equal(s.Groups.SelectMany(g => g.Nodes).Sum(n => n.RequestsPerSecond), s.Totals.RequestsPerSecond, 6);
     }
 

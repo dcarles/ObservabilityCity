@@ -45,7 +45,7 @@ public static class ReadingMerge
             requests?.Load ?? 0,
             requests?.RequestsPerSecond ?? 0,
             errors?.ErrorRate ?? 0,
-            latency?.P99Ms ?? 0,
+            latency?.LatencyMs ?? 0,
             cpu?.Cpu,
             memory?.Memory,
             utilisation?.Utilisation,

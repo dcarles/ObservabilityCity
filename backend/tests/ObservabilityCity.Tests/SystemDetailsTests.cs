@@ -25,10 +25,10 @@ public class SystemDetailsTests
     [Fact]
     public void A_value_in_the_systems_own_entry_comes_from_the_system()
     {
-        // ldg.ledger-api: slaP99Ms: 800 in its own entry
+        // ldg.ledger-api: slaLatencyMs: 800 in its own entry
         var d = SystemDetails.Of(Galactic, "ldg.ledger-api")!;
 
-        var sla = Setting(d, "slaP99Ms");
+        var sla = Setting(d, "slaLatencyMs");
         Assert.Equal("800 ms", sla.Value);
         Assert.Equal(SettingLayer.System, sla.Layer);
         Assert.Equal("pillars/ldg.yaml, this system", sla.Source);
@@ -37,8 +37,8 @@ public class SystemDetailsTests
     [Fact]
     public void A_value_the_system_leaves_out_comes_from_its_pillars_defaults_for_its_role()
     {
-        // ldg.statements-api has no slaP99Ms; pillars/ldg.yaml says defaults: api: { slaP99Ms: 300 }
-        var sla = Setting(SystemDetails.Of(Galactic, "ldg.statements-api")!, "slaP99Ms");
+        // ldg.statements-api has no slaLatencyMs; pillars/ldg.yaml says defaults: api: { slaLatencyMs: 300 }
+        var sla = Setting(SystemDetails.Of(Galactic, "ldg.statements-api")!, "slaLatencyMs");
 
         Assert.Equal("300 ms", sla.Value);
         Assert.Equal(SettingLayer.Pillar, sla.Layer);
@@ -73,7 +73,7 @@ public class SystemDetailsTests
 
         Assert.Equal(SettingLayer.System, layers["role"]);
         Assert.Equal(SettingLayer.System, layers["external"]); // external: true on the system
-        Assert.Equal(SettingLayer.System, layers["slaP99Ms"]);
+        Assert.Equal(SettingLayer.System, layers["slaLatencyMs"]);
         Assert.Equal(SettingLayer.App, layers["errors.red"]);
         Assert.Equal(SettingLayer.BuiltIn, layers["resources.red"]);
     }
@@ -101,7 +101,7 @@ public class SystemDetailsTests
 
         Assert.Equal("60 s", Setting(worker, "backlog.amber").Value);
         Assert.Equal("merchant-{tenant}-db", Setting(db, "tenantPattern").Value);
-        Assert.Equal("30 s", Setting(worker, "slaP99Ms").Value); // 30000 ms, said the short way
+        Assert.Equal("30 s", Setting(worker, "slaLatencyMs").Value); // 30000 ms, said the short way
     }
 
     [Fact]

@@ -26,10 +26,10 @@ public class ResourcesOffTests
 
     private static NodeSnapshot Node(Snapshot s) => s.Groups.SelectMany(g => g.Nodes).Single(n => n.Id == Db);
 
-    private static RegistryCopy Off(string line = "db:       { slaP99Ms: 100, errors: { amber: 0.005, red: 0.02 }, resources: off }")
+    private static RegistryCopy Off(string line = "db:       { slaLatencyMs: 100, errors: { amber: 0.005, red: 0.02 }, resources: off }")
     {
         var copy = new RegistryCopy(TestPaths.TenantsTown);
-        copy.Replace("defaults.yaml", "db:       { slaP99Ms: 100, errors: { amber: 0.005, red: 0.02 } }", line);
+        copy.Replace("defaults.yaml", "db:       { slaLatencyMs: 100, errors: { amber: 0.005, red: 0.02 } }", line);
         return copy;
     }
 
@@ -89,7 +89,7 @@ public class ResourcesOffTests
     [Fact]
     public void Any_other_word_than_off_is_an_error_naming_it()
     {
-        using var copy = Off("db:       { slaP99Ms: 100, errors: { amber: 0.005, red: 0.02 }, resources: never }");
+        using var copy = Off("db:       { slaLatencyMs: 100, errors: { amber: 0.005, red: 0.02 }, resources: never }");
 
         var e = Assert.Throws<RegistryException>(() => RegistryLoader.Load(copy.Path));
         Assert.Contains("resources must be { amber, red } or the word off", e.Message);
@@ -100,7 +100,7 @@ public class ResourcesOffTests
     {
         using (var ok = Off())
             Assert.DoesNotContain(RegistryValidator.Validate(ok.Path).Findings, f => f.Rule == "threshold");
-        using var bad = Off("db:       { slaP99Ms: 100, errors: { amber: 0.005, red: 0.02 }, resources: nope }");
+        using var bad = Off("db:       { slaLatencyMs: 100, errors: { amber: 0.005, red: 0.02 }, resources: nope }");
         var hit = Assert.Single(RegistryValidator.Validate(bad.Path).Findings, f => f.Severity == Severity.Error);
         Assert.Equal("defaults.yaml", hit.File);
         Assert.Equal(bad.LineOf("defaults.yaml", "resources: nope"), hit.Line);

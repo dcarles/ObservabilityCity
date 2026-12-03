@@ -366,11 +366,11 @@ test.describe('the dashboard view', () => {
     expect(zero).toBe('errok')
     const some = await withSnapshot<string>(page, `node('aa.orders-api').errorRate = 0.004`, cls('aa.orders-api', 'td:nth-child(3) span'))
     expect(some).toBe('err')
-    for (const [p99, want] of [[400, 'ok'], [95, 'warn'], [130, 'bad']] as const) {
-      const got = await withSnapshot<string>(page, `const n = node('aa.orders-api'); n.p99Ms = ${p99}; n.slaP99Ms = ${want === 'ok' ? 500 : 100}`, cls('aa.orders-api', 'td:nth-child(4) .lat'))
+    for (const [latency, want] of [[400, 'ok'], [95, 'warn'], [130, 'bad']] as const) {
+      const got = await withSnapshot<string>(page, `const n = node('aa.orders-api'); n.latencyMs = ${latency}; n.slaLatencyMs = ${want === 'ok' ? 500 : 100}`, cls('aa.orders-api', 'td:nth-child(4) .lat'))
       expect(got).toBe(`lat ${want}`)
     }
-    const sla = await withSnapshot<string>(page, `const n = node('aa.orders-api'); n.p99Ms = 400; n.slaP99Ms = 500`, `return document.querySelector('[data-pillar="aa"] tr.row[data-system="aa.orders-api"] .sla')?.textContent`)
+    const sla = await withSnapshot<string>(page, `const n = node('aa.orders-api'); n.latencyMs = 400; n.slaLatencyMs = 500`, `return document.querySelector('[data-pillar="aa"] tr.row[data-system="aa.orders-api"] .sla')?.textContent`)
     expect(sla).toBe('SLA 500 ms')
   })
 

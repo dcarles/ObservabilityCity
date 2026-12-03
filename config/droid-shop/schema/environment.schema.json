@@ -530,7 +530,7 @@
       "description": "What a system's Logs tab shows in a live town: 5xx requests, slow requests, warnings and errors, and exceptions, as four separate sections. Nothing is polled; the query runs only when the tab is opened and its answer is not kept. Without this block the tab says logs are not set up.",
       "properties": {
         "source": { "type": "string", "description": "The source (from sources) the logs are read from: one whose kind can read logs (on Azure, loganalytics). Its connection and login are used." },
-        "query": { "type": "string", "description": "The query, a template. {roles} stands for the system's telemetry name (double-quoted), {from} and {to} for the UTC bounds (ISO 8601), {window}, {windowSeconds}, {slaMs} (the system's p99 SLA) and {kind} (api, worker and so on); scope variables and {environment} work too. It returns one row for each kind of entry with the columns section (failed, slow, logs or exceptions), at and text; count, level, durationMs and result may be left out." },
+        "query": { "type": "string", "description": "The query, a template. {roles} stands for the system's telemetry name (double-quoted), {from} and {to} for the UTC bounds (ISO 8601), {window}, {windowSeconds}, {slaMs} (the system's latency SLA) and {kind} (api, worker and so on); scope variables and {environment} work too. It returns one row for each kind of entry with the columns section (failed, slow, logs or exceptions), at and text; count, level, durationMs and result may be left out." },
         "window": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[smhd]$", "description": "How far back it looks. Default 4h." },
         "links": {
           "type": "array",

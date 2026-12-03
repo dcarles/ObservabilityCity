@@ -49,7 +49,7 @@ export function stripModel(s: Snapshot): StripModel {
   const numbers: StripModel['numbers'] = [
     { label: 'req/s', value: formatRate(t.requestsPerSecond), tone: 'ok' },
     { label: 'errors', value: `${(t.errorRate * 100).toFixed(1)}%`, tone: t.errorRate >= 0.05 ? 'bad' : t.errorRate >= 0.01 ? 'warn' : 'ok' },
-    { label: 'p99', value: formatMs(t.p99Ms), tone: 'ok' },
+    { label: 'latency', value: formatMs(t.latencyMs), tone: 'ok' },
     { label: 'DLQ', value: formatCount(t.deadLetters), tone: t.deadLetters > 0 ? 'bad' : 'ok' },
   ]
   return {

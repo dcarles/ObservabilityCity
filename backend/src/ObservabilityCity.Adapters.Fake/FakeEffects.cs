@@ -6,7 +6,7 @@ public enum FakeEffectKind
     Traffic,
     /// <summary>Error rate raised to 3% + 30% x intensity.</summary>
     Errors,
-    /// <summary>p99 multiplied by 1 + 9 x intensity.</summary>
+    /// <summary>latency multiplied by 1 + 9 x intensity.</summary>
     Latency,
     /// <summary>Share of instances that are unhealthy (0 to 1).</summary>
     UnhealthyInstances,

@@ -30,7 +30,7 @@ public class DegradedRuleCaseTests
         ["job-failed"] = (Worker, r => r with { Jobs = [new JobReading("nightly", null, r.At, false, r.At.AddHours(1)), new JobReading("hourly", null, r.At, true, r.At.AddHours(1))] }), // one of two fails: all of them failing is red
         ["job-late"] = (Worker, r => r with { Jobs = [new JobReading("nightly", null, null, null, r.At.AddHours(-2))] }),
         ["error-rate"] = (Api, r => r with { ErrorRate = 0.5 }),
-        ["p99"] = (Api, r => r with { P99Ms = 5000 }),
+        ["latency"] = (Api, r => r with { LatencyMs = 5000 }),
         ["instances"] = (Api, r => r with { InstancesHealthy = 1 }),
         ["cpu"] = (Api, r => r with { Cpu = 0.9 }),
         ["memory"] = (Api, r => r with { Memory = 0.9 }),

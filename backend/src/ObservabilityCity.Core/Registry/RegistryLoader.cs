@@ -38,7 +38,7 @@ public static partial class RegistryLoader
     private static readonly string[] KnownKeys =
     [
         "id", "name", "groupLabel", "topology", "expectedWarnings", "ringCapacity", "databaseEngines", "partLabel", "engine", "type", "rule", "file", "pillar", "displayName", "color", "external", "defaults", "systems", "resources",
-        "externalCallers", "islands", "role", "service", "slaP99Ms", "errors", "resources", "throttle", "backlog", "calls", "aliases",
+        "externalCallers", "islands", "role", "service", "slaLatencyMs", "errors", "resources", "throttle", "backlog", "calls", "aliases",
         "amber", "red", "vendors", "calledBy", "gatewayCalls", "messaging", "topics", "subscriptions", "topic", "consumer",
         "tenantPattern", "order", "default", "sources", "kind", "connection", "tenants", "exclude", "environments", "fake", "undeclaredTenants",
         "signals", "credentials", "credential", "pollSeconds", "timeoutSeconds", "lateAfterSeconds", "tenantId", "clientId", "clientSecretEnv",
@@ -49,7 +49,7 @@ public static partial class RegistryLoader
     // Last resort when defaults.yaml is missing or silent about a role.
     private static readonly RoleDefaultsFile BuiltIn = new()
     {
-        SlaP99Ms = 1000,
+        SlaLatencyMs = 1000,
         Errors = new ErrorThresholdsFile { Amber = 0.01, Red = 0.05 },
         Resources = new ResourceThresholdsFile { Amber = 0.80, Red = 0.95 },
         Throttle = new ErrorThresholdsFile { Amber = 0.001, Red = 0.02 },
@@ -262,8 +262,8 @@ public static partial class RegistryLoader
         {
             // a vendor with services is one island with a building for each; without them it is one building
             List<(string Id, string? Name, List<string> CalledBy, double? Sla, ErrorThresholdsFile? Errors, IReadOnlyList<VendorMatch> Matches, IReadOnlyList<string> Roles, bool Service)> units = v.Services.Count == 0
-                ? [(Id: v.Id, Name: v.Name, CalledBy: v.CalledBy, Sla: v.SlaP99Ms, Errors: v.Errors, Matches: (IReadOnlyList<VendorMatch>)[], Roles: (IReadOnlyList<string>)[], Service: false)]
-                : v.Services.Select(s => (Id: v.Id + "-" + s.Id, Name: (string?)(s.Name ?? s.Id), CalledBy: s.CalledBy, Sla: s.SlaP99Ms ?? v.SlaP99Ms, Errors: s.Errors ?? v.Errors,
+                ? [(Id: v.Id, Name: v.Name, CalledBy: v.CalledBy, Sla: v.SlaLatencyMs, Errors: v.Errors, Matches: (IReadOnlyList<VendorMatch>)[], Roles: (IReadOnlyList<string>)[], Service: false)]
+                : v.Services.Select(s => (Id: v.Id + "-" + s.Id, Name: (string?)(s.Name ?? s.Id), CalledBy: s.CalledBy, Sla: s.SlaLatencyMs ?? v.SlaLatencyMs, Errors: s.Errors ?? v.Errors,
                     Matches: (IReadOnlyList<VendorMatch>)s.Match.Select(m => new VendorMatch(m.Host, m.Path)).ToList(), Roles: (IReadOnlyList<string>)s.Roles.Select(r => r.Trim()).Where(r => r.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), Service: true)).ToList();
             if (v.Services.Count > 0 && v.CalledBy.Count > 0) Problem($"third-parties.yaml: '{v.Id}' has services, so calledBy goes on each service, not on the vendor");
             foreach (var s in v.Services)
@@ -278,7 +278,7 @@ public static partial class RegistryLoader
             }
             foreach (var u in units)
             {
-                var node = ToNode(new SystemFile { Id = u.Id, Name = u.Name, Role = "api", SlaP99Ms = u.Sla, Errors = u.Errors }, RegistryVendor.GroupId,
+                var node = ToNode(new SystemFile { Id = u.Id, Name = u.Name, Role = "api", SlaLatencyMs = u.Sla, Errors = u.Errors }, RegistryVendor.GroupId,
                     "third-parties.yaml", RegistryVendor.GroupId, defaults, new DefaultsFile(), false, new Dictionary<string, string>(), ids, aliases, errors);
                 if (node is null) continue;
                 var calledBy = new List<string>();
@@ -408,7 +408,9 @@ public static partial class RegistryLoader
         }
         catch (YamlDotNet.Core.YamlException e)
         {
-            var text = (e.InnerException ?? e).Message;
+            var inner = e.InnerException ?? e;
+            while (inner is System.Reflection.TargetInvocationException { InnerException: { } deeper }) inner = deeper; // a setting that refuses its value, read through reflection
+            var text = inner.Message;
             var at = e.Start.Line > 0 ? $" (line {e.Start.Line})" : "";
             if (UnknownKey.Match(text) is { Success: true } m)
             {

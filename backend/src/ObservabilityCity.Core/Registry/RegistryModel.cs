@@ -225,7 +225,7 @@ public sealed record RegistryNode(
     NodeKind Kind,
     string? Service,
     bool External,
-    double SlaP99Ms,
+    double SlaLatencyMs,
     double ErrorAmber,
     double ErrorRed,
     double ResourceAmber,
@@ -291,7 +291,7 @@ public sealed record RegistryNode(
     /// <summary>The registry file the system is declared in (ldg.yaml, hub.yaml, third-parties.yaml).</summary>
     public string SourceFile { get; init; } = "";
 
-    /// <summary>For each setting (slaP99Ms, errors.amber, ...) which layer its value came from. Empty for a node made in code.</summary>
+    /// <summary>For each setting (slaLatencyMs, errors.amber, ...) which layer its value came from. Empty for a node made in code.</summary>
     public IReadOnlyDictionary<string, SettingOrigin> Origins { get; init; } = new Dictionary<string, SettingOrigin>();
 }
 

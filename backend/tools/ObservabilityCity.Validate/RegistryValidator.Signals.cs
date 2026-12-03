@@ -62,8 +62,8 @@ public static partial class RegistryValidator
             c.Error(file, RawYaml.Line(at), "threshold", $"{owner}: {message}");
         }
 
-        if (RawYaml.Get(block, "slaP99Ms") is { } sla && RawYaml.Number(sla) is not > 0)
-            Err(sla, $"slaP99Ms must be a number above 0 (milliseconds), not '{RawYaml.Str(sla)}'.");
+        if (RawYaml.Get(block, "slaLatencyMs") is { } sla && RawYaml.Number(sla) is not > 0)
+            Err(sla, $"slaLatencyMs must be a number above 0 (milliseconds), not '{RawYaml.Str(sla)}'.");
 
         foreach (var name in Blocks)
         {

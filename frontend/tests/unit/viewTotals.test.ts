@@ -44,12 +44,12 @@ describe('the share of the traffic', () => {
 })
 
 describe('the totals when some tenants are followed', () => {
-  it('show their share of the requests and leave errors, p99, dead letters and incidents as they are', () => {
+  it('show their share of the requests and leave errors, latency, dead letters and incidents as they are', () => {
     const t = viewTotals(staging, view(['borealis']))
 
     expect(t.requestsPerSecond).toBeCloseTo(staging.totals.requestsPerSecond * 0.482, 0)
     expect(t.errorRate).toBe(staging.totals.errorRate)
-    expect(t.p99Ms).toBe(staging.totals.p99Ms)
+    expect(t.latencyMs).toBe(staging.totals.latencyMs)
     expect(t.deadLetters).toBe(staging.totals.deadLetters)
     expect(t.incidents).toBe(staging.totals.incidents)
   })

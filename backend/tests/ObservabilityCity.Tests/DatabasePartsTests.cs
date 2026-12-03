@@ -333,7 +333,7 @@ public class DatabasePartsTests
     private static async Task<Snapshot> Demo(string target, params string[] parts)
     {
         using var copy = new RegistryCopy(TestPaths.TenantsTown);
-        copy.ReplaceLine("fake.yaml", "aa.orders-db:", $"aa.orders-db:           {{ rps: 100, p99Ms: 20, minInstances: 2, perInstanceRps: 120, parts: [{string.Join(", ", parts)}] }}");
+        copy.ReplaceLine("fake.yaml", "aa.orders-db:", $"aa.orders-db:           {{ rps: 100, latencyMs: 20, minInstances: 2, perInstanceRps: 120, parts: [{string.Join(", ", parts)}] }}");
         var registry = RegistryLoader.Load(copy.Path).ForEnvironment("prod");
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
         var fake = new FakeSource(FakeProfiles.Load(copy.Path), new FakeOptions(), clock) { Calm = true };

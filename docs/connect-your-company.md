@@ -283,7 +283,7 @@ To try rules without Azure, keep a recording in the town folder, `{ "subscriptio
 | `pollSeconds`, `timeoutSeconds` | 30 and 20 suit it; the query summarises, so keep it short in time |
 | Fills | `requests`, `errors` and `latency` of every api, worker, gateway and cron system that has a telemetry name (point `signals: { requests: ..., errors: ..., latency: ... }` at it) |
 
-One query serves the whole environment. The template may use `{window}` (`5m`), `{windowSeconds}` (`300`), `{roles}` (the telemetry names of the systems asked about, as `"A", "B"`), `{environment}` and the variables of `scope.variables`. It must return one row per telemetry name with the columns `role`, `calls` and, if you have them, `errors` and `latencyMs` (any order and case; extra columns are ignored). `calls` and `errors` are counts over the window; `latencyMs` is the latency you want compared with `slaP99Ms`, an average if that is all you have. Two towns can send entirely different queries (another table, another metric name, another status property) and show the same town:
+One query serves the whole environment. The template may use `{window}` (`5m`), `{windowSeconds}` (`300`), `{roles}` (the telemetry names of the systems asked about, as `"A", "B"`), `{environment}` and the variables of `scope.variables`. It must return one row per telemetry name with the columns `role`, `calls` and, if you have them, `errors` and `latencyMs` (any order and case; extra columns are ignored). `calls` and `errors` are counts over the window; `latencyMs` is the latency you want compared with `slaLatencyMs`, an average if that is all you have. Two towns can send entirely different queries (another table, another metric name, another status property) and show the same town:
 
 ```yaml
 sources:
@@ -299,7 +299,7 @@ signals: { requests: telemetry, errors: telemetry, latency: telemetry }
 
 Use unsampled metrics (pre-aggregated span metrics), never a table that sampling thins out: a sampled count makes both the rate and the error share wrong. A system the answer has no row for made no calls in the window, which is reported as zero calls, not as unknown. Databases, caches and brokers are not asked (they have no span metrics) and keep the colour their other sources give them.
 
-**Quiet.** A system with fewer calls in the window than its `minCalls` is *quiet*: its rate is shown, but its error share and latency are left out, and it is never amber because of them, since an error share on 3 calls means nothing. Set `minCalls` in `defaults.yaml` per role, in a pillar's `defaults`, or on one system; it counts at least 1, so a window with no calls is always quiet. The inspector's Errors and p99 rows say *quiet: too few calls to judge*, the service card says *quiet*, and the Config tab shows the minimum and which file it came from. A source that does not count calls never makes a system quiet.
+**Quiet.** A system with fewer calls in the window than its `minCalls` is *quiet*: its rate is shown, but its error share and latency are left out, and it is never amber because of them, since an error share on 3 calls means nothing. Set `minCalls` in `defaults.yaml` per role, in a pillar's `defaults`, or on one system; it counts at least 1, so a window with no calls is always quiet. The inspector's Errors and latency rows say *quiet: too few calls to judge*, the service card says *quiet*, and the Config tab shows the minimum and which file it came from. A source that does not count calls never makes a system quiet.
 
 To try a query's shape offline, keep a recorded answer in the town folder (`{ "tables": [ { "columns": [ { "name": "role" }, ... ], "rows": [ [ "Name", 120, 3, 85.5 ] ] } ] }`, the shape the API returns) and point the source at it with `file:`. `scope-town-a` and `scope-town-b` do this with two different queries.
 
@@ -462,7 +462,7 @@ A system's inspector has a Logs tab. In a live town it is empty of everything un
 The query is yours (which table, which columns, which status counts as a failure). It returns one row for each kind of entry, already grouped by the store, with a `section` column saying which of four lists it belongs to:
 
 - `failed`: requests that answered with a 5xx.
-- `slow`: requests over the system's own latency line, passed to the query as `{slaMs}` (the `slaP99Ms` of the defaults cascade).
+- `slow`: requests over the system's own latency line, passed to the query as `{slaMs}` (the `slaLatencyMs` of the defaults cascade).
 - `logs`: warnings and errors, including start-up.
 - `exceptions`: exceptions.
 

@@ -108,7 +108,8 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 <!-- file: RoleDefaultsFile -->
 | Key | Required | Default | Meaning |
 |---|---|---|---|
-| `slaP99Ms` | no | `1000` | The 99th-percentile latency (ms) the role should stay under. |
+| `slaLatencyMs` | no | `1000` | The latency (ms) the role should stay under. It is compared with the `latencyMs` the source reports for the system (an average if that is all the source has). |
+| `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
 | `errors` | no | `0.01` / `0.05` | `amber` and `red` share of failed requests (0 to 1). |
 | `resources` | no | `0.80` / `0.95` | `amber` and `red` for CPU, memory or a data store's utilisation (0 to 1), or the word `off` to show them without ever judging them (see below). |
 | `throttle` | no | `0.001` / `0.02` | `amber` and `red` for the share of throttled requests (0 to 1). |
@@ -196,7 +197,8 @@ One island. The file name is the group id. `pillars/` is the older name of the f
 | `tenantPattern` | no | none | For a store with one database per tenant: its name with `{tenant}` where the tenant id goes. |
 | `engine` | no | none | For a database (`role: db`): the engine it runs on, an id from `databaseEngines` in `town.yaml`. |
 | `external` | no | the pillar's `external` | The system belongs to someone outside the company. |
-| `slaP99Ms` | no | role default | Latency target for this system. |
+| `slaLatencyMs` | no | role default | Latency target for this system. |
+| `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
 | `errors` | no | role default | Error thresholds. |
 | `resources` | no | role default | Resource thresholds. |
 | `throttle` | no | role default | Throttling thresholds. |
@@ -289,7 +291,8 @@ A function's jobs are found in its logs, and nothing in the logs says which serv
 | `id` | yes | | Vendor id. |
 | `name` | no | the id | Name shown. |
 | `calledBy` | yes, unless the vendor has `services` | | Ids of our systems that call it. Its health is read from those calls. |
-| `slaP99Ms` | no | none | Latency target. |
+| `slaLatencyMs` | no | none | Latency target. |
+| `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
 | `errors` | no | none | Error thresholds. |
 | `domains` | no | none | Host names (and everything under them) that belong to this vendor. Link discovery recognises a call to one as a vendor call instead of reporting it as unresolved. |
 | `internal` | no | false | The company's own services outside the monitored platform, not a third party. The island and its buildings carry an "internal" label. |
@@ -303,7 +306,8 @@ A function's jobs are found in its logs, and nothing in the logs says which serv
 | `match` | yes | | The addresses that mean a call to this service: entries with a `host` and an optional `path`. A call matching any entry belongs to it; the first service that matches wins. Link discovery draws the callers it finds from those calls. |
 | `calledBy` | no | none | Ids of our systems that call it, besides the ones link discovery finds. |
 | `roles` | no | none | The telemetry names this service's own calls are recorded under (list every instance name). Link discovery reads their calls like those of a town system: calls through the gateway are resolved by the same `links.rules`, drawn from this building to the town system, taken out of that system's outside traffic, and driven by cars from this island through the airport and the hub gateway. For hub-and-spoke towns with a gateway. |
-| `slaP99Ms` | no | the vendor's | Latency target. |
+| `slaLatencyMs` | no | the vendor's | Latency target. |
+| `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
 | `errors` | no | the vendor's | Error thresholds. |
 
 <!-- file: VendorMatchFile -->
@@ -600,13 +604,13 @@ What the API explorer shows in a live town: the APIs a gateway publishes, their 
 | `cacheFor` | no | `1h` | How long a read is kept before it is read again. |
 
 ### logs
-What a system's Logs tab shows in a live town. Nothing is polled: when someone opens the tab, one query for that system's telemetry name goes to the named source, over the last `window`, and the answer is not kept. It never affects health. The tab has four separate sections so a flood in one never hides another: 5xx requests, slow requests (over the system's own `slaP99Ms`), warnings and errors, and exceptions. Repeats are one line with a count, newest first. A worker, a function or anything else that does not answer requests gets only the logs and exceptions sections. A demo town makes its own entries and needs none of this.
+What a system's Logs tab shows in a live town. Nothing is polled: when someone opens the tab, one query for that system's telemetry name goes to the named source, over the last `window`, and the answer is not kept. It never affects health. The tab has four separate sections so a flood in one never hides another: 5xx requests, slow requests (over the system's own `slaLatencyMs`), warnings and errors, and exceptions. Repeats are one line with a count, newest first. A worker, a function or anything else that does not answer requests gets only the logs and exceptions sections. A demo town makes its own entries and needs none of this.
 
 <!-- file: LogsFile -->
 | Key | Required | Default | Meaning |
 |---|---|---|---|
 | `source` | yes | | Name of a source of this file whose kind can read logs (with the Azure adapter, a `loganalytics` source). Its connection and login are used. The adapter of each kind says what its sources can do; `validate` names the kinds that can. |
-| `query` | yes | | The query to send, a template. Holes: `{roles}` (the system's telemetry name, double-quoted), `{from}` and `{to}` (UTC, ISO 8601), `{window}` (for example `4h`), `{windowSeconds}`, `{slaMs}` (the system's own p99 SLA), `{kind}` (`api`, `worker` and so on), `{environment}` and your `scope.variables`. It returns one row for each kind of entry with the columns `section` (`failed`, `slow`, `logs` or `exceptions`), `at` (the newest time) and `text`; `count` (default 1), `level` (`info`, `warn` or `error`, or a number where 2 is a warning and 3 and up an error), `durationMs` and `result` (a status code, say) may be left out. The store does the grouping; no raw rows come back, and none are cut off. |
+| `query` | yes | | The query to send, a template. Holes: `{roles}` (the system's telemetry name, double-quoted), `{from}` and `{to}` (UTC, ISO 8601), `{window}` (for example `4h`), `{windowSeconds}`, `{slaMs}` (the system's own latency SLA), `{kind}` (`api`, `worker` and so on), `{environment}` and your `scope.variables`. It returns one row for each kind of entry with the columns `section` (`failed`, `slow`, `logs` or `exceptions`), `at` (the newest time) and `text`; `count` (default 1), `level` (`info`, `warn` or `error`, or a number where 2 is a warning and 3 and up an error), `durationMs` and `result` (a status code, say) may be left out. The store does the grouping; no raw rows come back, and none are cut off. |
 | `window` | no | `4h` | How far back it looks, for example `30m`. |
 | `links` | no | none | Links in the header of a section that open the telemetry store's own search already filtered to the system, 0 to n, each `{ name, section, resources, url }`. `section` is `failed`, `slow`, `logs` or `exceptions`; `resources` names a `scope.assets` rule, and each resource it finds gets its own link (its name is added to the link's name when there is more than one). The url starts with `https://` (or `http://`) written out and may use `{resourceId}`, `{resourceIdTwice}` (the id percent-encoded twice, for portals that nest it), `{resourceName}`, `{role}`, `{from}`, `{to}`, `{windowMs}`, `{environment}` and your `scope.variables`; every value is percent-encoded. |
 

@@ -4,7 +4,7 @@ displayName: Open Banking
 color: "#2ec4b6"
 external: true
 defaults:
-  api: { slaP99Ms: 600 }
+  api: { slaLatencyMs: 600 }
 systems:
   - { id: obk.consents-api, service: consents, name: Consents API, role: api, calls: [obk.consents-db, obk.tokens-cache] }
   - { id: obk.consents-db, service: consents, name: Consents DB, role: db, engine: sqlserver }

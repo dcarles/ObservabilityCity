@@ -5,7 +5,7 @@ pillar: reg
 displayName: Regulatory Reporting
 color: "#6d9dc5"
 defaults:
-  api: { slaP99Ms: 1500 }
+  api: { slaLatencyMs: 1500 }
 systems:
   - { id: reg.reports-api, service: reporting, name: Reports API, role: api, external: true, calls: [hub.customer-db, hub.reference-db, reg.rules-cache] }
   - { id: reg.rules-cache, service: reporting, name: Rules cache, role: cache }

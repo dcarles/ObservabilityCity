@@ -16,7 +16,7 @@ public sealed record NodeReading(
     double Load,
     double RequestsPerSecond,
     double ErrorRate,
-    double P99Ms,
+    double LatencyMs,
     double? Cpu = null,
     double? Memory = null,
     double? Utilisation = null,

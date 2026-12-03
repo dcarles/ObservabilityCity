@@ -3,7 +3,7 @@ pillar: fra
 displayName: Fraud
 color: "#e0566e"
 defaults:
-  api: { slaP99Ms: 250 }
+  api: { slaLatencyMs: 250 }
 systems:
   - { id: fra.screening-api, service: screening, name: Screening API, role: api, external: true, calls: [fra.screening-db, fra.rules-cache, fra.cases-api] }
   - { id: fra.screening-worker, service: screening, name: Screening worker, role: worker, calls: [fra.screening-db] }

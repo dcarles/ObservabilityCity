@@ -31,8 +31,8 @@ public class InstancesTests
     private static Inventory Recorded(string folder) => ResourceGraphInventory.FromRecording(File.ReadAllText(Path.Combine(folder, "inventory.json")));
     private static Resolution Resolved(string folder) => ScopeResolver.Resolve(Prod(folder), Recorded(folder));
 
-    private static NodeReading Reading(DateTimeOffset? at = null, bool up = true, int instances = 0, double rps = 0, double errors = 0, double p99 = 0, double? cpu = null) =>
-        new(at ?? T0, up, instances, instances, 0.5, rps, errors, p99, cpu);
+    private static NodeReading Reading(DateTimeOffset? at = null, bool up = true, int instances = 0, double rps = 0, double errors = 0, double latency = 0, double? cpu = null) =>
+        new(at ?? T0, up, instances, instances, 0.5, rps, errors, latency, cpu);
 
     // ---- counting ----
 
@@ -325,7 +325,7 @@ public class InstancesTests
         var bySource = new Dictionary<string, NodeReading>
         {
             ["inventory"] = Reading(instances: 3, rps: 99, errors: 0.9),
-            ["telemetry"] = Reading(instances: 0, rps: 12, errors: 0.02, p99: 140),
+            ["telemetry"] = Reading(instances: 0, rps: 12, errors: 0.02, latency: 140),
             ["platform"] = Reading(cpu: 0.7),
         };
 
@@ -335,7 +335,7 @@ public class InstancesTests
         Assert.Equal(3, merged.InstancesHealthy);
         Assert.Equal(12, merged.RequestsPerSecond);
         Assert.Equal(0.02, merged.ErrorRate);
-        Assert.Equal(140, merged.P99Ms);
+        Assert.Equal(140, merged.LatencyMs);
         Assert.Equal(0.7, merged.Cpu);
         Assert.Null(merged.Memory.HasValue ? 1 : null);
     }
@@ -392,7 +392,7 @@ public class InstancesTests
         var time = new FakeTimeProvider(T0);
         var state = new LatestState();
         state.Update("inventory", await Source(TownA, time).PollAsync(registry, CancellationToken.None));
-        state.Update("telemetry", new Dictionary<string, NodeReading> { ["aa.orders-api"] = Reading(at: T0, rps: 12, errors: 0.001, p99: 20) });
+        state.Update("telemetry", new Dictionary<string, NodeReading> { ["aa.orders-api"] = Reading(at: T0, rps: 12, errors: 0.001, latency: 20) });
 
         var snapshot = new SnapshotBuilder(registry, state, time) { Environment = "prod" }.Build();
 

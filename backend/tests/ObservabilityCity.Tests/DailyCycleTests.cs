@@ -22,7 +22,7 @@ public class DailyCycleTests
         {
             // the orders API is given room to scale: at 200 requests a second it needs from 4 or 5 instances (floors) at night to 8 at the peak
             var profiles = FakeProfiles.Load(TestPaths.MiniTown).ToDictionary(p => p.Key, p => p.Value);
-            profiles["aa.orders-api"] = new FakeProfile { Rps = 200, PerInstanceRps = 40, MinInstances = 1, MaxInstances = 24, P99Ms = 200 };
+            profiles["aa.orders-api"] = new FakeProfile { Rps = 200, PerInstanceRps = 40, MinInstances = 1, MaxInstances = 24, LatencyMs = 200 };
             Fake = new FakeSource(profiles, new FakeOptions { DayLengthSeconds = dayLength }, Clock);
             Builder = new SnapshotBuilder(Registry, State, Clock) { StaleAfter = TimeSpan.FromSeconds(3), DayFraction = () => Fake.DayFraction };
         }

@@ -3,7 +3,7 @@ pillar: acc
 displayName: Accounts
 color: "#4dc3c9"
 defaults:
-  api: { slaP99Ms: 400 }
+  api: { slaLatencyMs: 400 }
 systems:
   - { id: acc.accounts-api, service: accounts, name: Accounts API, role: api, external: true, calls: [acc.accounts-db, acc.accounts-cache, acc.limits-api], gatewayCalls: [ldg.ledger-api] }
   - { id: acc.accounts-worker, service: accounts, name: Accounts worker, role: worker, calls: [acc.accounts-db] }

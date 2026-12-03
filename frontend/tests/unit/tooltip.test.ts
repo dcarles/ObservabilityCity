@@ -10,7 +10,7 @@ describe('the building tooltip', () => {
     const el = { hidden: true, innerHTML: '', offsetWidth: 100, offsetHeight: 50, style: {} as Record<string, string> }
     vi.stubGlobal('document', { getElementById: () => el })
     vi.stubGlobal('window', { innerWidth: 1000, innerHeight: 800 })
-    const node = { id: 'aa.<i>x</i>', name: '<b>x</b><img src=x onerror=alert(1)>', state: 'Healthy', absent: [], quiet: false, engine: null, tenants: null, instancesHealthy: 1, instancesTotal: 1, requestsPerSecond: 1, errorRate: 0, errorAmber: 0.01, errorRed: 0.05, p99Ms: 10, slaP99Ms: 100, load: 0.1 } as unknown as NodeSnapshot
+    const node = { id: 'aa.<i>x</i>', name: '<b>x</b><img src=x onerror=alert(1)>', state: 'Healthy', absent: [], quiet: false, engine: null, tenants: null, instancesHealthy: 1, instancesTotal: 1, requestsPerSecond: 1, errorRate: 0, errorAmber: 0.01, errorRed: 0.05, latencyMs: 10, slaLatencyMs: 100, load: 0.1 } as unknown as NodeSnapshot
 
     showTooltip(node, 10, 10)
 

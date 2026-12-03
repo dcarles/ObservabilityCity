@@ -412,9 +412,9 @@ export class CarSystem {
         if (!c.committed && c.dist >= c.plan.decision) c.committed = true
         if (c.stage === 'there' && c.dist >= c.total) {
           const n = c.plan.route.dest.node
-          const ratio = n && n.slaP99Ms > 0 ? n.p99Ms / n.slaP99Ms : 0
+          const ratio = n && n.slaLatencyMs > 0 ? n.latencyMs / n.slaLatencyMs : 0
           c.stage = 'serving'
-          // time at the door is the latency: brief inside the SLA, longer as p99 passes it. Failed requests are turned away after a short stop.
+          // time at the door is the latency: brief inside the SLA, longer as latency passes it. Failed requests are turned away after a short stop.
           c.timer = c.failed ? FAIL_HOLD : Math.min(6, 0.3 + 1.6 * Math.max(0, ratio - 0.5))
         }
       } else if (c.stage === 'back' && c.dist >= c.total - 2.5 && c.fade < 0) {
@@ -448,7 +448,7 @@ export class CarSystem {
         this.flags.setMatrixAt(flagN++, this.m)
       }
       const n = c.plan.route.dest.node
-      const slow = !!n && n.slaP99Ms > 0 && n.p99Ms > n.slaP99Ms
+      const slow = !!n && n.slaLatencyMs > 0 && n.latencyMs > n.slaLatencyMs
       if (blink && slow && c.committed && c.stage !== 'back' && (c.stage === 'serving' || c.speed < 0.4)) {
         for (const side of [-0.4, 0.4]) {
           const p = new THREE.Vector3(side * c.dz, 0.95, -side * c.dx).add(this.pos)
@@ -689,17 +689,17 @@ export class CarSystem {
     return { visible: mk.sprite.visible, honk: honk === 'true', waiting: Number(hidden) || 0 }
   }
 
-  /** The "+N waiting" and "!" bubble over a bay. N is the requests in flight (rate times typical latency) that the lane has no room to draw, and "!" shows when p99 is well past the SLA. */
+  /** The "+N waiting" and "!" bubble over a bay. N is the requests in flight (rate times typical latency) that the lane has no room to draw, and "!" shows when latency is well past the SLA. */
   private updateMarkers(): void {
     for (const plan of this.plans) {
       const n = plan.route.dest.node
-      const honk = !!n && n.slaP99Ms > 0 && n.p99Ms > n.slaP99Ms * 1.5 && this.cars.some((c) => c.plan.route.dest === plan.route.dest && c.committed && c.stage !== 'back')
+      const honk = !!n && n.slaLatencyMs > 0 && n.latencyMs > n.slaLatencyMs * 1.5 && this.cars.some((c) => c.plan.route.dest === plan.route.dest && c.committed && c.stage !== 'back')
       // The "!" goes up as soon as a car is stuck behind a slow system, whether or not the lane has filled yet; the bubble is made on demand.
       const mk = honk ? this.markerFor(plan) : this.markers.get(plan.route.dest)
       if (!mk) continue
       let hidden = 0
       if (n && this.time - mk.full < 3) {
-        const inFlight = n.requestsPerSecond * (n.p99Ms / 2000)
+        const inFlight = n.requestsPerSecond * (n.latencyMs / 2000)
         hidden = Math.max(1, Math.round(inFlight - plan.slots))
       }
       const key = `${honk}|${hidden}`

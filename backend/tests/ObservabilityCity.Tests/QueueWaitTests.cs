@@ -22,8 +22,8 @@ public class QueueWaitTests
     private static (RegistryCopy Town, Func<DateTimeOffset, IReadOnlyList<QueueReading>, NodeSnapshot> Build) TownWith(string defaultsLine, string? pillarLine = null, string? systemLine = null)
     {
         var town = new RegistryCopy(TestPaths.MiniTown);
-        town.Replace("defaults.yaml", "worker:   { slaP99Ms: 30000, errors: { amber: 0.01, red: 0.05 }, backlog: { amber: 60, red: 300 } }",
-            $"worker:   {{ slaP99Ms: 30000, errors: {{ amber: 0.01, red: 0.05 }}, backlog: {{ amber: 60, red: 300 }}, backlogCount: {{ amber: 300, red: 1000 }}{defaultsLine} }}");
+        town.Replace("defaults.yaml", "worker:   { slaLatencyMs: 30000, errors: { amber: 0.01, red: 0.05 }, backlog: { amber: 60, red: 300 } }",
+            $"worker:   {{ slaLatencyMs: 30000, errors: {{ amber: 0.01, red: 0.05 }}, backlog: {{ amber: 60, red: 300 }}, backlogCount: {{ amber: 300, red: 1000 }}{defaultsLine} }}");
         if (pillarLine is not null) town.Replace("pillars/aa.yaml", "systems:\n", $"defaults:\n  worker: {{ {pillarLine} }}\nsystems:\n");
         if (systemLine is not null) town.Replace("pillars/aa.yaml", "role: worker, calls: [aa.orders-db] }", $"role: worker, calls: [aa.orders-db], {systemLine} }}");
         return (town, (at, queues) =>

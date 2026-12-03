@@ -25,19 +25,19 @@ public sealed class QueryLogSource(IReadOnlyList<IMetricSource> sources, IRegist
         var view = registries.Current;
         var environment = view.ActiveEnvironment;
         if (environment?.Logs is not { } config)
-            return new SystemLogs(now, false, "", node.SlaP99Ms, []);
+            return new SystemLogs(now, false, "", node.SlaLatencyMs, []);
         var source = sources.OfType<ILogRowSource>().FirstOrDefault(s => s.CanReadLogs && ((IMetricSource)s).Name == config.Source)
             ?? throw new InvalidOperationException($"the logs source '{config.Source}' is not running, or it replays a recording that has no logs to read");
         var window = SourceQuery.Text(config.Window);
         var role = scope.Resolve(view).System(node.Id)?.TelemetryRole;
         if (string.IsNullOrWhiteSpace(role))
-            return new SystemLogs(now, true, window, node.SlaP99Ms, []);
+            return new SystemLogs(now, true, window, node.SlaLatencyMs, []);
 
         var from = now - config.Window;
-        var query = LogQuery.Render(config.Query, environment.Id, environment.Scope, role, node.Kind, node.SlaP99Ms, config.Window, from, now);
+        var query = LogQuery.Render(config.Query, environment.Id, environment.Scope, role, node.Kind, node.SlaLatencyMs, config.Window, from, now);
         if (past) query = SourceQuery.AtPast(query, now);
         var rows = await source.ReadLogsAsync(view, query, from, now, ct);
-        return new SystemLogs(now, true, window, node.SlaP99Ms, Sections(rows, LogSections.For(node.Kind), config, environment, role, scope.Resolve(view).AssetList, config.Window, from, now));
+        return new SystemLogs(now, true, window, node.SlaLatencyMs, Sections(rows, LogSections.For(node.Kind), config, environment, role, scope.Resolve(view).AssetList, config.Window, from, now));
     }
 
     /// <summary>

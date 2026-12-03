@@ -14,7 +14,7 @@ const JOB_STATUSES = ['Ok', 'Failed', 'Overdue']
 
 /** Numbers every node has. Anything that is not a finite number reads as 0, and the system is shown grey unless the number only shapes the drawing. */
 const REQUIRED_NUMBERS = [
-  'instancesTotal', 'instancesHealthy', 'load', 'requestsPerSecond', 'errorRate', 'p99Ms', 'slaP99Ms',
+  'instancesTotal', 'instancesHealthy', 'load', 'requestsPerSecond', 'errorRate', 'latencyMs', 'slaLatencyMs',
   'errorAmber', 'errorRed', 'resourceAmber', 'resourceRed', 'throttleAmber', 'throttleRed', 'backlogAmber', 'backlogRed',
 ] as const
 
@@ -23,7 +23,7 @@ const VISUAL_ONLY = new Set<string>(['load'])
 
 /** The signal that, when a system's source says it has none, makes its number legitimately absent. */
 const SIGNAL_OF: Record<string, string> = {
-  instancesTotal: 'instances', instancesHealthy: 'instances', requestsPerSecond: 'requests', errorRate: 'errors', p99Ms: 'latency',
+  instancesTotal: 'instances', instancesHealthy: 'instances', requestsPerSecond: 'requests', errorRate: 'errors', latencyMs: 'latency',
 }
 
 /** Numbers a source may leave out. Anything that is not a finite number becomes null. */
@@ -103,7 +103,7 @@ export function checkSnapshot(raw: unknown): Checked {
     totals: {
       requestsPerSecond: num(totals.requestsPerSecond),
       errorRate: num(totals.errorRate),
-      p99Ms: num(totals.p99Ms),
+      latencyMs: num(totals.latencyMs),
       degraded: num(totals.degraded),
       down: num(totals.down),
       incidents: num(totals.incidents),

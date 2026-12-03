@@ -27,7 +27,7 @@ internal static class DegradedRules
         new("job-failed", i => i.Jobs?.Any(j => j.Status == JobStatus.Failed) == true, i => string.Join(", ", i.Jobs!.Where(j => j.Status == JobStatus.Failed).Select(j => $"job {j.Name} failed"))),
         new("job-late", i => i.Jobs?.Any(j => j.Status == JobStatus.Overdue) == true, i => string.Join(", ", i.Jobs!.Where(j => j.Status == JobStatus.Overdue).Select(j => $"job {j.Name} late"))),
         new("error-rate", i => i.Reading.ErrorRate >= i.Node.ErrorAmber, i => $"error rate {Pct(i.Reading.ErrorRate, 1)}"),
-        new("p99", i => i.Reading.P99Ms > i.Node.SlaP99Ms, i => $"p99 {Whole(i.Reading.P99Ms)} ms"),
+        new("latency", i => i.Reading.LatencyMs > i.Node.SlaLatencyMs, i => $"latency {Whole(i.Reading.LatencyMs)} ms"),
         new("instances", i => i.Reading.InstancesHealthy < i.Reading.InstancesTotal, i => i.Reading.InstancesTotal > 0 && i.Reading.InstancesHealthy == 0 ? $"no healthy instances (0 of {i.Reading.InstancesTotal})" : $"{i.Reading.InstancesHealthy} of {i.Reading.InstancesTotal} instances healthy"),
         new("cpu", i => (i.Reading.Cpu ?? 0) >= i.Node.ResourceAmber, i => $"CPU {Pct(i.Reading.Cpu!.Value)}"),
         new("memory", i => (i.Reading.Memory ?? 0) >= i.Node.ResourceAmber, i => $"memory {Pct(i.Reading.Memory!.Value)}"),

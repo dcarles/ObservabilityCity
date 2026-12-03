@@ -66,15 +66,15 @@ public class AddedHostsTests : IDisposable
         Assert.DoesNotContain("added:", text);
 
         // a name, an SLA and a service written by hand
-        File.WriteAllText(Path.Combine(_folder, "_discovered", "third-parties.yaml"), text.Replace("name: files.example.test", "name: File store\n  slaP99Ms: 900"));
+        File.WriteAllText(Path.Combine(_folder, "_discovered", "third-parties.yaml"), text.Replace("name: files.example.test", "name: File store\n  slaLatencyMs: 900"));
         AddedHosts.Add(_folder, Vendor("other.example.test", "bb.ledger-api"));
 
         var after = File.ReadAllText(Path.Combine(_folder, "_discovered", "third-parties.yaml"));
         Assert.Contains("name: File store", after);
-        Assert.Contains("slaP99Ms: 900", after);
+        Assert.Contains("slaLatencyMs: 900", after);
         var vendor = Assert.Single(RegistryLoader.LoadResilient(_folder).Vendors, v => v.Node.Id == "ext.files-example-test");
         Assert.Equal("File store", vendor.Node.Name);
-        Assert.Equal(900, vendor.Node.SlaP99Ms);
+        Assert.Equal(900, vendor.Node.SlaLatencyMs);
     }
 
     [Fact]

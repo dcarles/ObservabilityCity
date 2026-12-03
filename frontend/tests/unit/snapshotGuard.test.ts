@@ -79,12 +79,12 @@ describe('a snapshot with something wrong in it is repaired where that is safe',
     const raw = calm()
     const n = raw.groups[1].nodes[0] as unknown as Record<string, unknown>
     n.errorRate = 'lots'
-    n.p99Ms = null
+    n.latencyMs = null
     n.cpu = 'high'
     n.queueDepth = Infinity
     const out = checkSnapshot(raw).snapshot!.groups[1].nodes[0]
     expect(out.errorRate).toBe(0)
-    expect(out.p99Ms).toBe(0)
+    expect(out.latencyMs).toBe(0)
     expect(out.cpu).toBeNull()
     expect(out.queueDepth).toBeNull()
   })
@@ -154,7 +154,7 @@ describe('a snapshot with something wrong in it is repaired where that is safe',
 describe('a number the colour depends on that is missing never reads as healthy', () => {
   const first = (raw: Snapshot) => raw.groups[1].nodes[0]
 
-  it.each(['errorRate', 'p99Ms', 'requestsPerSecond', 'instancesTotal', 'instancesHealthy', 'slaP99Ms', 'errorRed'])('turns the system grey when %s is missing', (key) => {
+  it.each(['errorRate', 'latencyMs', 'requestsPerSecond', 'instancesTotal', 'instancesHealthy', 'slaLatencyMs', 'errorRed'])('turns the system grey when %s is missing', (key) => {
     const raw = calm()
     const id = first(raw).id
     raw.groups[1].nodes[0] = { ...first(raw), state: 'Healthy', absent: [], [key]: null } as never

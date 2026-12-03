@@ -121,7 +121,31 @@ public sealed class FileHistoryStore
             if (text.Length == 0) continue;
             var line = TryParse(text, out var broken);
             if (broken) yield break; // a frame cut off by a crash ends the file
-            if (line is not null) yield return line;
+            if (line is not null) yield return Renamed(line);
+        }
+    }
+
+    // Hours saved before two fields were renamed (the latency and its SLA, once named for the 99th percentile) still hold the old names, in whole frames and in the paths of the changes.
+    private static readonly Dictionary<string, string> OlderNames = new(StringComparer.Ordinal) { ["p99Ms"] = "latencyMs", ["slaP99Ms"] = "slaLatencyMs" };
+
+    private static JsonObject Renamed(JsonObject line)
+    {
+        if (line["f"] is { } whole) Rename(whole);
+        else if (line["p"] is JsonArray ops)
+            foreach (var op in ops)
+                if (op?["p"] is JsonArray path && path.Count > 0 && path[^1] is JsonValue last && last.TryGetValue<string>(out var key) && OlderNames.TryGetValue(key, out var now))
+                    path[^1] = now;
+        return line;
+    }
+
+    private static void Rename(JsonNode node)
+    {
+        if (node is JsonArray list) { foreach (var item in list) if (item is not null) Rename(item); }
+        else if (node is JsonObject o)
+        {
+            foreach (var (older, now) in OlderNames)
+                if (o.Remove(older, out var value) && !o.ContainsKey(now)) o[now] = value;
+            foreach (var (_, child) in o.ToList()) if (child is not null) Rename(child);
         }
     }
 
