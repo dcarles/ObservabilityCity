@@ -90,22 +90,20 @@ public sealed class FunctionJobsSource(
             else
                 rows = past ? await reader.QueryJobsAsync(workspace, SourceQuery.AtPast(rendered, at), at - Window, at, ct) : await reader.QueryJobsAsync(workspace, rendered, Window, ct);
         }
-        if (!past && schedules is not null) rows = await WithScheduledNextAsync(rows, at, ct);
+        if (schedules is not null) rows = await WithScheduledNextAsync(rows, schedules, ScheduleZone(), ct);
         return Readings(asked, rows, at);
     }
 
     /// <summary>
     /// The rows with the next run taken from the real schedule: the cron of the job's timer trigger, read from the function app the row belongs to, gives the first time after
-    /// its last run. A job whose schedule cannot be read (no access, a setting reference, an unknown job) keeps the next run the query gave. Only for the live poll: the schedule
-    /// is known as it is now, not as it was.
+    /// its last run. A job whose schedule cannot be read (no access, a setting reference, an unknown job) keeps the next run the query gave. Past hours too: the schedule is the one known now, which is taken to be what it was.
     /// </summary>
-    private async Task<IReadOnlyList<JobRow>> WithScheduledNextAsync(IReadOnlyList<JobRow> rows, DateTimeOffset at, CancellationToken ct)
+    public static async Task<IReadOnlyList<JobRow>> WithScheduledNextAsync(IReadOnlyList<JobRow> rows, FunctionSchedules schedules, TimeZoneInfo zone, CancellationToken ct)
     {
-        var zone = ScheduleZone();
         var result = new List<JobRow>(rows.Count);
         foreach (var row in rows)
         {
-            var next = row.LastRun is { } last && (await schedules!.GetAsync(row.ResourceId, ct)).TryGetValue(row.Job, out var cron)
+            var next = row.LastRun is { } last && (await schedules.GetAsync(row.ResourceId, ct)).TryGetValue(row.Job, out var cron)
                 ? CronSchedule.TryParse(cron)?.NextAfter(last, zone) : null;
             result.Add(next is null ? row : row with { Next = next });
         }

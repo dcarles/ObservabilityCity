@@ -78,3 +78,48 @@ public class CronScheduleTests
         Assert.Null(none);
     }
 }
+
+/// <summary>The jobs of a past hour take their next run from the real schedule too, so a weekday-only job is not late at the weekend.</summary>
+public class ScheduledNextTests
+{
+    private sealed class Handler(string json) : HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent(json) });
+        }
+    }
+
+    private const string App = "/subscriptions/s/resourceGroups/g/providers/Microsoft.Web/sites/app-x-cl-scheduler-westeurope1";
+
+    private const string Functions = """
+        { "value": [
+            { "properties": { "name": "ScheduledResourceScaleDown", "config": { "bindings": [ { "type": "timerTrigger", "schedule": "0 0 2 * * 1-5" } ] } } },
+            { "properties": { "name": "Hidden", "config": { "bindings": [ { "type": "timerTrigger", "schedule": "%Setting%" } ] } } }
+        ] }
+        """;
+
+    [Fact]
+    public async Task A_weekday_job_in_a_past_weekend_frame_waits_for_monday_and_an_unreadable_schedule_keeps_the_logs_value()
+    {
+        var handler = new Handler(Functions);
+        var schedules = new FunctionSchedules(new AzureMonitorReader(new HttpClient(handler), null), TimeProvider.System);
+        var friday = DateTimeOffset.Parse("2026-11-27T02:00:03Z");
+        var fromLog = DateTimeOffset.Parse("2026-11-28T02:00:00Z"); // what "last plus a day" guessed
+        var rows = new List<JobRow>
+        {
+            new(App, "ScheduledResourceScaleDown", friday, true, fromLog, null),
+            new(App, "Hidden", friday, true, fromLog, null),
+            new(App, "NotInTheList", friday, true, fromLog, null),
+        };
+
+        var result = await FunctionJobsSource.WithScheduledNextAsync(rows, schedules, TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(DateTimeOffset.Parse("2026-11-30T02:00:00Z"), result[0].Next);
+        Assert.Equal(fromLog, result[1].Next);
+        Assert.Equal(fromLog, result[2].Next);
+        Assert.Equal(1, handler.Calls); // the app's functions are read once, however many jobs or frames ask
+    }
+}
