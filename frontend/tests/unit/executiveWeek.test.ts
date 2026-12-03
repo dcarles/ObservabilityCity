@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
-import { fitLines } from '../../src/scene/gantry'
+import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
 import type { PillarWeekSnapshot, WeekStretchSnapshot } from '../../src/types'
 import { healthyTown, withState } from './wall.testutil'
@@ -186,5 +186,13 @@ describe('the sign\'s lines', () => {
     const r = fitLines(ctx, 'WORD '.repeat(60).trim(), 400, [40, 30], 2)
     expect(r.lines).toHaveLength(2)
     expect(r.lines[1].endsWith('…')).toBe(true)
+  })
+})
+
+describe('the size of the sign over an island road', () => {
+  it('keeps the usual size for an island framed from close, grows with the distance and stops at 1.8 times', () => {
+    expect([60, 77, 80].map(signScale)).toEqual([1, 1, 1])
+    expect(signScale(120)).toBeCloseTo(1.5)
+    expect([144, 200, 400].map(signScale)).toEqual([1.8, 1.8, 1.8])
   })
 })
