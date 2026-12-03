@@ -103,6 +103,7 @@ public sealed partial class SnapshotBuilder
             Regions = regions?.Select(x => new RegionSnapshot(x.Region, Label(env, x.Region), x.Instances, x.Cpu, x.Memory, x.Share, Skewed(x, regions, env))).ToList(),
             Reason = health == HealthState.Healthy ? null : HealthReasons.For(rules),
             Engine = EngineOf(registry, n),
+            UrgentLatencyMs = n.UrgentLatencyMultiple is { } multiple ? n.SlaLatencyMs * multiple : null,
             BacklogCountAmber = n.BacklogCountAmber,
             BacklogCountRed = n.BacklogCountRed,
             WaitAmberSeconds = n.MaxWait?.At(r.At)?.Amber,

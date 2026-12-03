@@ -24,6 +24,7 @@ public static class ProblemFacts
     {
         "down" => 1,
         "errors" or "throttled" => red ? 1 : 2,
+        "slow" => red ? 1 : 2,
         "capacity" or "cpu" or "memory" or "wait" or "oldest" or "count" => red ? 2 : 3,
         "nodata" or "other" => 3,
         _ => 2, // instances, slow, jobs, missing apps and dead letters: worth asking about
@@ -131,7 +132,7 @@ public static class ProblemFacts
         if (!byWait && !Absent(n, "backlog") && n.BacklogCountAmber is { } countAmber && (n.QueueDepth ?? 0) >= countAmber)
             c.Add(new("count", n.BacklogCountRed is { } countRed && n.QueueDepth >= countRed, n.QueueDepth!.Value / countAmber, n.QueueDepth, null));
         if (!Absent(n, "latency") && n.LatencyMs > n.SlaLatencyMs)
-            c.Add(new("slow", false, n.SlaLatencyMs > 0 ? n.LatencyMs / n.SlaLatencyMs : 1, n.LatencyMs, null));
+            c.Add(new("slow", n.UrgentLatencyMs is { } urgent && n.LatencyMs >= urgent, n.SlaLatencyMs > 0 ? n.LatencyMs / n.SlaLatencyMs : 1, n.LatencyMs, null));
         foreach (var j in n.Jobs ?? [])
             if (j.Status != JobStatus.Ok) c.Add(new("job", false, 2, null, j.Name));
         return c;

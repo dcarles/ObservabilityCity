@@ -20,10 +20,10 @@ export type ProblemKind = 'down' | 'missing' | 'nodata' | 'instances' | 'errors'
 export function attentionLevel(kind: ProblemKind, red: boolean): Attention {
   switch (kind) {
     case 'down': return 1
-    case 'errors': case 'throttled': return red ? 1 : 2
+    case 'errors': case 'throttled': case 'slow': return red ? 1 : 2
     case 'capacity': case 'cpu': case 'memory': case 'wait': case 'oldest': case 'count': return red ? 2 : 3
     case 'nodata': case 'other': return 3
-    default: return 2 // instances, slow, jobs, missing apps and dead letters: worth asking about
+    default: return 2 // instances, jobs, missing apps and dead letters: worth asking about
   }
 }
 /** The names of the three levels, and the short ones for a row's badge. */
@@ -179,12 +179,13 @@ function conditions(n: NodeSnapshot): Parts[] {
 
   // slow answers
   if (!isAbsent(n, 'latency') && n.latencyMs > n.slaLatencyMs) {
+    const much = n.urgentLatencyMs != null && n.latencyMs >= n.urgentLatencyMs // far past the limit: the config's multiple of it
     out.push({
-      level: 'amber', kind: 'slow', overshoot: n.slaLatencyMs > 0 ? n.latencyMs / n.slaLatencyMs : 1,
-      headline: `${name} is slower than promised: answers are taking ${formatMs(n.latencyMs)}`,
-      meaning: `It answers, but slowly: answers are taking ${formatMs(n.latencyMs)} where ${formatMs(n.slaLatencyMs)} is the limit.`,
+      level: much ? 'red' : 'amber', kind: 'slow', overshoot: n.slaLatencyMs > 0 ? n.latencyMs / n.slaLatencyMs : 1,
+      headline: `${name} is ${much ? 'much ' : ''}slower than promised: answers are taking ${formatMs(n.latencyMs)}`,
+      meaning: `It answers, but ${much ? 'far too ' : ''}slowly: answers are taking ${formatMs(n.latencyMs)} where ${formatMs(n.slaLatencyMs)} is the limit.`,
       whatToDo: 'Review with the team why it is slow and whether anyone has noticed.',
-      figures: `answer time ${formatMs(n.latencyMs)}, limit ${formatMs(n.slaLatencyMs)}`, value: n.latencyMs, redLine: null, amberLine: n.slaLatencyMs,
+      figures: `answer time ${formatMs(n.latencyMs)}, limit ${formatMs(n.slaLatencyMs)}`, value: n.latencyMs, redLine: n.urgentLatencyMs ?? null, amberLine: n.slaLatencyMs,
     })
   }
 

@@ -68,5 +68,6 @@
   "limit": null,
   "parts": null,
   "waitAmberSeconds": 600,
-  "waitRedSeconds": 3600
+  "waitRedSeconds": 3600,
+  "urgentLatencyMs": null
 }

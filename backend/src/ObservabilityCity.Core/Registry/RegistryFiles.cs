@@ -120,6 +120,8 @@ internal abstract class SlaLatencySetting
 
 internal sealed class RoleDefaultsFile : SlaLatencySetting
 {
+    /// <summary>How many times its latency line (<c>slaLatencyMs</c>) the latency may reach before the executive summary calls it urgent, not just worth a check. Off unless set. Buildings and the dashboard are not changed by it.</summary>
+    public double? UrgentLatencyMultiple { get; set; }
     public ErrorThresholdsFile? Errors { get; set; }
     /// <summary>When CPU, memory or a data store's utilisation turns amber and red (0 to 1).</summary>
     public ResourceThresholdsFile? Resources { get; set; }
@@ -144,6 +146,8 @@ internal sealed class DefaultsFile : Dictionary<string, RoleDefaultsFile>;
 
 internal sealed class SystemFile : SlaLatencySetting
 {
+    /// <summary>How many times its latency line (<c>slaLatencyMs</c>) the latency may reach before the executive summary calls it urgent, not just worth a check. Off unless set. Buildings and the dashboard are not changed by it.</summary>
+    public double? UrgentLatencyMultiple { get; set; }
     public string Id { get; set; } = "";
     public string? Name { get; set; }
     public string? Role { get; set; }

@@ -85,7 +85,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.partner-gateway",
@@ -140,7 +141,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.event-broker",
@@ -195,7 +197,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.task-broker",
@@ -250,7 +253,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.egress",
@@ -305,7 +309,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.customer-db",
@@ -360,7 +365,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "hub.reference-db",
@@ -415,7 +421,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -561,7 +568,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ord.orders-worker",
@@ -618,7 +626,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "ord.orders-db",
@@ -673,7 +682,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -823,7 +833,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.payments-worker",
@@ -880,7 +891,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "pay.payments-db",
@@ -935,7 +947,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1092,7 +1105,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "stk.stock-worker",
@@ -1149,7 +1163,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         },
         {
           "id": "stk.stock-db",
@@ -1204,7 +1219,8 @@
           "limit": null,
           "parts": null,
           "waitAmberSeconds": null,
-          "waitRedSeconds": null
+          "waitRedSeconds": null,
+          "urgentLatencyMs": null
         }
       ],
       "assets": [],
@@ -1327,7 +1343,8 @@
         "limit": null,
         "parts": null,
         "waitAmberSeconds": null,
-        "waitRedSeconds": null
+        "waitRedSeconds": null,
+        "urgentLatencyMs": null
       },
       "calledBy": [
         "pay.payments-api"

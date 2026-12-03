@@ -110,6 +110,7 @@ A map from a role name (`api`, `worker`, `db`, `cache`, `function` (old spelling
 |---|---|---|---|
 | `slaLatencyMs` | no | `1000` | The latency (ms) the role should stay under. It is compared with the `latencyMs` the source reports for the system (an average if that is all the source has). |
 | `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
+| `urgentLatencyMultiple` | no | none | How many times `slaLatencyMs` the latency may reach before the executive summary calls the system urgent, not just worth a check (for example `3`). Must be more than 1. Without it the summary only says the system is slow. Buildings and the dashboard keep their colours. |
 | `errors` | no | `0.01` / `0.05` | `amber` and `red` share of failed requests (0 to 1). |
 | `resources` | no | `0.80` / `0.95` | `amber` and `red` for CPU, memory or a data store's utilisation (0 to 1), or the word `off` to show them without ever judging them (see below). |
 | `throttle` | no | `0.001` / `0.02` | `amber` and `red` for the share of throttled requests (0 to 1). |
@@ -199,6 +200,7 @@ One island. The file name is the group id. `pillars/` is the older name of the f
 | `external` | no | the pillar's `external` | The system belongs to someone outside the company. |
 | `slaLatencyMs` | no | role default | Latency target for this system. |
 | `slaP99Ms` | no | none | The older name of `slaLatencyMs`, read as the same setting. Both in one block is an error. |
+| `urgentLatencyMultiple` | no | role default | The same, for this system. |
 | `errors` | no | role default | Error thresholds. |
 | `resources` | no | role default | Resource thresholds. |
 | `throttle` | no | role default | Throttling thresholds. |

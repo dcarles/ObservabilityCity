@@ -1996,6 +1996,11 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "urgentLatencyMs": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         }
       },

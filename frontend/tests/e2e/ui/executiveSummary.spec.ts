@@ -238,6 +238,32 @@ test.describe('the dashboard', () => {
     await expect(beta).toHaveClass(/ok/)
   })
 
+  test('calls a system urgent when its answers reach the urgent line the config sets, and only check while they are short of it', async ({ town, page }) => {
+    await town.reset()
+    await page.goto('/?view=dashboard&test=1')
+    await page.waitForFunction(() => (window as any).dash?.seen.snapshots > 0)
+    const feed = (latencyMs: number): Promise<void> => page.evaluate(async (ms) => {
+      const s = await (await fetch('/api/snapshot/latest')).json()
+      const n = s.groups.flatMap((g: any) => g.nodes).find((x: any) => x.id === 'bb.ledger-api')
+      Object.assign(n, { latencyMs: ms, slaLatencyMs: 1000, urgentLatencyMs: 3000, state: 'Degraded', quiet: false })
+      ;(window as any).dash.hold(true)
+      ;(window as any).dash.feed(s)
+    }, latencyMs)
+
+    await feed(2000)
+    await page.locator('section.card[data-pillar="bb"] .es-btn').click()
+    await expect(page.locator('#exec-summary .es-acc summary b').first()).toHaveText('Ledger API is slower than promised: answers are taking 2.0 s')
+    await expect(page.locator('#exec-summary .es-acc .es-sev').first()).toHaveText('Check impact')
+    await page.keyboard.press('Escape')
+
+    await feed(3500)
+    await page.locator('section.card[data-pillar="bb"] .es-btn').click()
+    const row = page.locator('#exec-summary .es-acc').first()
+    await expect(row.locator('summary b')).toHaveText('Ledger API is much slower than promised: answers are taking 3.5 s')
+    await expect(row.locator('.es-sev')).toHaveText('Urgent')
+    await page.screenshot({ path: '/tmp/shot-urgent-slow.png' })
+  })
+
   test('opens the summary for that pillar, and the same words as the town', async ({ town, page }) => {
     await openDashboard(town, page)
     await page.locator('section.card[data-pillar="aa"] .es-btn').click()
