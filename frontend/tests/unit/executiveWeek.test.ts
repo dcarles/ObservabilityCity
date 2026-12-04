@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignLanes, hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
+import { hoursText, mergeBlocks, rangeText, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -139,9 +139,12 @@ describe('the week of a pillar', () => {
     expect(v.worst!.key).toBe((today.rows[1] as { key: string }).key)
   })
 
-  it('puts blocks that overlap in time one under the other', () => {
-    expect(assignLanes([{ x0: 0.1, x1: 0.3 }, { x0: 0.2, x1: 0.4 }, { x0: 0.35, x1: 0.5 }, { x0: 0.6, x1: 0.7 }])).toEqual([0, 1, 0, 0])
-    expect(assignLanes([])).toEqual([])
+  it('draws problems that touch or lie within half an hour of each other as one span, worst colour winning', () => {
+    const row = (x0: number, x1: number, dot: 'a' | 'r', key: string) => ({ type: 'stretch', x0, x1, dot, key }) as unknown as Parameters<typeof mergeBlocks>[0][number]
+    const spans = mergeBlocks([row(0.5, 0.6, 'a', 'c'), row(0.1, 0.2, 'a', 'a'), row(0.21, 0.3, 'r', 'b'), row(0.15, 0.25, 'a', 'd')])
+    expect(spans.map((s) => [s.x0, s.x1, s.dot, s.rows.map((r) => r.key)])).toEqual([[0.1, 0.3, 'r', ['a', 'd', 'b']], [0.5, 0.6, 'a', ['c']]])
+    expect(mergeBlocks([row(0.1, 0.2, 'a', 'a'), row(0.25, 0.3, 'a', 'b')]).length).toBe(2)
+    expect(mergeBlocks([])).toEqual([])
   })
 
   it('gives a hotspot a strip of the seven days, oldest first, with a dot for each', () => {

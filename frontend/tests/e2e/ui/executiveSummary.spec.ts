@@ -205,13 +205,44 @@ test.describe('the week', () => {
     await expect(win.locator('.es-detail')).toContainText('Ledger DB was rejecting up to 55% of requests')
     await expect(win.locator('.es-detail')).toContainText('Tenant B')
     await win.locator('[data-es-filter="aa.orders-api"]').click()
-    await expect(win.locator('.es-seg.dim')).toHaveCount(1)
-    await expect(win.locator('.es-seg.dim')).toHaveAttribute('aria-label', /^Ledger DB/)
+    await expect(win.locator('.es-seg')).toHaveCount(1)
+    await expect(win.locator('.es-seg')).toHaveAttribute('aria-label', /^Orders API/)
     await win.locator('[data-es-filter="aa.orders-api"]').click()
-    await expect(win.locator('.es-seg.dim')).toHaveCount(0)
+    await expect(win.locator('.es-seg')).toHaveCount(2)
+    await win.locator('[data-es-filter="aa.ledger"]').click()
+    await win.locator('.es-tile').nth(1).click()
+    // the worst moment widens the picture again
+    await expect(win.locator('.es-seg')).toHaveCount(2)
     // the worst moment is the urgent one, wherever the details were
     await win.locator('.es-tile').nth(1).click()
     await expect(win.locator('.es-detail')).toContainText('Orders API was failing')
+  })
+
+  test('draws problems close together as one span, lists them when clicked and opens one at a time, and shows only a few system names at first', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+    const many = names.map((n, i) => ({ nodeId: `aa.s${n}`, name: `System ${n}`, kind: i === 0 ? 'throttled' : 'errors', level: i === 0 ? 1 : 2, from: day(1, 2, i * 5), to: day(1, 2, i * 5 + 20), frames: 4, first: 0.03, peak: 0.1 + i / 100, peakAt: day(1, 2, i * 5 + 10), last: 0.05, who: null }))
+    await page.route('**/api/history/week**', (r) => r.fulfill({ json: { ...canned(), stretches: many } }))
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    await win.getByRole('tab', { name: /This week/ }).click()
+
+    await expect(win.locator('.es-seg')).toHaveCount(1)
+    await expect(win.locator('.es-seg')).toHaveClass(/\br\b/)
+    await expect(win.locator('.es-seg')).toHaveAttribute('aria-label', /^8 problems/)
+    await expect(win.locator('.es-detail')).toContainText('8 problems')
+    await expect(win.locator('.es-prob')).toHaveCount(8)
+    await expect(win.locator('.es-prob.open')).toHaveCount(1)
+    await expect(win.locator('.es-prob.open')).toContainText('System A was rejecting')
+    await win.locator('.es-prow', { hasText: 'System C' }).click()
+    await expect(win.locator('.es-prob.open')).toHaveCount(1)
+    await expect(win.locator('.es-prob.open')).toContainText('System C was failing')
+    await expect(win.locator('.es-prob.open')).toContainText('What to review')
+    // eight systems: the first six names, the rest on request
+    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(6)
+    await win.locator('[data-es-chips]').click()
+    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(8)
+    await expect(win.locator('[data-es-chips]')).toHaveText('Show fewer')
   })
 
   test('names a hotspot with its week at a glance and explains why inside, not by listing the problems again', async ({ town, page }) => {

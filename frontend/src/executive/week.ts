@@ -135,15 +135,19 @@ export function hoursText(h: number): string {
   return `${Number.isInteger(r) ? r : r.toFixed(1)} h`
 }
 
-/** The row of each block of a day, so blocks that overlap in time sit one under the other: the first row that is free when the block begins. */
-export function assignLanes(blocks: readonly { x0: number; x1: number }[]): number[] {
-  const ends: number[] = []
-  return blocks.map((b) => {
-    let lane = ends.findIndex((e) => e <= b.x0)
-    if (lane < 0) { lane = ends.length; ends.push(0) }
-    ends[lane] = b.x1
-    return lane
-  })
+/** Problems of a day that touch or lie close together (within half an hour) drawn as one span, so a day with many small problems stays calm: the span says which problems are inside it. */
+export interface DaySpan { x0: number; x1: number; rows: StretchRow[]; dot: Dot }
+export function mergeBlocks(rows: readonly StretchRow[], near = 1 / 48): DaySpan[] {
+  const out: DaySpan[] = []
+  for (const r of [...rows].sort((x, y) => x.x0 - y.x0)) {
+    const last = out[out.length - 1]
+    if (last && r.x0 <= last.x1 + near) {
+      last.x1 = Math.max(last.x1, r.x1)
+      last.rows.push(r)
+      if (r.dot === 'r') last.dot = 'r'
+    } else out.push({ x0: r.x0, x1: r.x1, rows: [r], dot: r.dot })
+  }
+  return out
 }
 
 type Span = [number, number]

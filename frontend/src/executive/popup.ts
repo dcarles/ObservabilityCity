@@ -6,7 +6,7 @@ import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
 import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
-import { assignLanes, hoursText, weekContext, weekView, type Dot, type StretchRow, type WeekView } from './week'
+import { hoursText, mergeBlocks, weekContext, weekView, type DaySpan, type DayView, type Dot, type StretchRow, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -42,6 +42,9 @@ function gauge(p: Problem): string {
   return `<div class="es-gauge" aria-hidden="true"><div class="es-track" style="--a:${at(p.amberLine).toFixed(1)}%;--r:${at(p.redLine).toFixed(1)}%"><i style="left:${at(p.value).toFixed(1)}%"></i></div><div class="es-scale"><span>fine</span><span>amber</span><span>red</span></div></div>`
 }
 
+/** "02:20" for a place in a day from 0 to 1. */
+const clock = (x: number): string => { const m = Math.round(Math.max(0, Math.min(1, x)) * 1440); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+
 const dot = (d: Dot): string => `<span class="es-d ${DAYDOT[d]}" aria-hidden="true"></span>`
 
 export class ExecutiveSummary {
@@ -56,6 +59,8 @@ export class ExecutiveSummary {
   private pick: string | null = null
   private filter: string | null = null
   private rule = false
+  /** Every system's name above the week picture, not only the first few. */
+  private chipsAll = false
   private timer: number | undefined
   private lastKey = ''
   private readonly onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && this.el) { e.stopImmediatePropagation(); this.close() } }
@@ -80,7 +85,8 @@ export class ExecutiveSummary {
       if (tab) { this.show(tab.dataset.esTab as Tab); return }
       if (t.closest('[data-es-retry]')) { void this.loadWeek(); return }
       const pick = t.closest<HTMLElement>('[data-es-pick]')
-      if (pick) { this.pick = pick.dataset.esPick!; this.draw(); return }
+      if (pick) { this.pick = pick.dataset.esPick!; if (pick.dataset.esAll !== undefined) this.filter = null; this.draw(); return }
+      if (t.closest('[data-es-chips]')) { this.chipsAll = !this.chipsAll; this.draw(); return }
       const filter = t.closest<HTMLElement>('[data-es-filter]')
       if (filter) { this.filter = this.filter === filter.dataset.esFilter ? null : filter.dataset.esFilter!; this.draw(); return }
       if (t.closest('[data-es-rule]')) { this.rule = !this.rule; this.draw(); return }
@@ -167,7 +173,7 @@ export class ExecutiveSummary {
   private draw(force = false): void {
     const win = this.el?.querySelector<HTMLElement>('#exec-summary')
     if (!win) return
-    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState, this.pick, this.filter, this.rule])
+    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState, this.pick, this.filter, this.rule, this.chipsAll])
     if (!force && key === this.lastKey) return
     this.lastKey = key
     const scrolled = win.querySelector<HTMLElement>('.es-body')?.scrollTop ?? 0
@@ -219,8 +225,10 @@ export class ExecutiveSummary {
     if (note) return note
     const w = this.week!
     const days = [...w.days].reverse()
-    const blocks = days.flatMap((d) => d.rows.filter((r): r is StretchRow => r.type === 'stretch').map((r) => ({ d, r })))
-    const chosen = blocks.find((b) => b.r.key === this.pick) ?? blocks.find((b) => b.r.key === w.worst?.key) ?? blocks[blocks.length - 1] ?? null
+    const spansOf = (d: DayView): DaySpan[] => mergeBlocks(d.rows.filter((r): r is StretchRow => r.type === 'stretch' && (!this.filter || r.nodeId === this.filter)))
+    const perDay = days.map((d) => ({ d, spans: spansOf(d) }))
+    const every = perDay.flatMap(({ d, spans }) => spans.flatMap((s) => s.rows.map((r) => ({ d, s, r }))))
+    const chosen = every.find((b) => b.r.key === this.pick) ?? every.find((b) => b.r.key === w.worst?.key) ?? every[every.length - 1] ?? null
     const maxH = Math.max(...days.map((d) => d.hours), 0.01)
     const diff = w.versus ? w.problemHours - w.versus.before : 0
     const delta = w.versus
@@ -230,36 +238,56 @@ export class ExecutiveSummary {
     const [worstDay, ...worstTimes] = (w.worst?.when ?? '').split(', ')
     const tiles = w.worst
       ? `<div class="es-tiles"><div class="es-tile"><h3>Time with a problem</h3><div class="es-big">${hoursText(w.problemHours)}</div>${delta}${spark}</div>` +
-        `<button class="es-tile" type="button" data-es-pick="${escapeHtml(w.worst.key)}"><h3>Worst moment</h3><div class="es-big sm">${escapeHtml(worstDay)}</div><span class="es-sub">${escapeHtml(worstTimes.join(', '))}</span><span class="es-sub ink">${escapeHtml(w.worst.title)}</span></button>` +
+        `<button class="es-tile" type="button" data-es-pick="${escapeHtml(w.worst.key)}" data-es-all><h3>Worst moment</h3><div class="es-big sm">${escapeHtml(worstDay)}</div><span class="es-sub">${escapeHtml(worstTimes.join(', '))}</span><span class="es-sub ink">${escapeHtml(w.worst.title)}</span></button>` +
         `<div class="es-tile"><h3>Systems hit</h3><div class="es-big">${w.systems.length}<small> of ${w.systemCount}</small></div><span class="es-sub">${w.systems.length === 1 ? 'system' : 'systems'} with a problem</span></div></div>`
       : `<p class="es-top">Nothing needed a look this week.</p>${w.versus ? `<div class="es-cmp">${delta}</div>` : ''}`
+    // many systems with problems would be a wall of names: the busiest few, and the rest on request (the one narrowed to always shows)
+    const FEW = 6
+    const listed = this.chipsAll ? w.systems : w.systems.filter((x, i) => i < FEW || x.nodeId === this.filter)
     const chips = w.systems.length > 1
-      ? `<div class="es-chips">${w.systems.map((x) => `<button class="es-fchip${this.filter === x.nodeId ? ' on' : ''}" type="button" data-es-filter="${escapeHtml(x.nodeId)}" aria-pressed="${this.filter === x.nodeId}">${dot(x.dot)}${escapeHtml(x.name)}</button>`).join('')}</div>` : ''
-    const rows = days.map((d) => {
+      ? `<div class="es-chips">${listed.map((x) => `<button class="es-fchip${this.filter === x.nodeId ? ' on' : ''}" type="button" data-es-filter="${escapeHtml(x.nodeId)}" aria-pressed="${this.filter === x.nodeId}">${dot(x.dot)}${escapeHtml(x.name)}</button>`).join('')}` +
+        `${w.systems.length > FEW ? `<button class="es-fchip more" type="button" data-es-chips aria-expanded="${this.chipsAll}">${this.chipsAll ? 'Show fewer' : `${w.systems.length - listed.length} more`}</button>` : ''}</div>` : ''
+    const rows = perDay.map(({ d, spans }) => {
       const [wd, ...rest] = d.label.split(' ')
-      const stretches = d.rows.filter((r): r is StretchRow => r.type === 'stretch')
-      const lanes = assignLanes(stretches)
       const cells = !d.hasData ? '<span class="es-nodata" title="No data yet"></span>'
-        : stretches.map((r, i) => `<button class="es-seg${r.dot === 'r' ? ' r' : ''}${r.key === chosen?.r.key ? ' sel' : ''}${this.filter && this.filter !== r.nodeId ? ' dim' : ''}" type="button" data-es-pick="${escapeHtml(r.key)}" ` +
-          `style="left:${(r.x0 * 100).toFixed(2)}%;width:${Math.max(0.8, (r.x1 - r.x0) * 100).toFixed(2)}%;top:${lanes[i] * 16 + 3}px" aria-label="${escapeHtml(`${r.name}, ${d.label}, ${r.when}`)}"></button>`).join('') +
+        : spans.map((s) => {
+          const lead = [...s.rows].sort((x, y) => (x.dot === 'r' ? 0 : 1) - (y.dot === 'r' ? 0 : 1) || y.hours - x.hours)[0]
+          const label = s.rows.length === 1 ? `${lead.name}, ${d.label}, ${lead.when}` : `${s.rows.length} problems, ${d.label}, ${clock(s.x0)} to ${clock(s.x1)}`
+          return `<button class="es-seg${s.dot === 'r' ? ' r' : ''}${s === chosen?.s ? ' sel' : ''}" type="button" data-es-pick="${escapeHtml(lead.key)}" ` +
+            `style="left:${(s.x0 * 100).toFixed(2)}%;width:${Math.max(0.8, (s.x1 - s.x0) * 100).toFixed(2)}%" aria-label="${escapeHtml(label)}"></button>`
+        }).join('') +
           d.rows.filter((r) => r.type === 'gap').map((r) => `<span class="es-gap" style="left:${(r.x0 * 100).toFixed(2)}%;width:${((r.x1 - r.x0) * 100).toFixed(2)}%" title="No data"></span>`).join('') +
           (d.today && d.end < 1 ? `<span class="es-future" style="left:${(d.end * 100).toFixed(2)}%"></span>` : '')
-      const height = (Math.max(1, ...lanes.map((l) => l + 1))) * 16 + 6
-      return `<div class="es-wrow"><span class="es-wd"><b>${wd}</b> ${rest.join(' ')}${d.today ? ' <em>today</em>' : ''}</span><div class="es-wtrack" style="height:${height}px">${cells}</div><span class="es-wh">${d.hasData ? hoursText(d.hours) : 'no data'}</span></div>`
+      return `<div class="es-wrow"><span class="es-wd"><b>${wd}</b> ${rest.join(' ')}${d.today ? ' <em>today</em>' : ''}</span><div class="es-wtrack">${cells}</div><span class="es-wh">${d.hasData ? hoursText(d.hours) : 'no data'}</span></div>`
     }).join('')
-    const grid = `<div><h3>Week at a glance <span class="es-hint">every block is one problem, click a block for details</span></h3>${chips}` +
+    const grid = `<div><h3>Week at a glance <span class="es-hint">each bar is a stretch of time with problems, click one for details</span></h3>${chips}` +
       `<div class="es-wgrid"><div class="es-wrow es-axis"><span></span><span class="es-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span><span></span></div>${rows}` +
       `<p class="es-key"><i class="sw a"></i>needs a look <i class="sw r"></i>urgent <i class="sw n"></i>no data</p></div></div>`
-    const detail = chosen
-      ? `<div class="es-detail"><div class="es-dtitle">${dot(chosen.r.dot)}<b>${escapeHtml(chosen.r.title)}</b><span class="es-chip ${chosen.r.dot === 'r' ? 'bad' : 'warn'}">${escapeHtml(chosen.d.label)} · ${escapeHtml(chosen.r.when)} · ${hoursText(chosen.r.hours)}</span></div>` +
-        `${chosen.r.figure || chosen.r.who ? `<div class="es-fig">${[chosen.r.figure, chosen.r.who].filter(Boolean).map((x) => escapeHtml(x!)).join(' · ')}</div>` : ''}` +
-        `<div class="es-say2"><p><b>What it meant</b>${escapeHtml(chosen.r.meant)}</p><p><b>What to review</b>${escapeHtml(chosen.r.review)}</p></div></div>` : ''
+    const detail = chosen ? this.spanDetail(chosen.d, chosen.s, chosen.r) : ''
     const top = Math.max(...w.affected.map((a) => a.hours), 0.01)
     const affected = w.affected.length > 0
       ? `<div><h3>Most affected</h3><div class="es-aff">${w.affected.map((a) => `<div class="es-arow"><span class="es-anm">${dot(a.redHours > 0 ? 'r' : 'a')}<span>${escapeHtml(a.name)}</span></span>` +
         `<span class="es-abar" aria-hidden="true">${a.redHours > 0 ? `<i class="r" style="width:${(a.redHours / top * 100).toFixed(1)}%"></i>` : ''}<i class="a" style="width:${((a.hours - a.redHours) / top * 100).toFixed(1)}%"></i></span>` +
         `<span class="es-ah">${hoursText(a.hours)}</span><span class="es-awhat">${escapeHtml(a.what)}</span></div>`).join('')}</div></div>` : ''
     return `<div class="es-wk">${tiles}${grid}${detail}${affected}</div><div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
+  }
+
+  /** The details under the picture: one problem in full, or the problems inside a span in a list where the picked one is open (the worst first when more than ten). */
+  private spanDetail(d: DayView, s: DaySpan, picked: StretchRow): string {
+    const full = (r: StretchRow): string =>
+      `${r.figure || r.who ? `<div class="es-fig">${[r.figure, r.who].filter(Boolean).map((x) => escapeHtml(x!)).join(' · ')}</div>` : ''}` +
+      `<div class="es-say2"><p><b>What it meant</b>${escapeHtml(r.meant)}</p><p><b>What to review</b>${escapeHtml(r.review)}</p></div>`
+    if (s.rows.length === 1) {
+      return `<div class="es-detail"><div class="es-dtitle">${dot(picked.dot)}<b>${escapeHtml(picked.title)}</b><span class="es-chip ${picked.dot === 'r' ? 'bad' : 'warn'}">${escapeHtml(d.label)} · ${escapeHtml(picked.when)} · ${hoursText(picked.hours)}</span></div>${full(picked)}</div>`
+    }
+    const MAX = 10
+    const worstFirst = [...s.rows].sort((x, y) => (x.dot === 'r' ? 0 : 1) - (y.dot === 'r' ? 0 : 1) || y.hours - x.hours)
+    const shown = worstFirst.slice(0, MAX)
+    if (!shown.includes(picked)) shown[MAX - 1] = picked
+    shown.sort((x, y) => x.x0 - y.x0)
+    const items = shown.map((r) => `<div class="es-prob${r === picked ? ' open' : ''}"><button class="es-prow" type="button" data-es-pick="${escapeHtml(r.key)}" aria-expanded="${r === picked}">${dot(r.dot)}<span class="es-ptt">${escapeHtml(r.title)}</span><span class="es-pwh">${escapeHtml(r.when)} · ${hoursText(r.hours)}</span></button>${r === picked ? full(r) : ''}</div>`).join('')
+    const more = s.rows.length - shown.length
+    return `<div class="es-detail"><div class="es-dtitle"><b>${s.rows.length} problems</b><span class="es-chip ${s.dot === 'r' ? 'bad' : 'warn'}">${escapeHtml(d.label)} · ${clock(s.x0)} to ${clock(s.x1)}</span></div><div class="es-plist">${items}</div>${more > 0 ? `<div class="es-sub">and ${more} more in this time</div>` : ''}</div>`
   }
 
   private hotHtml(): string {
