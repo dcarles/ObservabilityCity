@@ -312,8 +312,8 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const before = new Map((previous?.byNode ?? []).map((n) => [n.nodeId, n.hours]))
   const beforeOf = (id: string): string => (comparable ? (before.get(id) ? `${hoursText(before.get(id)!)} last week` : 'none last week') : 'not enough data yet')
 
-  // the worst time and the systems with most hours (dead letters say little about the system itself, so they are left out of both)
-  const forWeek = stretches.filter((x) => x.s.kind !== 'deadLetters')
+  // the worst time and the systems with most hours: dead letters are problems too, so they count here (only the hotspots leave them out)
+  const forWeek = stretches
   const bestFirst = (x: { s: WeekStretchSnapshot; span: Span }, y: { s: WeekStretchSnapshot; span: Span }): number =>
     x.s.level - y.s.level || (y.span[1] - y.span[0]) - (x.span[1] - x.span[0]) || y.span[0] - x.span[0]
   const w0 = [...forWeek].sort(bestFirst)[0]
