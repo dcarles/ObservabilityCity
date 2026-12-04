@@ -6,7 +6,7 @@ import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
 import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
-import { hoursText, weekContext, weekView, type Dot, type DayView, type StretchRow, type WeekView } from './week'
+import { assignLanes, hoursText, weekContext, weekView, type Dot, type StretchRow, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -52,6 +52,10 @@ export class ExecutiveSummary {
   private weekState: 'idle' | 'loading' | 'failed' = 'idle'
   private before: Snapshot | null = null
   private readonly opened = new Set<string>()
+  /** The block of the week picture whose details show, the system the picture is narrowed to, and whether the hotspot rule is open. */
+  private pick: string | null = null
+  private filter: string | null = null
+  private rule = false
   private timer: number | undefined
   private lastKey = ''
   private readonly onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && this.el) { e.stopImmediatePropagation(); this.close() } }
@@ -75,6 +79,11 @@ export class ExecutiveSummary {
       const tab = t.closest<HTMLElement>('[data-es-tab]')
       if (tab) { this.show(tab.dataset.esTab as Tab); return }
       if (t.closest('[data-es-retry]')) { void this.loadWeek(); return }
+      const pick = t.closest<HTMLElement>('[data-es-pick]')
+      if (pick) { this.pick = pick.dataset.esPick!; this.draw(); return }
+      const filter = t.closest<HTMLElement>('[data-es-filter]')
+      if (filter) { this.filter = this.filter === filter.dataset.esFilter ? null : filter.dataset.esFilter!; this.draw(); return }
+      if (t.closest('[data-es-rule]')) { this.rule = !this.rule; this.draw(); return }
       const go = t.closest<HTMLElement>('[data-es-go]')
       if (go && this.opt.go) { this.close(); this.opt.go(go.dataset.esGo!) }
     })
@@ -158,9 +167,10 @@ export class ExecutiveSummary {
   private draw(force = false): void {
     const win = this.el?.querySelector<HTMLElement>('#exec-summary')
     if (!win) return
-    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState])
+    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState, this.pick, this.filter, this.rule])
     if (!force && key === this.lastKey) return
     this.lastKey = key
+    const scrolled = win.querySelector<HTMLElement>('.es-body')?.scrollTop ?? 0
     const tone = toneOf(this.problems)
     const week = this.week
     const tabs: [Tab, string, string][] = [
@@ -172,6 +182,8 @@ export class ExecutiveSummary {
       `<button class="es-close" data-es-close aria-label="Close">✕</button></div>` +
       `<div class="es-tabs" role="tablist">${tabs.map(([id, label, pill]) => `<button class="es-tab" role="tab" data-es-tab="${id}" aria-selected="${this.tab === id}">${label} ${pill}</button>`).join('')}</div>` +
       `<div class="es-body">${this.tab === 'now' ? this.nowHtml() : this.tab === 'week' ? this.weekHtml() : this.hotHtml()}</div>`
+    // a click inside the window redraws it: stay where the person was reading (a new tab starts at the top)
+    if (!force) { const body = win.querySelector<HTMLElement>('.es-body'); if (body) body.scrollTop = scrolled }
   }
 
   private nowHtml(): string {
@@ -201,40 +213,53 @@ export class ExecutiveSummary {
     return null
   }
 
-  private dayHtml(d: DayView): string {
-    if (!d.hasData || (d.rows.length === 0 && d.dot === 'g')) {
-      return `<details class="es-acc es-day"><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span><span class="es-hrs">${d.hasData ? '0 h' : ''}</span></summary></details>`
-    }
-    const key = `day:${d.label}`
-    const when = (r: StretchRow): string => `<div class="es-sys"><b>${escapeHtml(r.when)}</b>${dot(r.dot)}<span class="es-why"><b>${hoursText(r.hours)}</b>${r.figure || r.who ? `<br><span class="es-fig">${[r.figure, r.who].filter(Boolean).map((x) => escapeHtml(x!)).join('<br>')}</span>` : ''}</span></div>`
-    // one block for each system and kind of problem in the day: its title, each time it went wrong, what it meant and what to review once
-    type Block = { first: StretchRow; rows: StretchRow[] }
-    const items: (string | Block)[] = []
-    for (const r of d.rows) {
-      if (r.type === 'gap') { items.push(`<div class="es-sys"><b>No data</b><span class="es-d none" aria-hidden="true"></span><span class="es-why">${escapeHtml(r.when)}. Not counted as good or bad.</span></div>`); continue }
-      let blk = items.find((x): x is Block => typeof x !== 'string' && x.first.nodeId === r.nodeId && x.first.kind === r.kind)
-      if (!blk) { blk = { first: r, rows: [] }; items.push(blk) }
-      blk.rows.push(r)
-    }
-    const rows = items.map((x) => typeof x === 'string' ? x :
-      `<div class="es-blk"><div class="es-ptitle">${dot(x.rows.some((r) => r.dot === 'r') ? 'r' : x.first.dot)}<b>${escapeHtml(x.first.title)}</b></div>${x.rows.map(when).join('')}` +
-      `<div class="es-say"><p><b>What it meant</b>${escapeHtml(x.first.meant)}</p><p><b>What to review</b>${escapeHtml(x.first.review)}</p></div></div>`).join('')
-    return `<details class="es-acc es-day" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(d.dot)}<span class="es-st"><b>${escapeHtml(d.label)}</b><span class="es-where">${escapeHtml(d.summary)}</span></span>` +
-      `<span class="es-hrs">${hoursText(d.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary><div class="es-more">${rows}</div></details>`
-  }
-
+  /** The picture of the week: a row for each day, oldest first, with a block for each problem where in the day it was, and the details of the block that is picked. */
   private weekHtml(): string {
     const note = this.weekNote()
     if (note) return note
     const w = this.week!
-    const cmp = w.versus
-      ? `<b>${hoursText(w.problemHours)} with a problem this week</b>, against <b>${hoursText(w.versus.before)} last week</b>.`
-      : `<b>${hoursText(w.problemHours)} with a problem this week.</b> Last week: not enough data yet.`
-    const hours = (n: { hours: number }): string => hoursText(n.hours)
-    const lead = w.worst || w.affected.length > 0
-      ? `<div class="es-lead">${w.worst ? `<p><b>Worst moment</b>${escapeHtml(w.worst.when)}. ${escapeHtml(w.worst.title)}.</p>` : ''}${w.affected.length > 0 ? `<p><b>Most affected</b>${w.affected.map((a) => `${escapeHtml(a.name)}, ${hours(a)}: ${escapeHtml(a.what)}`).join('<br>')}</p>` : ''}</div>`
-      : `<p class="es-top">Nothing needed a look this week.</p>`
-    return `${lead}<div class="es-cmp">${cmp}</div>${w.days.map((d) => this.dayHtml(d)).join('')}<div class="es-legend">${escapeHtml(w.note)}</div>`
+    const days = [...w.days].reverse()
+    const blocks = days.flatMap((d) => d.rows.filter((r): r is StretchRow => r.type === 'stretch').map((r) => ({ d, r })))
+    const chosen = blocks.find((b) => b.r.key === this.pick) ?? blocks.find((b) => b.r.key === w.worst?.key) ?? blocks[blocks.length - 1] ?? null
+    const maxH = Math.max(...days.map((d) => d.hours), 0.01)
+    const diff = w.versus ? w.problemHours - w.versus.before : 0
+    const delta = w.versus
+      ? `<span class="es-delta ${diff < -0.05 ? 'good' : diff > 0.05 ? 'bad' : 'flat'}">${diff < -0.05 ? '▼' : diff > 0.05 ? '▲' : '▬'} ${diff > 0.05 || diff < -0.05 ? hoursText(Math.abs(diff)) : 'same'} <span>against ${hoursText(w.versus.before)} last week</span></span>`
+      : '<span class="es-delta flat">Last week: not enough data yet</span>'
+    const spark = `<div class="es-spark" aria-hidden="true">${days.map((d) => `<i${d.today ? ' class="on"' : ''} style="height:${Math.max(8, Math.sqrt(d.hours / maxH) * 100).toFixed(0)}%"></i>`).join('')}</div>`
+    const [worstDay, ...worstTimes] = (w.worst?.when ?? '').split(', ')
+    const tiles = w.worst
+      ? `<div class="es-tiles"><div class="es-tile"><h3>Time with a problem</h3><div class="es-big">${hoursText(w.problemHours)}</div>${delta}${spark}</div>` +
+        `<button class="es-tile" type="button" data-es-pick="${escapeHtml(w.worst.key)}"><h3>Worst moment</h3><div class="es-big sm">${escapeHtml(worstDay)}</div><span class="es-sub">${escapeHtml(worstTimes.join(', '))}</span><span class="es-sub ink">${escapeHtml(w.worst.title)}</span></button>` +
+        `<div class="es-tile"><h3>Systems hit</h3><div class="es-big">${w.systems.length}<small> of ${w.systemCount}</small></div><span class="es-sub">${w.systems.length === 1 ? 'system' : 'systems'} with a problem</span></div></div>`
+      : `<p class="es-top">Nothing needed a look this week.</p>${w.versus ? `<div class="es-cmp">${delta}</div>` : ''}`
+    const chips = w.systems.length > 1
+      ? `<div class="es-chips">${w.systems.map((x) => `<button class="es-fchip${this.filter === x.nodeId ? ' on' : ''}" type="button" data-es-filter="${escapeHtml(x.nodeId)}" aria-pressed="${this.filter === x.nodeId}">${dot(x.dot)}${escapeHtml(x.name)}</button>`).join('')}</div>` : ''
+    const rows = days.map((d) => {
+      const [wd, ...rest] = d.label.split(' ')
+      const stretches = d.rows.filter((r): r is StretchRow => r.type === 'stretch')
+      const lanes = assignLanes(stretches)
+      const cells = !d.hasData ? '<span class="es-nodata" title="No data yet"></span>'
+        : stretches.map((r, i) => `<button class="es-seg${r.dot === 'r' ? ' r' : ''}${r.key === chosen?.r.key ? ' sel' : ''}${this.filter && this.filter !== r.nodeId ? ' dim' : ''}" type="button" data-es-pick="${escapeHtml(r.key)}" ` +
+          `style="left:${(r.x0 * 100).toFixed(2)}%;width:${Math.max(0.8, (r.x1 - r.x0) * 100).toFixed(2)}%;top:${lanes[i] * 16 + 3}px" aria-label="${escapeHtml(`${r.name}, ${d.label}, ${r.when}`)}"></button>`).join('') +
+          d.rows.filter((r) => r.type === 'gap').map((r) => `<span class="es-gap" style="left:${(r.x0 * 100).toFixed(2)}%;width:${((r.x1 - r.x0) * 100).toFixed(2)}%" title="No data"></span>`).join('') +
+          (d.today && d.end < 1 ? `<span class="es-future" style="left:${(d.end * 100).toFixed(2)}%"></span>` : '')
+      const height = (Math.max(1, ...lanes.map((l) => l + 1))) * 16 + 6
+      return `<div class="es-wrow"><span class="es-wd"><b>${wd}</b> ${rest.join(' ')}${d.today ? ' <em>today</em>' : ''}</span><div class="es-wtrack" style="height:${height}px">${cells}</div><span class="es-wh">${d.hasData ? hoursText(d.hours) : 'no data'}</span></div>`
+    }).join('')
+    const grid = `<div><h3>Week at a glance <span class="es-hint">every block is one problem, click a block for details</span></h3>${chips}` +
+      `<div class="es-wgrid"><div class="es-wrow es-axis"><span></span><span class="es-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span><span></span></div>${rows}` +
+      `<p class="es-key"><i class="sw a"></i>needs a look <i class="sw r"></i>urgent <i class="sw n"></i>no data</p></div></div>`
+    const detail = chosen
+      ? `<div class="es-detail"><div class="es-dtitle">${dot(chosen.r.dot)}<b>${escapeHtml(chosen.r.title)}</b><span class="es-chip ${chosen.r.dot === 'r' ? 'bad' : 'warn'}">${escapeHtml(chosen.d.label)} · ${escapeHtml(chosen.r.when)} · ${hoursText(chosen.r.hours)}</span></div>` +
+        `${chosen.r.figure || chosen.r.who ? `<div class="es-fig">${[chosen.r.figure, chosen.r.who].filter(Boolean).map((x) => escapeHtml(x!)).join(' · ')}</div>` : ''}` +
+        `<div class="es-say2"><p><b>What it meant</b>${escapeHtml(chosen.r.meant)}</p><p><b>What to review</b>${escapeHtml(chosen.r.review)}</p></div></div>` : ''
+    const top = Math.max(...w.affected.map((a) => a.hours), 0.01)
+    const affected = w.affected.length > 0
+      ? `<div><h3>Most affected</h3><div class="es-aff">${w.affected.map((a) => `<div class="es-arow"><span class="es-anm">${dot(a.redHours > 0 ? 'r' : 'a')}<span>${escapeHtml(a.name)}</span></span>` +
+        `<span class="es-abar" aria-hidden="true">${a.redHours > 0 ? `<i class="r" style="width:${(a.redHours / top * 100).toFixed(1)}%"></i>` : ''}<i class="a" style="width:${((a.hours - a.redHours) / top * 100).toFixed(1)}%"></i></span>` +
+        `<span class="es-ah">${hoursText(a.hours)}</span><span class="es-awhat">${escapeHtml(a.what)}</span></div>`).join('')}</div></div>` : ''
+    return `<div class="es-wk">${tiles}${grid}${detail}${affected}</div><div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
   }
 
   private hotHtml(): string {
@@ -245,14 +270,25 @@ export class ExecutiveSummary {
       const short = w.daysWithData < 7 ? ` Based on ${w.daysWithData} of 7 days, so one may still appear as more days are saved.` : ''
       return `<div class="es-top">No important system had repeated problems this week.</div><div class="es-note">A hotspot needs both: problems on 3 or more days (or at least 4 separate times), and an important system, meaning a busy one, one that others depend on, or one that had urgent attention. Systems with one-off problems are in This week.${short}</div>`
     }
-    const say = (k: string, v: string): string => `<p><b>${k}</b>${escapeHtml(v)}</p>`
-    const rows = w.hotspots.map((h) => {
+    const total = w.hotspots.length + w.hotspotsMore
+    const cards = w.hotspots.map((h) => {
       const key = `hot:${h.nodeId}`
-      return `<details class="es-acc" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>${dot(h.dot)}<span class="es-st"><b>${escapeHtml(h.name)}</b><span class="es-where">${h.times} separate ${h.times === 1 ? 'time' : 'times'} on ${h.days} ${h.days === 1 ? 'day' : 'days'}</span></span>` +
-        `<span class="es-hrs">${hoursText(h.hours)}</span><span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></summary>` +
-        `<div class="es-more"><div class="es-say">${say('Why it is a hotspot', h.tests)}${say('What kind of problems', h.kinds)}${say('How bad it can be', h.bad)}${h.busy ? say('How busy it is', h.busy) : ''}${say('What to review', h.review)}${say('Week before', h.before)}</div></div></details>`
+      const gain = h.beforeHours === null ? null : h.hours - h.beforeHours
+      const delta = h.beforeHours === null ? '<span class="es-delta flat">Last week: not enough data yet</span>'
+        : h.beforeHours === 0 ? '<span class="es-delta flat">New this week</span>'
+        : `<span class="es-delta ${gain! > 0.05 ? 'bad' : gain! < -0.05 ? 'good' : 'flat'}">${gain! > 0.05 ? '▲' : gain! < -0.05 ? '▼' : '▬'} ${Math.abs(gain!) > 0.05 ? hoursText(Math.abs(gain!)) : 'same'} <span>against ${hoursText(h.beforeHours)} last week</span></span>`
+      const strip = h.strip.map((x) => `<span class="es-w7"><i class="${x.dot}" title="${escapeHtml(`${x.label}: ${x.dot === 'n' ? 'no data' : x.hours > 0 ? hoursText(x.hours) : 'fine'}`)}"></i>${escapeHtml(x.day.charAt(0))}</span>`).join('')
+      const chips = [...h.kindList.map((k) => `<span class="es-chip">${escapeHtml(k)}</span>`), h.rate ? `<span class="es-chip">${escapeHtml(h.rate)}</span>` : '', h.callers ? `<span class="es-chip">${escapeHtml(h.callers)}</span>` : '',
+        h.urgent > 0 ? '<span class="es-chip bad">Urgent at least once</span>' : '<span class="es-chip warn">Check impact</span>'].filter(Boolean).join('')
+      return `<details class="es-card" data-key="${escapeHtml(key)}"${this.opened.has(key) ? ' open' : ''}><summary>` +
+        `<span class="es-cname"><span class="es-ct">${dot(h.dot)}<b>${escapeHtml(h.name)}</b></span><span class="es-chips">${chips}</span></span>` +
+        `<span class="es-cweek"><span class="es-w7s" aria-label="Days with a problem">${strip}</span><span class="es-times">${h.times} separate ${h.times === 1 ? 'time' : 'times'} on ${h.days} ${h.days === 1 ? 'day' : 'days'}</span></span>` +
+        `<span class="es-chours"><span class="es-big">${hoursText(h.hours)}</span>${delta}<span class="es-chev"><span class="mt">Details ▾</span><span class="lt">Hide ▴</span></span></span></summary>` +
+        `<div class="es-more2"><p><b>Worst time</b>${escapeHtml(h.worstLine)}</p><p><b>Why it is a hotspot</b>${escapeHtml(h.tests)}</p><p><b>What to review</b>${escapeHtml(h.review)}</p></div></details>`
     }).join('')
-    const more = w.hotspotsMore > 0 ? `<div class="es-note">and ${w.hotspotsMore} more ${w.hotspotsMore === 1 ? 'system' : 'systems'} also kept coming back. The day by day list is in This week.</div>` : ''
-    return `<div class="es-note">${w.hotspots.length + w.hotspotsMore} of ${w.systemCount} systems kept coming back this week: problems on 3 or more days or at least 4 separate times, and busy, depended on or urgent. Dead letters alone never make a hotspot. Busiest and most often unhealthy first.</div>${rows}${more}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
+    const more = w.hotspotsMore > 0 ? `<div class="es-note">and ${w.hotspotsMore} more ${w.hotspotsMore === 1 ? 'hotspot' : 'hotspots'} not shown. The day by day picture is in This week.</div>` : ''
+    return `<div class="es-lead2"><b>${total} ${total === 1 ? 'hotspot' : 'hotspots'}</b><button class="es-info" type="button" data-es-rule aria-label="How a hotspot is chosen" aria-expanded="${this.rule}">i</button></div>` +
+      `${this.rule ? '<p class="es-rule">A hotspot has problems on 3 or more days, or at least 4 separate times, and it matters: it is busy, others depend on it, or it needed urgent attention. Dead letters alone never make one. Busiest and most often unhealthy first.</p>' : ''}` +
+      `<div class="es-cards">${cards}</div>${more}<div class="es-legend">${escapeHtml(w.note)} Hours are time with a problem; time with no data is not counted either way.</div>`
   }
 }

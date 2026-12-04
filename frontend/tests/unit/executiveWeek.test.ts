@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
+import { assignLanes, hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -57,7 +57,7 @@ describe('the week of a pillar', () => {
   it('shows a time with no frames as "No data", not counted as good or bad', () => {
     const w = week([], { runs: [{ from: at(4, 0), to: at(1, 5), ready: true }, { from: at(1, 8), to: at(0, 12), ready: true }] })
     const mon = weekView(w, NOW).days[1]
-    expect(mon.rows).toEqual([{ type: 'gap', when: '05:00 to 08:00', hours: 3 }])
+    expect(mon.rows).toEqual([{ type: 'gap', when: '05:00 to 08:00', hours: 3, x0: 5 / 24, x1: 8 / 24 }])
     expect(mon.summary).toBe('Nothing to look at · no data 3 h')
     expect(mon.dot).toBe('g')
   })
@@ -86,13 +86,12 @@ describe('the week of a pillar', () => {
     const v = weekView({ ...w, runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
     expect(v.hotspots.map((h) => h.name)).toEqual(['Ledger DB'])
     expect(v.hotspots[0]).toMatchObject({ hours: 5, times: 5, days: 3, dot: 'r', before: '3 h last week' })
-    expect(v.hotspots[0].tests).toBe('It kept coming back: problems on 3 days, 5 separate times. And it matters: it is one of the busiest here, about 840 requests a second, 12 other systems depend on it and it had urgent attention problems.')
-    expect(v.hotspots[0].kinds).toBe('turning requests away (5 times).')
-    expect(v.hotspots[0].bad).toContain('5 of the 5 times reached urgent attention. The worst was turning requests away up to 55%')
-    expect(v.hotspots[0].busy).toBe('About 840 requests a second. 12 other systems depend on it.')
+    expect(v.hotspots[0].tests).toBe('Problems on 3 days and 5 separate times, and it matters: it is one of the busiest here, about 840 requests a second, 12 other systems depend on it and it had urgent attention problems.')
+    expect(v.hotspots[0]).toMatchObject({ kindList: ['turning requests away'], urgent: 5, rate: '~840 req/s', callers: '12 systems depend on it', beforeHours: 3 })
+    expect(v.hotspots[0].worstLine).toBe('Tue 1 Dec at 09:30: turning requests away up to 55%, mostly Tenant B')
     expect(v.hotspots[0].review).toContain('Review with the team what was behind the load')
     expect(v.hotspotsMore).toBe(0)
-    expect(weekView(week([db(1), db(3), db(5), db(7)]), NOW, ctx()).hotspots[0].before).toBe('not enough data yet')
+    expect(weekView(week([db(1), db(3), db(5), db(7)]), NOW, ctx()).hotspots[0]).toMatchObject({ before: 'not enough data yet', beforeHours: null })
     expect(v.versus).toEqual({ before: 8 })
   })
 
@@ -122,10 +121,36 @@ describe('the week of a pillar', () => {
       stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(1, 9), to: at(1, 10), peak: 0.02 }),
       stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(0, 0), to: at(0, 12), peak: 120 }),
     ]), NOW)
-    expect(v.worst).toEqual({ when: 'Tue 1 Dec, 03:00 to 04:00', title: 'Ledger DB was rejecting up to 55% of requests' })
-    expect(v.affected.map((a) => [a.name, a.hours, a.what])).toEqual([['Ledger DB', 2, 'turning requests away'], ['Orders API', 1, 'errors']])
+    expect(v.worst).toMatchObject({ when: 'Tue 1 Dec, 03:00 to 04:00', title: 'Ledger DB was rejecting up to 55% of requests' })
+    expect(v.affected.map((a) => [a.name, a.hours, a.redHours, a.what])).toEqual([['Ledger DB', 2, 2, 'turning requests away'], ['Orders API', 1, 0, 'errors']])
+    expect(v.systems).toEqual([{ nodeId: 'aa.db', name: 'Ledger DB', dot: 'r' }, { nodeId: 'aa.api', name: 'Orders API', dot: 'a' }])
     expect(v.problemHours).toBe(13)
     expect(weekView(week([]), NOW).worst).toBeNull()
+  })
+
+  it('places each stretch in its day from 0 to 1 and finds the worst moment among them by its key', () => {
+    const v = weekView(week([db(6), stretch({ from: at(1, 22), to: at(0, 2), level: 2, kind: 'job', nodeId: 'aa.sched', name: 'Scheduler', peak: null, first: null, last: null, peakAt: null })]), NOW)
+    const today = v.days[0]
+    expect(today.rows[0]).toMatchObject({ nodeId: 'aa.sched', x0: 0, x1: 2 / 24 })
+    expect(v.days[1].rows[0]).toMatchObject({ nodeId: 'aa.sched', x0: 22 / 24, x1: 1 })
+    expect(today.rows[1]).toMatchObject({ nodeId: 'aa.db', x0: 6 / 24, x1: 7 / 24 })
+    expect(today).toMatchObject({ today: true, end: 0.5 })
+    expect(v.days[1]).toMatchObject({ today: false, end: 1 })
+    expect(v.worst!.key).toBe((today.rows[1] as { key: string }).key)
+  })
+
+  it('puts blocks that overlap in time one under the other', () => {
+    expect(assignLanes([{ x0: 0.1, x1: 0.3 }, { x0: 0.2, x1: 0.4 }, { x0: 0.35, x1: 0.5 }, { x0: 0.6, x1: 0.7 }])).toEqual([0, 1, 0, 0])
+    expect(assignLanes([])).toEqual([])
+  })
+
+  it('gives a hotspot a strip of the seven days, oldest first, with a dot for each', () => {
+    const v = weekView({ ...week([db(1), db(3, 1), db(5, 3), db(7, 3)]), runs: [{ from: at(5, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
+    const strip = v.hotspots[0].strip
+    expect(strip.map((x) => x.day)).toEqual(['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'])
+    expect(strip.map((x) => x.dot)).toEqual(['n', 'g', 'g', 'r', 'g', 'r', 'r'])
+    expect(strip[3]).toMatchObject({ label: 'Sat 28 Nov', hours: 2 })
+    expect(strip[2].hours).toBe(0)
   })
 
   it('gives each problem a title, what it meant and what to review with the team', () => {
