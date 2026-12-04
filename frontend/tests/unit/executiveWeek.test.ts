@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hoursText, mergeBlocks, rangeText, weekView, type WeekContext } from '../../src/executive/week'
+import { dayStepsOf, hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -139,12 +139,17 @@ describe('the week of a pillar', () => {
     expect(v.worst!.key).toBe((today.rows[1] as { key: string }).key)
   })
 
-  it('draws problems that touch or lie within half an hour of each other as one span, worst colour winning', () => {
-    const row = (x0: number, x1: number, dot: 'a' | 'r', key: string) => ({ type: 'stretch', x0, x1, dot, key }) as unknown as Parameters<typeof mergeBlocks>[0][number]
-    const spans = mergeBlocks([row(0.5, 0.6, 'a', 'c'), row(0.1, 0.2, 'a', 'a'), row(0.21, 0.3, 'r', 'b'), row(0.15, 0.25, 'a', 'd')])
-    expect(spans.map((s) => [s.x0, s.x1, s.dot, s.rows.map((r) => r.key)])).toEqual([[0.1, 0.3, 'r', ['a', 'd', 'b']], [0.5, 0.6, 'a', ['c']]])
-    expect(mergeBlocks([row(0.1, 0.2, 'a', 'a'), row(0.25, 0.3, 'a', 'b')]).length).toBe(2)
-    expect(mergeBlocks([])).toEqual([])
+  it('cuts a day into half-hour steps, a step is red only when something urgent touches that half hour, and a long problem does not hide a short one', () => {
+    const row = (x0: number, x1: number, dot: 'a' | 'r', key: string) => ({ type: 'stretch', x0, x1, dot, key }) as unknown as Parameters<typeof dayStepsOf>[0][number]
+    const all = row(0, 1, 'a', 'all')
+    const steps = dayStepsOf([all, row(1 / 48 + 0.001, 1 / 48 + 0.01, 'a', 'short'), row(10 / 48, 10 / 48 + 0.01, 'r', 'urgent')])
+    expect(steps.length).toBe(48)
+    expect(steps.filter((s) => s.dot === 'r').map((s) => s.step)).toEqual([10])
+    expect(steps[1].rows.map((r) => r.key)).toEqual(['all', 'short'])
+    expect(steps[0].rows.map((r) => r.key)).toEqual(['all'])
+    // a problem ending exactly on a half hour does not touch the next step
+    expect(dayStepsOf([row(0, 1 / 48, 'a', 'a')]).map((s) => s.step)).toEqual([0])
+    expect(dayStepsOf([])).toEqual([])
   })
 
   it('gives a hotspot a strip of the seven days, oldest first, with a dot for each', () => {

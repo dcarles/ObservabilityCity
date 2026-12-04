@@ -135,17 +135,15 @@ export function hoursText(h: number): string {
   return `${Number.isInteger(r) ? r : r.toFixed(1)} h`
 }
 
-/** Problems of a day that touch or lie close together (within half an hour) drawn as one span, so a day with many small problems stays calm: the span says which problems are inside it. */
-export interface DaySpan { x0: number; x1: number; rows: StretchRow[]; dot: Dot }
-export function mergeBlocks(rows: readonly StretchRow[], near = 1 / 48): DaySpan[] {
-  const out: DaySpan[] = []
-  for (const r of [...rows].sort((x, y) => x.x0 - y.x0)) {
-    const last = out[out.length - 1]
-    if (last && r.x0 <= last.x1 + near) {
-      last.x1 = Math.max(last.x1, r.x1)
-      last.rows.push(r)
-      if (r.dot === 'r') last.dot = 'r'
-    } else out.push({ x0: r.x0, x1: r.x1, rows: [r], dot: r.dot })
+/** One half hour of a day with a problem in it: the week picture is one bar a day made of these. It is red only when something urgent happened in that half hour, and the problems that touch it are listed when it is clicked. */
+export interface DayStep { step: number; x0: number; x1: number; rows: StretchRow[]; dot: Dot }
+export const STEPS_A_DAY = 48
+export function dayStepsOf(rows: readonly StretchRow[]): DayStep[] {
+  const out: DayStep[] = []
+  for (let step = 0; step < STEPS_A_DAY; step++) {
+    const x0 = step / STEPS_A_DAY, x1 = (step + 1) / STEPS_A_DAY
+    const here = rows.filter((r) => r.x0 < x1 && r.x1 > x0)
+    if (here.length > 0) out.push({ step, x0, x1, rows: here, dot: here.some((r) => r.dot === 'r') ? 'r' : 'a' })
   }
   return out
 }
