@@ -155,7 +155,7 @@ test.describe('the week', () => {
     previous: null,
   })
 
-  test('reads the week as soon as the window opens and draws it as a row for each day with a block for each problem, and no percentages', async ({ town, page }) => {
+  test('reads the week as soon as the window opens and draws it as a row for each day, one bar of half-hour steps, and no percentages', async ({ town, page }) => {
     await breakOrdersApi(town)
     await page.route('**/api/history/week**', (r) => r.fulfill({ json: canned() }))
     await page.evaluate(() => (window as any).city.openSummary('aa'))
@@ -173,10 +173,10 @@ test.describe('the week', () => {
     await expect(win.locator('.es-wrow:not(.es-axis)').nth(0)).toContainText('no data')
     await expect(win.locator('.es-wrow:not(.es-axis)').nth(6)).toContainText('today')
     await expect(win.locator('.es-wrow:not(.es-axis)').nth(6)).toContainText('0 h')
-    // one block, red because the problem was urgent; the worst moment's block is the one whose details show
-    await expect(win.locator('.es-seg')).toHaveCount(1)
-    await expect(win.locator('.es-seg')).toHaveClass(/\br\b/)
-    await expect(win.locator('.es-seg')).toHaveClass(/sel/)
+    // two hours are four half-hour steps, red because the problem was urgent; the step of the worst moment is the one whose details show
+    await expect(win.locator('.es-seg')).toHaveCount(4)
+    await expect(win.locator('.es-seg.r')).toHaveCount(4)
+    await expect(win.locator('.es-seg.sel')).toHaveCount(1)
     await expect(win.locator('.es-detail')).toContainText('Orders API was failing up to 33% of its requests')
     await expect(win.locator('.es-detail')).toContainText('peak 33%')
     await expect(win.locator('.es-detail')).toContainText('What it meant')
@@ -188,7 +188,7 @@ test.describe('the week', () => {
     await expect(win.locator('.es-body')).toContainText('No important system had repeated problems this week')
   })
 
-  test('clicking a block shows its details and clicking a system name narrows the picture to it', async ({ town, page }) => {
+  test('clicking a step shows its details and clicking a system name narrows the picture to it', async ({ town, page }) => {
     await breakOrdersApi(town)
     const two = { ...canned(), stretches: [
       ...canned().stretches,
@@ -199,19 +199,51 @@ test.describe('the week', () => {
     const win = page.locator('#exec-summary')
     await win.getByRole('tab', { name: /This week/ }).click()
 
-    await expect(win.locator('.es-seg')).toHaveCount(2)
+    await expect(win.locator('.es-seg')).toHaveCount(6)
     await expect(win.locator('.es-detail')).toContainText('Orders API was failing')
-    await win.locator('.es-seg[aria-label^="Ledger DB"]').click()
+    await win.locator('.es-seg[aria-label^="Ledger DB"]').first().click()
     await expect(win.locator('.es-detail')).toContainText('Ledger DB was rejecting up to 55% of requests')
     await expect(win.locator('.es-detail')).toContainText('Tenant B')
     await win.locator('[data-es-filter="aa.orders-api"]').click()
-    await expect(win.locator('.es-seg.dim')).toHaveCount(1)
-    await expect(win.locator('.es-seg.dim')).toHaveAttribute('aria-label', /^Ledger DB/)
+    await expect(win.locator('.es-seg')).toHaveCount(4)
+    await expect(win.locator('.es-seg').first()).toHaveAttribute('aria-label', /^Orders API/)
     await win.locator('[data-es-filter="aa.orders-api"]').click()
-    await expect(win.locator('.es-seg.dim')).toHaveCount(0)
+    await expect(win.locator('.es-seg')).toHaveCount(6)
+    await win.locator('[data-es-filter="aa.ledger"]').click()
+    await win.locator('.es-tile').nth(1).click()
+    // the worst moment widens the picture again
+    await expect(win.locator('.es-seg')).toHaveCount(6)
     // the worst moment is the urgent one, wherever the details were
     await win.locator('.es-tile').nth(1).click()
     await expect(win.locator('.es-detail')).toContainText('Orders API was failing')
+  })
+
+  test('draws problems at the same time in the same steps, red only where something urgent happened, lists them when a step is clicked and opens one at a time, and shows only a few system names at first', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+    const many = names.map((n, i) => ({ nodeId: `aa.s${n}`, name: `System ${n}`, kind: i === 0 ? 'throttled' : 'errors', level: i === 0 ? 1 : 2, from: day(1, 2, i * 5), to: day(1, 2, i * 5 + 20), frames: 4, first: 0.03, peak: 0.1 + i / 100, peakAt: day(1, 2, i * 5 + 10), last: 0.05, who: null }))
+    await page.route('**/api/history/week**', (r) => r.fulfill({ json: { ...canned(), stretches: many } }))
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    await win.getByRole('tab', { name: /This week/ }).click()
+
+    await expect(win.locator('.es-seg')).toHaveCount(2)
+    await expect(win.locator('.es-seg').nth(0)).toHaveClass(/\br\b/)
+    await expect(win.locator('.es-seg').nth(1)).not.toHaveClass(/\br\b/)
+    await expect(win.locator('.es-seg').nth(0)).toHaveAttribute('aria-label', /^6 problems/)
+    await expect(win.locator('.es-detail')).toContainText('6 problems')
+    await expect(win.locator('.es-prob')).toHaveCount(6)
+    await expect(win.locator('.es-prob.open')).toHaveCount(1)
+    await expect(win.locator('.es-prob.open')).toContainText('System A was rejecting')
+    await win.locator('.es-prow', { hasText: 'System C' }).click()
+    await expect(win.locator('.es-prob.open')).toHaveCount(1)
+    await expect(win.locator('.es-prob.open')).toContainText('System C was failing')
+    await expect(win.locator('.es-prob.open')).toContainText('What to review')
+    // eight systems: the first six names, the rest on request
+    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(6)
+    await win.locator('[data-es-chips]').click()
+    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(8)
+    await expect(win.locator('[data-es-chips]')).toHaveText('Show fewer')
   })
 
   test('names a hotspot with its week at a glance and explains why inside, not by listing the problems again', async ({ town, page }) => {

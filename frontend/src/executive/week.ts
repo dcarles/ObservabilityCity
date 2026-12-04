@@ -135,15 +135,17 @@ export function hoursText(h: number): string {
   return `${Number.isInteger(r) ? r : r.toFixed(1)} h`
 }
 
-/** The row of each block of a day, so blocks that overlap in time sit one under the other: the first row that is free when the block begins. */
-export function assignLanes(blocks: readonly { x0: number; x1: number }[]): number[] {
-  const ends: number[] = []
-  return blocks.map((b) => {
-    let lane = ends.findIndex((e) => e <= b.x0)
-    if (lane < 0) { lane = ends.length; ends.push(0) }
-    ends[lane] = b.x1
-    return lane
-  })
+/** One half hour of a day with a problem in it: the week picture is one bar a day made of these. It is red only when something urgent happened in that half hour, and the problems that touch it are listed when it is clicked. */
+export interface DayStep { step: number; x0: number; x1: number; rows: StretchRow[]; dot: Dot }
+export const STEPS_A_DAY = 48
+export function dayStepsOf(rows: readonly StretchRow[]): DayStep[] {
+  const out: DayStep[] = []
+  for (let step = 0; step < STEPS_A_DAY; step++) {
+    const x0 = step / STEPS_A_DAY, x1 = (step + 1) / STEPS_A_DAY
+    const here = rows.filter((r) => r.x0 < x1 && r.x1 > x0)
+    if (here.length > 0) out.push({ step, x0, x1, rows: here, dot: here.some((r) => r.dot === 'r') ? 'r' : 'a' })
+  }
+  return out
 }
 
 type Span = [number, number]
