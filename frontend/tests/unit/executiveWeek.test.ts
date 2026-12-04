@@ -115,17 +115,22 @@ describe('the week of a pillar', () => {
     expect(v.hotspotsMore).toBe(1)
   })
 
-  it('names the worst moment and the three most affected systems, leaving dead letters out', () => {
+  it('names the worst moment and the three most affected systems, dead letters included', () => {
     const v = weekView(week([
       db(1), db(3),
       stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(1, 9), to: at(1, 10), peak: 0.02 }),
       stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(0, 0), to: at(0, 12), peak: 120 }),
     ]), NOW)
     expect(v.worst).toMatchObject({ when: 'Tue 1 Dec, 03:00 to 04:00', title: 'Ledger DB was rejecting up to 55% of requests' })
-    expect(v.affected.map((a) => [a.name, a.hours, a.redHours, a.what])).toEqual([['Ledger DB', 2, 2, 'turning requests away'], ['Orders API', 1, 0, 'errors']])
-    expect(v.systems).toEqual([{ nodeId: 'aa.db', name: 'Ledger DB', dot: 'r' }, { nodeId: 'aa.api', name: 'Orders API', dot: 'a' }])
+    expect(v.affected.map((a) => [a.name, a.hours, a.redHours, a.what])).toEqual([['Worker', 12, 0, 'dead letters'], ['Ledger DB', 2, 2, 'turning requests away'], ['Orders API', 1, 0, 'errors']])
+    expect(v.systems).toEqual([{ nodeId: 'aa.w', name: 'Worker', dot: 'a' }, { nodeId: 'aa.db', name: 'Ledger DB', dot: 'r' }, { nodeId: 'aa.api', name: 'Orders API', dot: 'a' }])
     expect(v.problemHours).toBe(13)
     expect(weekView(week([]), NOW).worst).toBeNull()
+    // a worker with only dead letters is a system hit, can be picked by name and is the worst moment when nothing else went wrong
+    const only = weekView(week([stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(0, 0), to: at(0, 3), peak: 4 })]), NOW)
+    expect(only.systems).toEqual([{ nodeId: 'aa.w', name: 'Worker', dot: 'a' }])
+    expect(only.worst).toMatchObject({ title: 'Worker had up to 4 dead letters' })
+    expect(only.hotspots).toEqual([])
   })
 
   it('places each stretch in its day from 0 to 1 and finds the worst moment among them by its key', () => {
