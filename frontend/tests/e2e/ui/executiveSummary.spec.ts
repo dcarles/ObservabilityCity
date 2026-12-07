@@ -188,7 +188,7 @@ test.describe('the week', () => {
     await expect(win.locator('.es-body')).toContainText('No important system had repeated problems this week')
   })
 
-  test('clicking a step shows its details and clicking a system name narrows the picture to it', async ({ town, page }) => {
+  test('clicking a step shows its details and picking a system in the list narrows the picture to it', async ({ town, page }) => {
     await breakOrdersApi(town)
     const two = { ...canned(), stretches: [
       ...canned().stretches,
@@ -204,12 +204,12 @@ test.describe('the week', () => {
     await win.locator('.es-seg[aria-label^="Ledger DB"]').first().click()
     await expect(win.locator('.es-detail')).toContainText('Ledger DB was rejecting up to 55% of requests')
     await expect(win.locator('.es-detail')).toContainText('Tenant B')
-    await win.locator('[data-es-filter="aa.orders-api"]').click()
+    await win.locator('[data-es-sys]').selectOption('aa.orders-api')
     await expect(win.locator('.es-seg')).toHaveCount(4)
     await expect(win.locator('.es-seg').first()).toHaveAttribute('aria-label', /^Orders API/)
-    await win.locator('[data-es-filter="aa.orders-api"]').click()
+    await win.locator('[data-es-sys]').selectOption('')
     await expect(win.locator('.es-seg')).toHaveCount(6)
-    await win.locator('[data-es-filter="aa.ledger"]').click()
+    await win.locator('[data-es-sys]').selectOption('aa.ledger')
     await win.locator('.es-tile').nth(1).click()
     // the worst moment widens the picture again
     await expect(win.locator('.es-seg')).toHaveCount(6)
@@ -218,7 +218,7 @@ test.describe('the week', () => {
     await expect(win.locator('.es-detail')).toContainText('Orders API was failing')
   })
 
-  test('draws problems at the same time in the same steps, red only where something urgent happened, lists them when a step is clicked and opens one at a time, and shows only a few system names at first', async ({ town, page }) => {
+  test('draws problems at the same time in the same steps, red only where something urgent happened, lists them when a step is clicked and opens one at a time, and fits the systems in one list', async ({ town, page }) => {
     await breakOrdersApi(town)
     const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     const many = names.map((n, i) => ({ nodeId: `aa.s${n}`, name: `System ${n}`, kind: i === 0 ? 'throttled' : 'errors', level: i === 0 ? 1 : 2, from: day(1, 2, i * 5), to: day(1, 2, i * 5 + 20), frames: 4, first: 0.03, peak: 0.1 + i / 100, peakAt: day(1, 2, i * 5 + 10), last: 0.05, who: null }))
@@ -239,11 +239,48 @@ test.describe('the week', () => {
     await expect(win.locator('.es-prob.open')).toHaveCount(1)
     await expect(win.locator('.es-prob.open')).toContainText('System C was failing')
     await expect(win.locator('.es-prob.open')).toContainText('What to review')
-    // eight systems: the first six names, the rest on request
-    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(6)
-    await win.locator('[data-es-chips]').click()
-    await expect(win.locator('.es-fchip:not(.more)')).toHaveCount(8)
-    await expect(win.locator('[data-es-chips]')).toHaveText('Show fewer')
+    // eight systems fit in one list instead of a row of names
+    await expect(win.locator('[data-es-sys] option')).toHaveCount(9)
+    await expect(win.locator('[data-es-sys] option').first()).toHaveText('All systems (8)')
+  })
+
+  test('has a list of systems and a list of types of problem that narrow each other, and "All" or Clear filters puts both back', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    const mk = (nodeId: string, name: string, kind: string, h: number) => ({ nodeId, name, kind, level: 2, from: day(1, h), to: day(1, h + 1), frames: 12, first: 0.05, peak: 0.3, peakAt: day(1, h, 20), last: 0.2, who: null })
+    const stretches = [mk('aa.api', 'Orders API', 'errors', 2), mk('aa.api', 'Orders API', 'slow', 5), mk('aa.db', 'Ledger DB', 'throttled', 8), mk('aa.w', 'Merchant Worker', 'deadLetters', 11), mk('aa.w', 'Merchant Worker', 'errors', 14)]
+    await page.route('**/api/history/week**', (r) => r.fulfill({ json: { ...canned(), stretches } }))
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    await win.getByRole('tab', { name: /This week/ }).click()
+    const sys = win.locator('[data-es-sys]'), type = win.locator('[data-es-type]')
+    const names = async (l: typeof sys): Promise<string[]> => (await l.locator('option').allTextContents()).map((x) => x.replace(/ \(\d+\)$/, ''))
+
+    await expect(win.locator('.es-fcount')).toHaveText('5 problems this week')
+    await expect(win.locator('[data-es-clear]')).toHaveCount(0)
+    expect(await names(type)).toEqual(['All types of problem', 'Database throttling', 'Dead letters', 'High error rate', 'Slow answers'])
+    // a system limits the types to the ones it had
+    await sys.selectOption('aa.api')
+    expect(await names(type)).toEqual(['All types of problem', 'High error rate', 'Slow answers'])
+    await expect(win.locator('.es-fcount')).toHaveText('2 of 5 problems shown')
+    await expect(win.locator('[data-es-clear]')).toBeVisible()
+    // the system stays in its own list so another can be picked; a type then limits the systems to the ones that had it
+    await sys.selectOption('')
+    await type.selectOption('High error rate')
+    expect(await names(sys)).toEqual(['All systems', 'Merchant Worker', 'Orders API'])
+    await expect(win.locator('.es-fcount')).toHaveText('2 of 5 problems shown')
+    await sys.selectOption('aa.w')
+    await expect(win.locator('.es-fcount')).toHaveText('1 of 5 problems shown')
+    // "All" in either list puts both back to All
+    await type.selectOption('')
+    await expect(sys).toHaveValue('')
+    await expect(type).toHaveValue('')
+    await expect(win.locator('.es-fcount')).toHaveText('5 problems this week')
+    // an hour is two half-hour steps
+    await type.selectOption('Dead letters')
+    await expect(win.locator('.es-seg')).toHaveCount(2)
+    await win.locator('[data-es-clear]').click()
+    await expect(win.locator('.es-seg')).toHaveCount(10)
+    await expect(type).toHaveValue('')
   })
 
   test('names a hotspot with its week at a glance and explains why inside, not by listing the problems again', async ({ town, page }) => {
