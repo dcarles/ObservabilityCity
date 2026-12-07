@@ -275,6 +275,8 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const nodeDays = new Map<string, Set<number>>()
   // for each system, each day (0 is today): the spans of its problems that count towards a hotspot and the worst dot, for the seven-day strip of its card
   const nodeDayWork = new Map<string, { spans: Span[]; dot: Dot }[]>()
+  // what the hotspot card shows: every day the week picture shows for the system (any level, never dead letters), so card and picture tell the same story
+  const nodeDayShown = new Map<string, { spans: Span[]; dot: Dot }[]>()
   let all: Span[] = []
   for (let i = 0; i < 7; i++) {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
@@ -303,6 +305,14 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
       const spans = nodeSpans.get(s.nodeId) ?? []
       spans.push(cut)
       nodeSpans.set(s.nodeId, spans)
+      if (s.kind !== 'deadLetters') {
+        const shown = nodeDayShown.get(s.nodeId) ?? []
+        const seen = shown[i] ?? { spans: [], dot: 'g' as Dot }
+        seen.spans.push(cut)
+        seen.dot = worst(seen.dot, d)
+        shown[i] = seen
+        nodeDayShown.set(s.nodeId, shown)
+      }
       if (counts(s)) {
         nodeDays.set(s.nodeId, (nodeDays.get(s.nodeId) ?? new Set<number>()).add(i))
         const work = nodeDayWork.get(s.nodeId) ?? []
@@ -387,15 +397,16 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const fig = hasFigure(top.s.kind) && top.s.peak != null ? ` up to ${figureText(top.s.kind, top.s.peak)}` : ''
     const worstAt = Date.parse(top.s.peakAt ?? top.s.from)
     const worstLine = `${dayText(worstAt)} at ${hhmm(worstAt)}: ${WHAT[top.s.kind] ?? top.s.kind}${fig}${top.s.who ? `, mostly ${top.s.who}` : ''}`
-    const work = nodeDayWork.get(id) ?? []
+    const work = nodeDayShown.get(id) ?? []
+    const shownDays = work.filter(Boolean).length
     const strip = [6, 5, 4, 3, 2, 1, 0].map((i) => {
       const d = weekDays[i]
       const w = work[i]
       return { day: d.label.split(' ')[0], label: d.label, dot: !d.hasData ? 'n' as Dot : w ? w.dot : 'g' as Dot, hours: w ? total(merge(w.spans)) / HOUR : 0 }
     })
     const row: HotspotRow = {
-      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours, times: mine.length, days,
-      tests: `Problems on ${plural(days, 'day')} and ${plural(mine.length, 'separate time')}, and it matters: ${matters}.`,
+      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours, times: mine.length, days: shownDays,
+      tests: `Problems on ${plural(shownDays, 'day')} and ${plural(mine.length, 'separate time')}, and it matters: ${matters}.`,
       kindList, urgent,
       rate: rate > 0 ? `~${formatCount(Math.round(rate))} ${unit === 'requests' ? 'req/s' : 'msg/s'}` : null,
       callers: callers > 0 ? `${plural(callers, 'system')} ${callers === 1 ? 'depends' : 'depend'} on it` : null,
