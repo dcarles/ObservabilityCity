@@ -25,7 +25,7 @@ export interface SummaryOptions {
 }
 
 const DOT: Record<string, string> = { red: 'bad', amber: 'warn', ok: 'ok' }
-const ARROW = { rising: ['▲', 'up', 'Getting worse'], steady: ['▬', 'flat', 'Steady'], falling: ['▼', 'down', 'Getting better'] } as const
+const ARROW = { rising: ['▲', 'up', 'Getting worse'], steady: ['▬', 'flat', 'Steady'], falling: ['▼', 'down', 'Getting better'], new: ['●', 'flat', 'New'] } as const
 const DAYDOT: Record<Dot, string> = { g: 'ok', a: 'warn', r: 'bad', n: 'none' }
 
 /** The counts line of the head: "1 Urgent attention, 2 Check if any impact", or the good news. */
@@ -54,6 +54,8 @@ export class ExecutiveSummary {
   private week: WeekView | null = null
   private weekState: 'idle' | 'loading' | 'failed' = 'idle'
   private before: Snapshot | null = null
+  /** The snapshot about a quarter of an hour ago and how long ago it was, for a problem that started less than an hour ago. */
+  private recent: { snapshot: Snapshot; hours: number } | null = null
   private readonly opened = new Set<string>()
   /** The block of the week picture whose details show, the system the picture is narrowed to, and whether the hotspot rule is open. */
   private pick: string | null = null
@@ -148,23 +150,29 @@ export class ExecutiveSummary {
 
   private refresh(): void {
     const s = this.opt.snapshot()
-    this.problems = s ? problemsOf(s, { groupId: this.opt.pillarId, before: this.before }) : []
+    this.problems = s ? problemsOf(s, { groupId: this.opt.pillarId, before: this.before, recent: this.recent }) : []
   }
 
-  /** The snapshot an hour ago from the saved history, so a problem can say whether it is getting worse. Without history there is no trend, and nothing is made up. */
+  /** The snapshots an hour ago and a quarter of an hour ago from the saved history, so a problem can say whether it is getting worse. Without history there is no trend, and nothing is made up. */
   private async loadBefore(): Promise<void> {
-    try {
-      const from = new Date(Date.now() - 3_600_000).toISOString()
-      const r = await fetch(`/api/history/frames?${[this.opt.query, `from=${encodeURIComponent(from)}`, 'count=1'].filter(Boolean).join('&')}`)
-      if (!r.ok) return
-      const body = (await r.json()) as { frames: { at: string; snapshot: Snapshot }[] }
-      const frame = body.frames[0]
-      // a frame that is not about an hour old says nothing about the last hour
-      if (!frame || Date.now() - Date.parse(frame.at) < 40 * 60_000 || Date.now() - Date.parse(frame.at) > 80 * 60_000) return
-      this.before = frame.snapshot
-      this.refresh()
-      this.draw()
-    } catch { /* no history: no trend */ }
+    const frameAround = async (minutes: number, from: number, to: number): Promise<{ snapshot: Snapshot; hours: number } | null> => {
+      try {
+        const at = new Date(Date.now() - minutes * 60_000).toISOString()
+        const r = await fetch(`/api/history/frames?${[this.opt.query, `from=${encodeURIComponent(at)}`, 'count=1'].filter(Boolean).join('&')}`)
+        if (!r.ok) return null
+        const body = (await r.json()) as { frames: { at: string; snapshot: Snapshot }[] }
+        const frame = body.frames[0]
+        // a frame that is not about as old as asked says nothing about that stretch of time
+        const age = frame ? (Date.now() - Date.parse(frame.at)) / 60_000 : 0
+        return frame && age >= from && age <= to ? { snapshot: frame.snapshot, hours: age / 60 } : null
+      } catch { return null /* no history: no trend */ }
+    }
+    const [hour, quarter] = await Promise.all([frameAround(60, 40, 80), frameAround(15, 8, 25)])
+    if (!hour && !quarter) return
+    this.before = hour?.snapshot ?? null
+    this.recent = quarter
+    this.refresh()
+    this.draw()
   }
 
   private async loadWeek(): Promise<void> {

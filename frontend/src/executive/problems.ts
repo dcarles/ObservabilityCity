@@ -13,7 +13,8 @@ import { formatAge, formatCount, formatMs, formatWait, resourceUse } from '../vi
 export type Level = 'down' | 'red' | 'amber'
 /** How much attention it deserves, for a person who is not an engineer: 1 urgent attention, 2 check if any impact, 3 keep an eye. The same table as ProblemFacts.LevelOf in the backend (proved by shared-test-data/problem-facts). */
 export type Attention = 1 | 2 | 3
-export type Trend = 'rising' | 'steady' | 'falling'
+/** `new`: the problem started less than an hour ago and its figure has not moved since it was first seen. */
+export type Trend = 'rising' | 'steady' | 'falling' | 'new'
 export type ProblemKind = 'down' | 'missing' | 'nodata' | 'instances' | 'errors' | 'throttled' | 'capacity' | 'cpu' | 'memory' | 'wait' | 'oldest' | 'count' | 'slow' | 'job' | 'deadLetters' | 'other'
 
 /** The attention a kind of problem deserves, from whether it is past its red line. Identical to ProblemFacts.LevelOf in the backend, which keeps it in the saved history. */
@@ -53,8 +54,10 @@ export interface Problem {
   dependents: number
   /** How far past its amber line the reading is (reading / line); 0 when there is no line to measure against. */
   overshoot: number
-  /** Which way the figure has moved over the last hour, when history says. */
+  /** Which way the figure has moved over the last hour (or, for a problem under an hour old, over the last quarter of an hour), when history says. */
   trend: Trend | null
+  /** The stretch of time the trend looks at: the last hour, or the last quarter of an hour for a problem that started less than an hour ago. */
+  trendOver?: 'hour' | 'quarter'
   /** When the figure keeps its pace: "about 2 h" until it reaches the red line, when it is rising towards one. */
   redIn: string | null
   /** The number the trend follows and the red line it is heading for, null when the problem has no single figure. */
@@ -71,7 +74,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${formatCo
 const are = (n: number): string => (n === 1 ? 'is' : 'are')
 
 const LEVEL_RANK: Record<Level, number> = { down: 0, red: 1, amber: 2 }
-const TREND_RANK: Record<string, number> = { rising: 0, steady: 1, falling: 2, none: 1 }
+const TREND_RANK: Record<string, number> = { rising: 0, new: 1, steady: 1, falling: 2, none: 1 }
 
 type Parts = Omit<Problem, 'key' | 'nodeId' | 'groupId' | 'name' | 'dependents' | 'trend' | 'redIn' | 'attention'>
 
@@ -277,8 +280,8 @@ export function compareProblems(a: Problem, b: Problem): number {
     || a.key.localeCompare(b.key)
 }
 
-/** All problems in a snapshot, in the shared order. `groupId` keeps only one pillar's systems; `before` is the snapshot an hour ago, for the trend. */
-export function problemsOf(s: Snapshot, opts: { groupId?: string | null; before?: Snapshot | null } = {}): Problem[] {
+/** All problems in a snapshot, in the shared order. `groupId` keeps only one pillar's systems; `before` is the snapshot an hour ago and `recent` the one about a quarter of an hour ago (with its age in hours), for the trend. */
+export function problemsOf(s: Snapshot, opts: { groupId?: string | null; before?: Snapshot | null; recent?: Recent | null } = {}): Problem[] {
   const callers = callerCounts(s)
   const found: Problem[] = []
   for (const g of s.groups) {
@@ -286,25 +289,47 @@ export function problemsOf(s: Snapshot, opts: { groupId?: string | null; before?
     for (const n of g.nodes) found.push(...problemsOfNode(n, g.id, callers))
   }
   if (opts.groupId == null) for (const v of s.vendors) found.push(...problemsOfNode(v.node, null, callers))
-  if (opts.before) withTrends(found, opts.before)
+  if (opts.before || opts.recent) withTrends(found, opts.before ?? null, 1, opts.recent ?? null)
   return found.sort(compareProblems)
 }
 
 const before = (s: Snapshot): Map<string, NodeSnapshot> => new Map([...s.groups.flatMap((g) => g.nodes), ...s.vendors.map((v) => v.node)].map((n) => [n.id, n]))
 
-/** Fills the trend and the time to red from the same figure an hour ago. */
-export function withTrends(problems: Problem[], then: Snapshot, hours = 1): void {
-  const earlier = before(then)
+/** A change smaller than this (a twentieth of the figure) is steady. */
+const STEADY_BELOW = 0.05
+/** A snapshot from earlier, and how long ago it was in hours. */
+export interface Recent { snapshot: Snapshot; hours: number }
+
+/**
+ * Fills the trend and the time to red. A problem that was already there an hour ago is compared with that hour. One that started since says `new`, unless it has grown or shrunk
+ * since a quarter of an hour ago (the figure of a problem that was not there an hour ago was 0 or under its line, so comparing with it would call every new problem "getting worse").
+ * Without the frame an hour ago a problem is judged by the quarter of an hour alone; without any frame it has no trend.
+ */
+export function withTrends(problems: Problem[], then: Snapshot | null, hours = 1, recent: Recent | null = null): void {
+  const earlier = then ? before(then) : null
+  const lately = recent ? before(recent.snapshot) : null
   for (const p of problems) {
-    const old = earlier.get(p.nodeId)
-    if (!old || p.value == null) continue
-    const was = oldValue(old, p)
+    if (p.value == null) continue
+    const wasProblem = (v: number | null): boolean => v != null && v > 0 && (p.amberLine == null || v >= p.amberLine)
+    const hourOld = earlier?.get(p.nodeId)
+    const hourAgo = hourOld ? oldValue(hourOld, p) : null
+    const quarterOld = lately?.get(p.nodeId)
+    const quarter = quarterOld ? oldValue(quarterOld, p) : null
+    let was: number | null = null
+    let span = hours
+    let over: 'hour' | 'quarter' = 'hour'
+    let calm: Trend = 'steady'
+    if (hourAgo != null && wasProblem(hourAgo)) was = hourAgo
+    else if (quarter != null && recent && wasProblem(quarter)) { was = quarter; span = recent.hours; over = 'quarter'; if (hourAgo != null) calm = 'new' }
+    else if (hourAgo != null) { p.trend = 'new'; continue }
+    else if (quarter != null && recent) { was = quarter; span = recent.hours; over = 'quarter' }
     if (was == null) continue
+    p.trendOver = over
     const delta = p.value - was
     const scale = Math.max(Math.abs(was), Math.abs(p.value), 1e-9)
-    p.trend = Math.abs(delta) / scale < 0.1 ? 'steady' : delta > 0 ? 'rising' : 'falling'
-    if (p.trend === 'rising' && p.redLine != null && p.value < p.redLine && hours > 0) {
-      const perHour = delta / hours
+    p.trend = Math.abs(delta) / scale < STEADY_BELOW ? calm : delta > 0 ? 'rising' : 'falling'
+    if (p.trend === 'rising' && p.redLine != null && p.value < p.redLine && span > 0) {
+      const perHour = delta / span
       const left = (p.redLine - p.value) / perHour
       if (left > 0 && left <= 48) p.redIn = left < 1 ? 'less than an hour' : `about ${Math.round(left)} ${Math.round(left) === 1 ? 'hour' : 'hours'}`
     }
@@ -327,10 +352,12 @@ function oldValue(n: NodeSnapshot, p: Problem): number | null {
 }
 
 /** The sentence for the trend, for the popup. */
-export function trendText(p: Pick<Problem, 'trend' | 'redIn'>): string | null {
-  if (p.trend === 'rising') return p.redIn ? `Rising over the last hour. At this pace it turns red in ${p.redIn}.` : 'Rising over the last hour.'
-  if (p.trend === 'falling') return 'Falling over the last hour.'
-  if (p.trend === 'steady') return 'Steady over the last hour.'
+export function trendText(p: Pick<Problem, 'trend' | 'redIn' | 'trendOver'>): string | null {
+  const over = p.trendOver === 'quarter' ? 'the last 15 minutes' : 'the last hour'
+  if (p.trend === 'rising') return p.redIn ? `Rising over ${over}. At this pace it turns red in ${p.redIn}.` : `Rising over ${over}.`
+  if (p.trend === 'falling') return `Falling over ${over}.`
+  if (p.trend === 'steady') return `Steady over ${over}.`
+  if (p.trend === 'new') return 'Started less than an hour ago and has not changed since.'
   return null
 }
 

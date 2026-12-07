@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { callerCounts, compareProblems, attentionLevel, pillarLine, problemsOf, problemsOfNode, toneOf, trendText, withTrends, type Problem } from '../../src/executive/problems'
+import { callerCounts, compareProblems, attentionLevel, pillarLine, problemsOf, problemsOfNode, toneOf, trendText, type Problem } from '../../src/executive/problems'
 import type { NodeSnapshot, Snapshot } from '../../src/types'
 import { healthyTown, withState } from './wall.testutil'
 
@@ -180,12 +180,42 @@ describe('how much attention, and which way it is going', () => {
     expect(steady.redIn).toBeNull()
   })
 
-  it('says nothing about the trend without history, and nothing for a system that was fine an hour ago', () => {
+  it('says nothing about the trend without history', () => {
     const now = withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { errorRate: 0.03 })
     expect(problemsOf(now)[0].trend).toBeNull()
-    const [p] = problemsOf(now)
-    withTrends([p], healthyTown())
-    expect(p.trend).toBe('rising') // it was 0 an hour ago: that is rising
+  })
+
+  it('calls a change under 5% steady, and anything more rising or falling', () => {
+    const at = (rate: number) => withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { errorRate: rate, errorAmber: 0.01, errorRed: 0.5 })
+    expect(problemsOf(at(0.0315), { before: at(0.03) })[0].trend).toBe('steady')
+    expect(problemsOf(at(0.0316), { before: at(0.03) })[0].trend).toBe('rising')
+    expect(problemsOf(at(0.0284), { before: at(0.03) })[0].trend).toBe('falling')
+  })
+
+  it('calls a problem that was fine an hour ago new, not rising, until it has moved in the last quarter of an hour', () => {
+    const dead = (n: number) => withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { deadLetters: n })
+    const fine = healthyTown()
+    const quarter = (n: number) => ({ snapshot: dead(n), hours: 0.25 })
+    const [fresh] = problemsOf(dead(4), { before: fine })
+    expect([fresh.kind, fresh.trend]).toEqual(['deadLetters', 'new'])
+    expect(trendText(fresh)).toBe('Started less than an hour ago and has not changed since.')
+    // started within the last quarter of an hour: still new
+    expect(problemsOf(dead(4), { before: fine, recent: { snapshot: fine, hours: 0.25 } })[0].trend).toBe('new')
+    // there a quarter of an hour ago, with the same count: new; with fewer: growing; with more: shrinking
+    expect(problemsOf(dead(4), { before: fine, recent: quarter(4) })[0].trend).toBe('new')
+    const [growing] = problemsOf(dead(4), { before: fine, recent: quarter(2) })
+    expect([growing.trend, trendText(growing)]).toEqual(['rising', 'Rising over the last 15 minutes.'])
+    expect(problemsOf(dead(2), { before: fine, recent: quarter(4) })[0].trend).toBe('falling')
+    // there an hour ago too: the hour decides, as before
+    expect(problemsOf(dead(4), { before: dead(2), recent: quarter(4) })[0].trend).toBe('rising')
+    expect(problemsOf(dead(4), { before: dead(4), recent: quarter(4) })[0].trend).toBe('steady')
+    // only the quarter of an hour, no frame an hour ago
+    expect(problemsOf(dead(4), { recent: quarter(4) })[0].trend).toBe('steady')
+    expect(problemsOf(dead(5), { recent: quarter(4) })[0].trend).toBe('rising')
+    // a figure under its line an hour ago was not a problem yet
+    const under = withState(healthyTown(), 'ldg.ledger-api', 'Healthy', { errorRate: 0.005, errorAmber: 0.01, errorRed: 0.05 })
+    const over = withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { errorRate: 0.03, errorAmber: 0.01, errorRed: 0.05 })
+    expect(problemsOf(over, { before: under })[0].trend).toBe('new')
   })
 })
 

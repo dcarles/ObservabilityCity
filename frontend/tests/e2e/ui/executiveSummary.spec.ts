@@ -105,6 +105,36 @@ test.describe('the window', () => {
     await expect(row.locator('.es-chev')).toContainText('What does this mean?')
   })
 
+  test('says New for a problem that started less than an hour ago, and Getting worse only once its figure has grown', async ({ town, page }) => {
+    await breakOrdersApi(town)
+    // the saved history answers with a frame about as old as asked: an hour ago the system was fine; a quarter of an hour ago it had the problem at the rate in `quarterRate`
+    let quarterRate = -1
+    await page.route('**/api/history/frames**', async (route) => {
+      const from = Date.parse(new URL(route.request().url()).searchParams.get('from') ?? '')
+      const minutes = Math.round((Date.now() - from) / 60_000)
+      const live = (await (await route.fetch({ url: new URL('/api/snapshot/latest', route.request().url()).toString() })).json()) as any
+      const shaped = structuredClone(live)
+      const api = shaped.groups.flatMap((g: any) => g.nodes).find((n: any) => n.id === 'aa.orders-api')
+      if (minutes > 30) { api.errorRate = 0; api.state = 'Healthy' } else if (quarterRate >= 0) api.errorRate = quarterRate
+      else if (quarterRate !== -2) return route.fulfill({ json: { frames: [] } })
+      await route.fulfill({ json: { frames: [{ at: new Date(from).toISOString(), snapshot: shaped }] } })
+    })
+    quarterRate = 0.01
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    const win = page.locator('#exec-summary')
+    // a quarter of an hour ago the rate was far lower than now: the problem is growing
+    await expect(win.locator('.es-tr').first()).toContainText('Getting worse')
+    await win.locator('summary').first().click()
+    await expect(win.locator('.es-acc').first()).toContainText('Rising over the last 15 minutes.')
+    // the same rate a quarter of an hour ago: it started within the hour and has not changed since
+    quarterRate = -2
+    await win.locator('[data-es-close]').click()
+    await page.evaluate(() => (window as any).city.openSummary('aa'))
+    await expect(win.locator('.es-tr').first()).toContainText('New')
+    await win.locator('summary').first().click()
+    await expect(win.locator('.es-acc').first()).toContainText('Started less than an hour ago and has not changed since.')
+  })
+
   test('has the three tabs, and says plainly that the week is not there when no history is kept', async ({ town, page }) => {
     await breakOrdersApi(town)
     await page.evaluate(() => (window as any).city.openSummary('aa'))
