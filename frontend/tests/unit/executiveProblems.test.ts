@@ -192,26 +192,36 @@ describe('how much attention, and which way it is going', () => {
     expect(problemsOf(at(0.0284), { before: at(0.03) })[0].trend).toBe('falling')
   })
 
-  it('calls a problem that was fine an hour ago new, not rising, until it has moved in the last quarter of an hour', () => {
+  it('judges a problem by the last half hour when there is a frame from then, and by the hour otherwise', () => {
     const dead = (n: number) => withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { deadLetters: n })
     const fine = healthyTown()
-    const quarter = (n: number) => ({ snapshot: dead(n), hours: 0.25 })
+    const half = (n: number) => ({ snapshot: dead(n), hours: 0.5 })
+    // no frame from half an hour ago: not there an hour ago is new
     const [fresh] = problemsOf(dead(4), { before: fine })
     expect([fresh.kind, fresh.trend]).toEqual(['deadLetters', 'new'])
-    expect(trendText(fresh)).toBe('Started less than an hour ago and has not changed since.')
-    // started within the last quarter of an hour: still new
-    expect(problemsOf(dead(4), { before: fine, recent: { snapshot: fine, hours: 0.25 } })[0].trend).toBe('new')
-    // there a quarter of an hour ago, with the same count: new; with fewer: growing; with more: shrinking
-    expect(problemsOf(dead(4), { before: fine, recent: quarter(4) })[0].trend).toBe('new')
-    const [growing] = problemsOf(dead(4), { before: fine, recent: quarter(2) })
-    expect([growing.trend, trendText(growing)]).toEqual(['rising', 'Rising over the last 15 minutes.'])
-    expect(problemsOf(dead(2), { before: fine, recent: quarter(4) })[0].trend).toBe('falling')
-    // there an hour ago too: the hour decides, as before
-    expect(problemsOf(dead(4), { before: dead(2), recent: quarter(4) })[0].trend).toBe('rising')
-    expect(problemsOf(dead(4), { before: dead(4), recent: quarter(4) })[0].trend).toBe('steady')
-    // only the quarter of an hour, no frame an hour ago
-    expect(problemsOf(dead(4), { recent: quarter(4) })[0].trend).toBe('steady')
-    expect(problemsOf(dead(5), { recent: quarter(4) })[0].trend).toBe('rising')
+    expect(trendText(fresh)).toBe('Started recently, so there is no trend yet.')
+    // not there half an hour ago: new, whatever it was an hour ago
+    expect(problemsOf(dead(4), { before: dead(1), recent: { snapshot: fine, hours: 0.5 } })[0].trend).toBe('new')
+    // unchanged for half an hour is steady even if it was lower an hour ago
+    const [calm] = problemsOf(dead(4), { before: dead(1), recent: half(4) })
+    expect([calm.trend, trendText(calm)]).toEqual(['steady', 'Steady over the last 30 minutes.'])
+    // grown or shrunk over the half hour
+    const [growing] = problemsOf(dead(4), { before: fine, recent: half(2) })
+    expect([growing.trend, trendText(growing)]).toEqual(['rising', 'Rising over the last 30 minutes.'])
+    expect(problemsOf(dead(2), { before: dead(4), recent: half(4) })[0].trend).toBe('falling')
+    // only the half hour, no frame an hour ago
+    expect(problemsOf(dead(4), { recent: half(4) })[0].trend).toBe('steady')
+    expect(problemsOf(dead(5), { recent: half(4) })[0].trend).toBe('rising')
+    // the hour decides when there is no half-hour frame
+    expect(problemsOf(dead(4), { before: dead(2) })[0].trend).toBe('rising')
+    expect(problemsOf(dead(4), { before: dead(4) })[0].trend).toBe('steady')
+    // a stalled queue follows the messages waiting in it
+    const stalled = (n: number) => withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { waitAmberSeconds: 600, waitRedSeconds: 1800, queues: [{ name: 'sbq-x', backlog: n, deadLetters: 0, link: null, perSecond: 0, outPerSecond: 0, waitSeconds: null, stalled: true }] as never })
+    const [stuck] = problemsOf(stalled(300), { recent: { snapshot: stalled(300), hours: 0.5 } })
+    expect([stuck.kind, stuck.trend]).toEqual(['wait', 'steady'])
+    expect(problemsOf(stalled(400), { recent: { snapshot: stalled(300), hours: 0.5 } })[0].trend).toBe('rising')
+    expect(problemsOf(stalled(200), { recent: { snapshot: stalled(300), hours: 0.5 } })[0].trend).toBe('falling')
+    expect(problemsOf(stalled(300), { recent: { snapshot: healthyTown(), hours: 0.5 } })[0].trend).toBe('new')
     // a figure under its line an hour ago was not a problem yet
     const under = withState(healthyTown(), 'ldg.ledger-api', 'Healthy', { errorRate: 0.005, errorAmber: 0.01, errorRed: 0.05 })
     const over = withState(healthyTown(), 'ldg.ledger-api', 'Degraded', { errorRate: 0.03, errorAmber: 0.01, errorRed: 0.05 })

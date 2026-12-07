@@ -54,14 +54,16 @@ export interface Problem {
   dependents: number
   /** How far past its amber line the reading is (reading / line); 0 when there is no line to measure against. */
   overshoot: number
-  /** Which way the figure has moved over the last hour (or, for a problem under an hour old, over the last quarter of an hour), when history says. */
+  /** Which way the figure has moved over the last hour (or, when there is a frame from about half an hour ago, over the last half hour), when history says. */
   trend: Trend | null
-  /** The stretch of time the trend looks at: the last hour, or the last quarter of an hour for a problem that started less than an hour ago. */
-  trendOver?: 'hour' | 'quarter'
+  /** The stretch of time the trend looks at: the last hour, or the last half hour when history has a frame from then. */
+  trendOver?: 'hour' | 'recent'
   /** When the figure keeps its pace: "about 2 h" until it reaches the red line, when it is rising towards one. */
   redIn: string | null
   /** The number the trend follows and the red line it is heading for, null when the problem has no single figure. */
   value: number | null
+  /** For a stalled queue: its name, so the trend follows that queue's messages waiting. */
+  queueName?: string
   redLine: number | null
   /** The amber line the figure is measured against, null when there is none. */
   amberLine?: number | null
@@ -156,7 +158,8 @@ function conditions(n: NodeSnapshot): Parts[] {
         meaning: stalled ? 'No messages are being picked up from it, so the work they carry is waiting. Nothing is lost. How much that matters depends on what the queue is for.' : 'Work is waiting longer than normal to be picked up. Nothing is lost.',
         whatToDo: stalled ? 'Review with the team what this queue is for, why nothing is being picked up and whether it matters.' : 'Review with the team whether the delay matters. It usually clears when the workers catch up.',
         figures: stalled ? `${stalled.name}: ${formatCount(stalled.backlog ?? 0)} waiting, none taken out${more}` : `${slowest.name}: a new message waits about ${formatWait(slowest.waitSeconds ?? 0)}, limit ${formatWait(n.waitAmberSeconds ?? 0)}${more}`,
-        value: slowest?.waitSeconds ?? null, redLine: n.waitRedSeconds ?? null, amberLine: n.waitAmberSeconds ?? null,
+        value: stalled ? (stalled.backlog ?? 0) : slowest?.waitSeconds ?? null, queueName: stalled?.name,
+        redLine: stalled ? null : n.waitRedSeconds ?? null, amberLine: stalled ? null : n.waitAmberSeconds ?? null,
       })
     }
   } else if (!isAbsent(n, 'backlog') && (n.oldestMessageSeconds ?? 0) >= n.backlogAmber && (n.oldestMessageSeconds ?? 0) > 0) {
@@ -280,7 +283,7 @@ export function compareProblems(a: Problem, b: Problem): number {
     || a.key.localeCompare(b.key)
 }
 
-/** All problems in a snapshot, in the shared order. `groupId` keeps only one pillar's systems; `before` is the snapshot an hour ago and `recent` the one about a quarter of an hour ago (with its age in hours), for the trend. */
+/** All problems in a snapshot, in the shared order. `groupId` keeps only one pillar's systems; `before` is the snapshot an hour ago and `recent` the one about half an hour ago (with its age in hours), for the trend. */
 export function problemsOf(s: Snapshot, opts: { groupId?: string | null; before?: Snapshot | null; recent?: Recent | null } = {}): Problem[] {
   const callers = callerCounts(s)
   const found: Problem[] = []
@@ -301,9 +304,9 @@ const STEADY_BELOW = 0.05
 export interface Recent { snapshot: Snapshot; hours: number }
 
 /**
- * Fills the trend and the time to red. A problem that was already there an hour ago is compared with that hour. One that started since says `new`, unless it has grown or shrunk
- * since a quarter of an hour ago (the figure of a problem that was not there an hour ago was 0 or under its line, so comparing with it would call every new problem "getting worse").
- * Without the frame an hour ago a problem is judged by the quarter of an hour alone; without any frame it has no trend.
+ * Fills the trend and the time to red. When there is a frame from about half an hour ago the problem is judged against it: not there then = `new`, otherwise unchanged (under 5%)
+ * is steady, bigger is rising and smaller is falling, so a problem that has been the same for half an hour never says "getting worse" because of what it was an hour ago.
+ * Without that frame the hour-ago frame decides (not there an hour ago = `new`); without any frame there is no trend.
  */
 export function withTrends(problems: Problem[], then: Snapshot | null, hours = 1, recent: Recent | null = null): void {
   const earlier = then ? before(then) : null
@@ -313,21 +316,23 @@ export function withTrends(problems: Problem[], then: Snapshot | null, hours = 1
     const wasProblem = (v: number | null): boolean => v != null && v > 0 && (p.amberLine == null || v >= p.amberLine)
     const hourOld = earlier?.get(p.nodeId)
     const hourAgo = hourOld ? oldValue(hourOld, p) : null
-    const quarterOld = lately?.get(p.nodeId)
-    const quarter = quarterOld ? oldValue(quarterOld, p) : null
+    const recentOld = lately?.get(p.nodeId)
+    const lately30 = recentOld ? oldValue(recentOld, p) : null
     let was: number | null = null
     let span = hours
-    let over: 'hour' | 'quarter' = 'hour'
-    let calm: Trend = 'steady'
-    if (hourAgo != null && wasProblem(hourAgo)) was = hourAgo
-    else if (quarter != null && recent && wasProblem(quarter)) { was = quarter; span = recent.hours; over = 'quarter'; if (hourAgo != null) calm = 'new' }
-    else if (hourAgo != null) { p.trend = 'new'; continue }
-    else if (quarter != null && recent) { was = quarter; span = recent.hours; over = 'quarter' }
+    let over: 'hour' | 'recent' = 'hour'
+    if (recent && lately30 != null) {
+      if (!wasProblem(lately30)) { p.trend = 'new'; continue }
+      was = lately30; span = recent.hours; over = 'recent'
+    } else if (hourAgo != null) {
+      if (!wasProblem(hourAgo)) { p.trend = 'new'; continue }
+      was = hourAgo
+    }
     if (was == null) continue
     p.trendOver = over
     const delta = p.value - was
     const scale = Math.max(Math.abs(was), Math.abs(p.value), 1e-9)
-    p.trend = Math.abs(delta) / scale < STEADY_BELOW ? calm : delta > 0 ? 'rising' : 'falling'
+    p.trend = Math.abs(delta) / scale < STEADY_BELOW ? 'steady' : delta > 0 ? 'rising' : 'falling'
     if (p.trend === 'rising' && p.redLine != null && p.value < p.redLine && span > 0) {
       const perHour = delta / span
       const left = (p.redLine - p.value) / perHour
@@ -342,7 +347,8 @@ function oldValue(n: NodeSnapshot, p: Problem): number | null {
     case 'throttled': return throttledUnits(n.tenants ?? [], 0).find((u) => u.name && p.headline.includes(`for ${u.name}`))?.throttled ?? n.throttled ?? 0
     case 'capacity': case 'cpu': case 'memory': return resourceUse(n)
     case 'oldest': return n.oldestMessageSeconds ?? 0
-    case 'wait': return Math.max(0, ...(n.queues ?? []).map((q) => q.waitSeconds ?? 0))
+    case 'wait': if (p.queueName) return (n.queues ?? []).find((q) => q.name === p.queueName)?.backlog ?? 0
+      return Math.max(0, ...(n.queues ?? []).map((q) => q.waitSeconds ?? 0))
     case 'count': return n.queueDepth ?? 0
     case 'slow': return n.latencyMs
     case 'deadLetters': return dlqCount(n)
@@ -353,11 +359,11 @@ function oldValue(n: NodeSnapshot, p: Problem): number | null {
 
 /** The sentence for the trend, for the popup. */
 export function trendText(p: Pick<Problem, 'trend' | 'redIn' | 'trendOver'>): string | null {
-  const over = p.trendOver === 'quarter' ? 'the last 15 minutes' : 'the last hour'
+  const over = p.trendOver === 'recent' ? 'the last 30 minutes' : 'the last hour'
   if (p.trend === 'rising') return p.redIn ? `Rising over ${over}. At this pace it turns red in ${p.redIn}.` : `Rising over ${over}.`
   if (p.trend === 'falling') return `Falling over ${over}.`
   if (p.trend === 'steady') return `Steady over ${over}.`
-  if (p.trend === 'new') return 'Started less than an hour ago and has not changed since.'
+  if (p.trend === 'new') return 'Started recently, so there is no trend yet.'
   return null
 }
 

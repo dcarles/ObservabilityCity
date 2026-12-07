@@ -54,7 +54,7 @@ export class ExecutiveSummary {
   private week: WeekView | null = null
   private weekState: 'idle' | 'loading' | 'failed' = 'idle'
   private before: Snapshot | null = null
-  /** The snapshot about a quarter of an hour ago and how long ago it was, for a problem that started less than an hour ago. */
+  /** The snapshot about half an hour ago and how long ago it was; when there is one, it decides the trend. */
   private recent: { snapshot: Snapshot; hours: number } | null = null
   private readonly opened = new Set<string>()
   /** The block of the week picture whose details show, the system the picture is narrowed to, and whether the hotspot rule is open. */
@@ -153,7 +153,7 @@ export class ExecutiveSummary {
     this.problems = s ? problemsOf(s, { groupId: this.opt.pillarId, before: this.before, recent: this.recent }) : []
   }
 
-  /** The snapshots an hour ago and a quarter of an hour ago from the saved history, so a problem can say whether it is getting worse. Without history there is no trend, and nothing is made up. */
+  /** The snapshots an hour ago and half an hour ago from the saved history, so a problem can say whether it is getting worse. Without history there is no trend, and nothing is made up. */
   private async loadBefore(): Promise<void> {
     const frameAround = async (minutes: number, from: number, to: number): Promise<{ snapshot: Snapshot; hours: number } | null> => {
       try {
@@ -167,10 +167,10 @@ export class ExecutiveSummary {
         return frame && age >= from && age <= to ? { snapshot: frame.snapshot, hours: age / 60 } : null
       } catch { return null /* no history: no trend */ }
     }
-    const [hour, quarter] = await Promise.all([frameAround(60, 40, 80), frameAround(15, 8, 25)])
-    if (!hour && !quarter) return
+    const [hour, recent] = await Promise.all([frameAround(60, 40, 80), frameAround(30, 20, 45)])
+    if (!hour && !recent) return
     this.before = hour?.snapshot ?? null
-    this.recent = quarter
+    this.recent = recent
     this.refresh()
     this.draw()
   }
