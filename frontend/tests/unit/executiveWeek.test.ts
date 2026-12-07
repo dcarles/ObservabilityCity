@@ -95,6 +95,17 @@ describe('the week of a pillar', () => {
     expect(v.versus).toEqual({ before: 8 })
   })
 
+  it('shows every day with a problem on a hotspot card, though only the serious ones decide whether it is a hotspot', () => {
+    const mild = (d: number) => stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'oldest', level: 3, from: at(d, 4), to: at(d, 5) })
+    const v = weekView({ ...week([db(1, 1), db(1, 3), db(1, 5), mild(2), mild(4), mild(6)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
+    expect(v.hotspots).toHaveLength(1)
+    expect(v.hotspots[0].days).toBe(6)
+    expect(v.hotspots[0].tests).toContain('Problems on 6 days')
+    expect(v.hotspots[0].strip.filter((x) => x.dot !== 'g' && x.dot !== 'n')).toHaveLength(6)
+    // mild problems alone never make one
+    expect(weekView({ ...week([mild(1), mild(2), mild(3), mild(4)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx()).hotspots).toEqual([])
+  })
+
   it('does not make a hotspot of one long stretch, a quiet system with no urgent problem, or dead letters', () => {
     const once = weekView(week([stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 1), to: at(0, 9) })]), NOW, ctx())
     expect(once.hotspots).toEqual([])
