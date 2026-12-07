@@ -269,12 +269,27 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const nowMs = now.getTime()
   const ready: Span[] = merge(week.runs.filter((r) => r.ready).map((r): Span => [Date.parse(r.from), Date.parse(r.to)]))
   const stretches = week.stretches.map((s) => ({ s, span: [Date.parse(s.from), Date.parse(s.to)] as Span }))
+  // a problem that goes on is one problem: a system's stretches of the same type that overlap or touch share one run, however many levels, kinds of reading or days they were stored in
+  const runOf = new Map<(typeof stretches)[number], string>()
+  const groups = new Map<string, typeof stretches>()
+  for (const x of stretches) groups.set(`${x.s.nodeId}|${typeOf(x.s.kind)}`, [...(groups.get(`${x.s.nodeId}|${typeOf(x.s.kind)}`) ?? []), x])
+  for (const [id, list] of groups) {
+    let end = -Infinity
+    let start = 0
+    for (const x of [...list].sort((p, q) => p.span[0] - q.span[0])) {
+      if (x.span[0] > end) start = x.span[0]
+      end = Math.max(end, x.span[1])
+      runOf.set(x, `${id}|${start}`)
+    }
+  }
 
   const days: DayView[] = []
   const nodeSpans = new Map<string, Span[]>()
   const nodeDays = new Map<string, Set<number>>()
   // for each system, each day (0 is today): the spans of its problems that count towards a hotspot and the worst dot, for the seven-day strip of its card
   const nodeDayWork = new Map<string, { spans: Span[]; dot: Dot }[]>()
+  // what the hotspot card shows: every day the week picture shows for the system (any level, never dead letters), so card and picture tell the same story
+  const nodeDayShown = new Map<string, { spans: Span[]; dot: Dot }[]>()
   let all: Span[] = []
   for (let i = 0; i < 7; i++) {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
@@ -294,7 +309,8 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const mine: { row: StretchRow; from: number }[] = []
     let dot: Dot = 'g'
     const daySpans: Span[] = []
-    for (const { s, span } of stretches) {
+    for (const entry of stretches) {
+      const { s, span } = entry
       const cut = clip(span, a, b)
       if (!cut) continue
       const d = dotOf(s.level)
@@ -303,6 +319,14 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
       const spans = nodeSpans.get(s.nodeId) ?? []
       spans.push(cut)
       nodeSpans.set(s.nodeId, spans)
+      if (s.kind !== 'deadLetters') {
+        const shown = nodeDayShown.get(s.nodeId) ?? []
+        const seen = shown[i] ?? { spans: [], dot: 'g' as Dot }
+        seen.spans.push(cut)
+        seen.dot = worst(seen.dot, d)
+        shown[i] = seen
+        nodeDayShown.set(s.nodeId, shown)
+      }
       if (counts(s)) {
         nodeDays.set(s.nodeId, (nodeDays.get(s.nodeId) ?? new Set<number>()).add(i))
         const work = nodeDayWork.get(s.nodeId) ?? []
@@ -317,7 +341,7 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
         when: cut[0] === a && cut[1] >= b ? 'all day' : `${hhmm(cut[0])} to ${cut[1] >= a + 86_400_000 - 60_000 ? '24:00' : hhmm(cut[1])}`,
         figure: rangeText(s), who: s.who ?? null,
         kind: s.kind, title: storyOf(s).title, meant: storyOf(s).meant, review: storyOf(s).review,
-        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, stretchId: `${s.nodeId}|${s.kind}|${s.level}|${span[0]}`, x0: frac(cut[0]), x1: frac(cut[1]),
+        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, stretchId: runOf.get(entry)!, x0: frac(cut[0]), x1: frac(cut[1]),
       }
       mine.push({ row, from: cut[0] })
     }
@@ -368,7 +392,9 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const qualifying = [...byNode.keys()].flatMap((id): { row: HotspotRow; score: number }[] => {
     const mine = stretches.filter((x) => x.s.nodeId === id && counts(x.s))
     const days = nodeDays.get(id)?.size ?? 0
-    if (mine.length === 0 || !(days >= 3 || mine.length >= 4)) return []
+    // separate times are runs: problems of one type that overlap or touch are one time, as on the card
+    const seriousTimes = new Set(mine.map((x) => runOf.get(x))).size
+    if (mine.length === 0 || !(days >= 3 || seriousTimes >= 4)) return []
     const urgent = mine.filter((x) => x.s.level === 1).length
     const traffic = ctx?.traffic.get(id)
     const rate = traffic ? Math.max(traffic.rps, traffic.mps) : 0
@@ -387,15 +413,19 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const fig = hasFigure(top.s.kind) && top.s.peak != null ? ` up to ${figureText(top.s.kind, top.s.peak)}` : ''
     const worstAt = Date.parse(top.s.peakAt ?? top.s.from)
     const worstLine = `${dayText(worstAt)} at ${hhmm(worstAt)}: ${WHAT[top.s.kind] ?? top.s.kind}${fig}${top.s.who ? `, mostly ${top.s.who}` : ''}`
-    const work = nodeDayWork.get(id) ?? []
+    const work = nodeDayShown.get(id) ?? []
+    const shownDays = work.filter(Boolean).length
+    const seen = stretches.filter((x) => x.s.nodeId === id && x.s.kind !== 'deadLetters')
+    const shownTimes = new Set(seen.map((x) => runOf.get(x))).size
+    const shownHours = total(merge(seen.map((x) => x.span))) / HOUR
     const strip = [6, 5, 4, 3, 2, 1, 0].map((i) => {
       const d = weekDays[i]
       const w = work[i]
       return { day: d.label.split(' ')[0], label: d.label, dot: !d.hasData ? 'n' as Dot : w ? w.dot : 'g' as Dot, hours: w ? total(merge(w.spans)) / HOUR : 0 }
     })
     const row: HotspotRow = {
-      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours, times: mine.length, days,
-      tests: `Problems on ${plural(days, 'day')} and ${plural(mine.length, 'separate time')}, and it matters: ${matters}.`,
+      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours: shownHours, times: shownTimes, days: shownDays,
+      tests: `Problems on ${plural(shownDays, 'day')} and ${plural(shownTimes, 'separate time')}, and it matters: ${matters}.`,
       kindList, urgent,
       rate: rate > 0 ? `~${formatCount(Math.round(rate))} ${unit === 'requests' ? 'req/s' : 'msg/s'}` : null,
       callers: callers > 0 ? `${plural(callers, 'system')} ${callers === 1 ? 'depends' : 'depend'} on it` : null,
