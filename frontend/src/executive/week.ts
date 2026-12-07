@@ -189,7 +189,7 @@ export function weekFilters(rows: readonly StretchRow[], systems: readonly { nod
   const byNode = new Map<string, number>()
   for (const r of rows) if (!type || typeOf(r.kind) === type) byNode.set(r.nodeId, (byNode.get(r.nodeId) ?? 0) + 1)
   return {
-    systems: systems.filter((x) => byNode.has(x.nodeId)).map((x) => ({ ...x, count: byNode.get(x.nodeId)! })),
+    systems: systems.filter((x) => byNode.has(x.nodeId)).map((x) => ({ ...x, count: byNode.get(x.nodeId)! })).sort((x, y) => x.name.localeCompare(y.name)),
     types: [...types].map(([t, count]) => ({ type: t, count })).sort((x, y) => x.type.localeCompare(y.type)),
   }
 }
