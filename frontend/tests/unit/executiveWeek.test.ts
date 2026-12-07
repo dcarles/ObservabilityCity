@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStepsOf, hoursText, rangeText, weekView, type WeekContext } from '../../src/executive/week'
+import { dayStepsOf, hoursText, rangeText, typeOf, weekFilters, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -155,6 +155,26 @@ describe('the week of a pillar', () => {
     // a problem ending exactly on a half hour does not touch the next step
     expect(dayStepsOf([row(0, 1 / 48, 'a', 'a')]).map((s) => s.step)).toEqual([0])
     expect(dayStepsOf([])).toEqual([])
+  })
+
+  it('offers the types of problem a system had and the systems that had a type, each list narrowed by the other\'s choice and never by its own', () => {
+    const v = weekView(week([
+      stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'errors', level: 2, from: at(1, 2), to: at(1, 3) }),
+      stretch({ nodeId: 'aa.api', name: 'Orders API', kind: 'slow', level: 2, from: at(1, 5), to: at(1, 6) }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'oldest', level: 2, from: at(1, 8), to: at(1, 9) }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'wait', level: 2, from: at(1, 11), to: at(1, 12) }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(1, 14), to: at(1, 15) }),
+    ]), NOW)
+    const rows = v.days.flatMap((d) => d.rows).filter((r): r is Extract<typeof r, { type: 'stretch' }> => r.type === 'stretch')
+    const all = weekFilters(rows, v.systems, null, null)
+    expect(all.types.map((t) => [t.type, t.count])).toEqual([['Dead letters', 1], ['High error rate', 1], ['Messages waiting too long', 2], ['Slow answers', 1]])
+    expect(all.systems.map((x) => [x.name, x.count])).toEqual([['Worker', 3], ['Orders API', 2]])
+    expect(weekFilters(rows, v.systems, 'aa.api', null).types.map((t) => t.type)).toEqual(['High error rate', 'Slow answers'])
+    expect(weekFilters(rows, v.systems, 'aa.api', null).systems.map((x) => x.name)).toEqual(['Worker', 'Orders API'])
+    expect(weekFilters(rows, v.systems, null, 'Dead letters').systems.map((x) => [x.name, x.count])).toEqual([['Worker', 1]])
+    expect(weekFilters(rows, v.systems, null, 'Dead letters').types.length).toBe(4)
+    expect(typeOf('down')).toBe(typeOf('missing'))
+    expect(typeOf('oldest')).toBe(typeOf('wait'))
   })
 
   it('gives a hotspot a strip of the seven days, oldest first, with a dot for each', () => {

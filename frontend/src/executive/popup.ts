@@ -6,7 +6,7 @@ import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
 import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
-import { dayStepsOf, hoursText, weekContext, weekView, type DayStep, type DayView, type Dot, type StretchRow, type WeekView } from './week'
+import { dayStepsOf, hoursText, typeOf, weekContext, weekFilters, weekView, type DayStep, type DayView, type Dot, type StretchRow, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -61,8 +61,8 @@ export class ExecutiveSummary {
   private pickStep: string | null = null
   private filter: string | null = null
   private rule = false
-  /** Every system's name above the week picture, not only the first few. */
-  private chipsAll = false
+  /** The type of problem the picture is narrowed to (with the system, the two lists of the week's filter). */
+  private typeFilter: string | null = null
   private timer: number | undefined
   private lastKey = ''
   private readonly onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && this.el) { e.stopImmediatePropagation(); this.close() } }
@@ -87,13 +87,23 @@ export class ExecutiveSummary {
       if (tab) { this.show(tab.dataset.esTab as Tab); return }
       if (t.closest('[data-es-retry]')) { void this.loadWeek(); return }
       const pick = t.closest<HTMLElement>('[data-es-pick]')
-      if (pick) { this.pick = pick.dataset.esPick!; this.pickStep = pick.dataset.esStep ?? (pick.dataset.esProb !== undefined ? this.pickStep : null); if (pick.dataset.esAll !== undefined) this.filter = null; this.draw(); return }
-      if (t.closest('[data-es-chips]')) { this.chipsAll = !this.chipsAll; this.draw(); return }
-      const filter = t.closest<HTMLElement>('[data-es-filter]')
-      if (filter) { this.filter = this.filter === filter.dataset.esFilter ? null : filter.dataset.esFilter!; this.draw(); return }
+      if (pick) { this.pick = pick.dataset.esPick!; this.pickStep = pick.dataset.esStep ?? (pick.dataset.esProb !== undefined ? this.pickStep : null); if (pick.dataset.esAll !== undefined) { this.filter = null; this.typeFilter = null }; this.draw(); return }
+      if (t.closest('[data-es-clear]')) { this.filter = null; this.typeFilter = null; this.pick = null; this.pickStep = null; this.draw(); return }
       if (t.closest('[data-es-rule]')) { this.rule = !this.rule; this.draw(); return }
       const go = t.closest<HTMLElement>('[data-es-go]')
       if (go && this.opt.go) { this.close(); this.opt.go(go.dataset.esGo!) }
+    })
+    // the two lists of the week's filter: "All" in either puts both back to All; a choice in one narrows what the other offers
+    el.addEventListener('change', (e) => {
+      const sel = e.target as HTMLSelectElement
+      const which = sel.dataset.esSys !== undefined ? 'sys' : sel.dataset.esType !== undefined ? 'type' : null
+      if (!which) return
+      if (sel.value === '') { this.filter = null; this.typeFilter = null } else if (which === 'sys') this.filter = sel.value
+      else this.typeFilter = sel.value
+      this.pick = null
+      this.pickStep = null
+      this.draw()
+      this.el?.querySelector<HTMLElement>(which === 'sys' ? '[data-es-sys]' : '[data-es-type]')?.focus()
     })
     el.addEventListener('toggle', (e) => {
       const d = e.target as HTMLDetailsElement
@@ -175,7 +185,7 @@ export class ExecutiveSummary {
   private draw(force = false): void {
     const win = this.el?.querySelector<HTMLElement>('#exec-summary')
     if (!win) return
-    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState, this.pick, this.pickStep, this.filter, this.rule, this.chipsAll])
+    const key = JSON.stringify([this.tab, this.problems.map((p) => [p.key, p.headline, p.attention, p.trend, p.redIn]), this.week, this.weekState, this.pick, this.pickStep, this.filter, this.typeFilter, this.rule])
     if (!force && key === this.lastKey) return
     this.lastKey = key
     const scrolled = win.querySelector<HTMLElement>('.es-body')?.scrollTop ?? 0
@@ -227,7 +237,7 @@ export class ExecutiveSummary {
     if (note) return note
     const w = this.week!
     const days = [...w.days].reverse()
-    const stepsOf = (d: DayView): DayStep[] => dayStepsOf(d.rows.filter((r): r is StretchRow => r.type === 'stretch' && (!this.filter || r.nodeId === this.filter)))
+    const stepsOf = (d: DayView): DayStep[] => dayStepsOf(d.rows.filter((r): r is StretchRow => r.type === 'stretch' && (!this.filter || r.nodeId === this.filter) && (!this.typeFilter || typeOf(r.kind) === this.typeFilter)))
     const perDay = days.map((d) => ({ d, steps: stepsOf(d) }))
     const every = perDay.flatMap(({ d, steps }) => steps.map((s) => ({ d, s })))
     const stepKey = (d: DayView, s: DayStep): string => `${d.label}|${s.step}`
@@ -247,12 +257,18 @@ export class ExecutiveSummary {
         `<button class="es-tile" type="button" data-es-pick="${escapeHtml(w.worst.key)}" data-es-all><h3>Worst moment</h3><div class="es-big sm">${escapeHtml(worstDay)}</div><span class="es-sub">${escapeHtml(worstTimes.join(', '))}</span><span class="es-sub ink">${escapeHtml(w.worst.title)}</span></button>` +
         `<div class="es-tile"><h3>Systems hit</h3><div class="es-big">${w.systems.length}<small> of ${w.systemCount}</small></div><span class="es-sub">${w.systems.length === 1 ? 'system' : 'systems'} with a problem</span></div></div>`
       : `<p class="es-top">Nothing needed a look this week.</p>${w.versus ? `<div class="es-cmp">${delta}</div>` : ''}`
-    // many systems with problems would be a wall of names: the busiest few, and the rest on request (the one narrowed to always shows)
-    const FEW = 6
-    const listed = this.chipsAll ? w.systems : w.systems.filter((x, i) => i < FEW || x.nodeId === this.filter)
-    const chips = w.systems.length > 1
-      ? `<div class="es-chips">${listed.map((x) => `<button class="es-fchip${this.filter === x.nodeId ? ' on' : ''}" type="button" data-es-filter="${escapeHtml(x.nodeId)}" aria-pressed="${this.filter === x.nodeId}">${dot(x.dot)}${escapeHtml(x.name)}</button>`).join('')}` +
-        `${w.systems.length > FEW ? `<button class="es-fchip more" type="button" data-es-chips aria-expanded="${this.chipsAll}">${this.chipsAll ? 'Show fewer' : `${w.systems.length - listed.length} more`}</button>` : ''}</div>` : ''
+    // two lists that narrow each other, each with how many problems it has under the other's choice
+    const stretches = days.flatMap((d) => d.rows.filter((r): r is StretchRow => r.type === 'stretch'))
+    const f = weekFilters(stretches, w.systems, this.filter, this.typeFilter)
+    const shown = stretches.filter((r) => (!this.filter || r.nodeId === this.filter) && (!this.typeFilter || typeOf(r.kind) === this.typeFilter)).length
+    const filtered = this.filter !== null || this.typeFilter !== null
+    const filters = w.systems.length > 1 || f.types.length > 1
+      ? `<div class="es-filters"><label>System<select class="es-select" data-es-sys aria-label="Filter by system"><option value="">All systems (${f.systems.length})</option>` +
+        `${f.systems.map((x) => `<option value="${escapeHtml(x.nodeId)}"${this.filter === x.nodeId ? ' selected' : ''}>${escapeHtml(x.name)} (${x.count})</option>`).join('')}</select></label>` +
+        `<label>Type of problem<select class="es-select" data-es-type aria-label="Filter by type of problem"><option value="">All types of problem (${f.types.length})</option>` +
+        `${f.types.map((x) => `<option value="${escapeHtml(x.type)}"${this.typeFilter === x.type ? ' selected' : ''}>${escapeHtml(x.type)} (${x.count})</option>`).join('')}</select></label>` +
+        `${filtered ? '<button class="es-clear" type="button" data-es-clear>Clear filters</button>' : ''}` +
+        `<span class="es-fcount" role="status">${filtered ? `${shown} of ${stretches.length} problems shown` : `${stretches.length} problems this week`}</span></div>` : ''
     const rows = perDay.map(({ d, steps }) => {
       const [wd, ...rest] = d.label.split(' ')
       const cells = !d.hasData ? '<span class="es-nodata" title="No data yet"></span>'
@@ -265,7 +281,7 @@ export class ExecutiveSummary {
           (d.today && d.end < 1 ? `<span class="es-future" style="left:${(d.end * 100).toFixed(2)}%"></span>` : '')
       return `<div class="es-wrow"><span class="es-wd"><b>${wd}</b> ${rest.join(' ')}${d.today ? ' <em>today</em>' : ''}</span><div class="es-wtrack">${cells}</div><span class="es-wh">${d.hasData ? hoursText(d.hours) : 'no data'}</span></div>`
     }).join('')
-    const grid = `<div><h3>Week at a glance <span class="es-hint">one bar a day in half-hour steps, click a step for the problems in it</span></h3>${chips}` +
+    const grid = `<div><h3>Week at a glance <span class="es-hint">one bar a day in half-hour steps, click a step for the problems in it</span></h3>${filters}` +
       `<div class="es-wgrid"><div class="es-wrow es-axis"><span></span><span class="es-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span><span></span></div>${rows}` +
       `<p class="es-key"><i class="sw a"></i>needs a look <i class="sw r"></i>urgent <i class="sw n"></i>no data</p></div></div>`
     const detail = chosen && picked ? this.stepDetail(chosen.d, chosen.s, picked) : ''

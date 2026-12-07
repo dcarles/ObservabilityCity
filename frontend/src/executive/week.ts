@@ -168,6 +168,32 @@ const WHAT: Record<string, string> = {
   slow: 'slow answers', job: 'a scheduled job is late or failed', deadLetters: 'dead letters', other: 'outside its limits',
 }
 
+/** The type of problem a person picks in the week's filter: plain words for what went wrong, several kinds of the same sort sharing one. */
+const TYPE: Record<string, string> = {
+  down: 'System down', missing: 'System down', nodata: 'No recent reading', instances: 'Some copies not responding', errors: 'High error rate', throttled: 'Database throttling',
+  capacity: 'Capacity nearly used', cpu: 'High CPU', memory: 'High memory', wait: 'Messages waiting too long', oldest: 'Messages waiting too long', count: 'Messages waiting',
+  slow: 'Slow answers', job: 'Scheduled job late or failed', deadLetters: 'Dead letters', other: 'Outside its limits',
+}
+export const typeOf = (kind: string): string => TYPE[kind] ?? 'Outside its limits'
+
+/**
+ * The two lists of the week's filter, which narrow each other: the systems that had the chosen type of problem and the types the chosen system had (with how many problems each has in
+ * the other's choice). Neither list is cut by its own choice, so a person can switch to another.
+ */
+export function weekFilters(rows: readonly StretchRow[], systems: readonly { nodeId: string; name: string; dot: Dot }[], system: string | null, type: string | null): {
+  systems: { nodeId: string; name: string; dot: Dot; count: number }[]
+  types: { type: string; count: number }[]
+} {
+  const types = new Map<string, number>()
+  for (const r of rows) if (!system || r.nodeId === system) types.set(typeOf(r.kind), (types.get(typeOf(r.kind)) ?? 0) + 1)
+  const byNode = new Map<string, number>()
+  for (const r of rows) if (!type || typeOf(r.kind) === type) byNode.set(r.nodeId, (byNode.get(r.nodeId) ?? 0) + 1)
+  return {
+    systems: systems.filter((x) => byNode.has(x.nodeId)).map((x) => ({ ...x, count: byNode.get(x.nodeId)! })),
+    types: [...types].map(([t, count]) => ({ type: t, count })).sort((x, y) => x.type.localeCompare(y.type)),
+  }
+}
+
 /** The figure of a stretch in its own unit. */
 function figureText(kind: string, v: number): string {
   switch (kind) {
