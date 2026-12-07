@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStepsOf, hoursText, rangeText, typeOf, weekFilters, weekView, type WeekContext } from '../../src/executive/week'
+import { dayStepsOf, hoursText, problemCount, rangeText, typeOf, weekFilters, weekView, type WeekContext } from '../../src/executive/week'
 import { entryButtonHtml, entryStates } from '../../src/executive/entry'
 import { fitLines, signScale } from '../../src/scene/gantry'
 import { verdictText } from '../../src/executive/popup'
@@ -175,6 +175,20 @@ describe('the week of a pillar', () => {
     expect(weekFilters(rows, v.systems, null, 'Dead letters').types.length).toBe(4)
     expect(typeOf('down')).toBe(typeOf('missing'))
     expect(typeOf('oldest')).toBe(typeOf('wait'))
+  })
+
+  it('counts a problem that runs over several days once, and separate problems once each', () => {
+    const v = weekView(week([
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'wait', level: 2, from: at(3, 8), to: at(1, 12) }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'wait', level: 2, from: at(0, 1), to: at(0, 2) }),
+      stretch({ nodeId: 'aa.w', name: 'Worker', kind: 'deadLetters', level: 2, from: at(2, 8), to: at(1, 4) }),
+    ]), NOW)
+    const rows = v.days.flatMap((d) => d.rows).filter((r): r is Extract<typeof r, { type: 'stretch' }> => r.type === 'stretch')
+    expect(rows.length).toBeGreaterThan(3)
+    expect(problemCount(rows)).toBe(3)
+    const f = weekFilters(rows, v.systems, null, null)
+    expect(f.types.map((t) => [t.type, t.count])).toEqual([['Dead letters', 1], ['Messages waiting too long', 2]])
+    expect(f.systems.map((x) => [x.name, x.count])).toEqual([['Worker', 3]])
   })
 
   it('gives a hotspot a strip of the seven days, oldest first, with a dot for each', () => {

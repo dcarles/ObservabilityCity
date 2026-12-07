@@ -30,6 +30,8 @@ export interface StretchRow {
   review: string
   /** Names this stretch inside its day (the system, the kind, the level and when it began), so a picture can point at it. */
   key: string
+  /** Names the whole problem, however many days it ran over, so a problem that continues past midnight counts once. */
+  stretchId: string
   /** Where it sits in its day, from 0 (midnight) to 1 (the next midnight). */
   x0: number
   x1: number
@@ -184,15 +186,19 @@ export function weekFilters(rows: readonly StretchRow[], systems: readonly { nod
   systems: { nodeId: string; name: string; dot: Dot; count: number }[]
   types: { type: string; count: number }[]
 } {
-  const types = new Map<string, number>()
-  for (const r of rows) if (!system || r.nodeId === system) types.set(typeOf(r.kind), (types.get(typeOf(r.kind)) ?? 0) + 1)
-  const byNode = new Map<string, number>()
-  for (const r of rows) if (!type || typeOf(r.kind) === type) byNode.set(r.nodeId, (byNode.get(r.nodeId) ?? 0) + 1)
+  // a problem that ran over several days is one problem, however many day rows it has
+  const types = new Map<string, Set<string>>()
+  for (const r of rows) if (!system || r.nodeId === system) types.set(typeOf(r.kind), (types.get(typeOf(r.kind)) ?? new Set<string>()).add(r.stretchId))
+  const byNode = new Map<string, Set<string>>()
+  for (const r of rows) if (!type || typeOf(r.kind) === type) byNode.set(r.nodeId, (byNode.get(r.nodeId) ?? new Set<string>()).add(r.stretchId))
   return {
-    systems: systems.filter((x) => byNode.has(x.nodeId)).map((x) => ({ ...x, count: byNode.get(x.nodeId)! })).sort((x, y) => x.name.localeCompare(y.name)),
-    types: [...types].map(([t, count]) => ({ type: t, count })).sort((x, y) => x.type.localeCompare(y.type)),
+    systems: systems.filter((x) => byNode.has(x.nodeId)).map((x) => ({ ...x, count: byNode.get(x.nodeId)!.size })).sort((x, y) => x.name.localeCompare(y.name)),
+    types: [...types].map(([t, ids]) => ({ type: t, count: ids.size })).sort((x, y) => x.type.localeCompare(y.type)),
   }
 }
+
+/** How many separate problems the rows are: one for each problem, however many days it ran over. */
+export const problemCount = (rows: readonly Pick<StretchRow, 'stretchId'>[]): number => new Set(rows.map((r) => r.stretchId)).size
 
 /** The figure of a stretch in its own unit. */
 function figureText(kind: string, v: number): string {
@@ -311,7 +317,7 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
         when: cut[0] === a && cut[1] >= b ? 'all day' : `${hhmm(cut[0])} to ${cut[1] >= a + 86_400_000 - 60_000 ? '24:00' : hhmm(cut[1])}`,
         figure: rangeText(s), who: s.who ?? null,
         kind: s.kind, title: storyOf(s).title, meant: storyOf(s).meant, review: storyOf(s).review,
-        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, x0: frac(cut[0]), x1: frac(cut[1]),
+        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, stretchId: `${s.nodeId}|${s.kind}|${s.level}|${span[0]}`, x0: frac(cut[0]), x1: frac(cut[1]),
       }
       mine.push({ row, from: cut[0] })
     }

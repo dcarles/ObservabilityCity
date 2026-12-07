@@ -6,7 +6,7 @@ import './executive.css'
 import { escapeHtml } from '../picker'
 import type { PillarWeekSnapshot, Snapshot } from '../types'
 import { problemsOf, toneOf, trendText, ATTENTION_BADGE, ATTENTION_NAME, EXECUTIVE_SUMMARY, type Attention, type Problem } from './problems'
-import { dayStepsOf, hoursText, typeOf, weekContext, weekFilters, weekView, type DayStep, type DayView, type Dot, type StretchRow, type WeekView } from './week'
+import { dayStepsOf, hoursText, problemCount, typeOf, weekContext, weekFilters, weekView, type DayStep, type DayView, type Dot, type StretchRow, type WeekView } from './week'
 
 export type Tab = 'now' | 'week' | 'hot'
 
@@ -268,7 +268,8 @@ export class ExecutiveSummary {
     // two lists that narrow each other, each with how many problems it has under the other's choice
     const stretches = days.flatMap((d) => d.rows.filter((r): r is StretchRow => r.type === 'stretch'))
     const f = weekFilters(stretches, w.systems, this.filter, this.typeFilter)
-    const shown = stretches.filter((r) => (!this.filter || r.nodeId === this.filter) && (!this.typeFilter || typeOf(r.kind) === this.typeFilter)).length
+    const shown = problemCount(stretches.filter((r) => (!this.filter || r.nodeId === this.filter) && (!this.typeFilter || typeOf(r.kind) === this.typeFilter)))
+    const total = problemCount(stretches)
     const filtered = this.filter !== null || this.typeFilter !== null
     const filters = w.systems.length > 1 || f.types.length > 1
       ? `<div class="es-filters"><label>System<select class="es-select" data-es-sys aria-label="Filter by system"><option value="">All systems (${f.systems.length})</option>` +
@@ -276,7 +277,7 @@ export class ExecutiveSummary {
         `<label>Type of problem<select class="es-select" data-es-type aria-label="Filter by type of problem"><option value="">All types of problem (${f.types.length})</option>` +
         `${f.types.map((x) => `<option value="${escapeHtml(x.type)}"${this.typeFilter === x.type ? ' selected' : ''}>${escapeHtml(x.type)} (${x.count})</option>`).join('')}</select></label>` +
         `${filtered ? '<button class="es-clear" type="button" data-es-clear>Clear filters</button>' : ''}` +
-        `<span class="es-fcount" role="status">${filtered ? `${shown} of ${stretches.length} problems shown` : `${stretches.length} problems this week`}</span></div>` : ''
+        `<span class="es-fcount" role="status">${filtered ? `${shown} of ${total} problems shown` : `${total} ${total === 1 ? 'problem' : 'problems'} this week`}</span></div>` : ''
     const rows = perDay.map(({ d, steps }) => {
       const [wd, ...rest] = d.label.split(' ')
       const cells = !d.hasData ? '<span class="es-nodata" title="No data yet"></span>'
