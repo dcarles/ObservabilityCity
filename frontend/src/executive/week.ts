@@ -269,6 +269,19 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const nowMs = now.getTime()
   const ready: Span[] = merge(week.runs.filter((r) => r.ready).map((r): Span => [Date.parse(r.from), Date.parse(r.to)]))
   const stretches = week.stretches.map((s) => ({ s, span: [Date.parse(s.from), Date.parse(s.to)] as Span }))
+  // a problem that goes on is one problem: a system's stretches of the same type that overlap or touch share one run, however many levels, kinds of reading or days they were stored in
+  const runOf = new Map<(typeof stretches)[number], string>()
+  const groups = new Map<string, typeof stretches>()
+  for (const x of stretches) groups.set(`${x.s.nodeId}|${typeOf(x.s.kind)}`, [...(groups.get(`${x.s.nodeId}|${typeOf(x.s.kind)}`) ?? []), x])
+  for (const [id, list] of groups) {
+    let end = -Infinity
+    let start = 0
+    for (const x of [...list].sort((p, q) => p.span[0] - q.span[0])) {
+      if (x.span[0] > end) start = x.span[0]
+      end = Math.max(end, x.span[1])
+      runOf.set(x, `${id}|${start}`)
+    }
+  }
 
   const days: DayView[] = []
   const nodeSpans = new Map<string, Span[]>()
@@ -296,7 +309,8 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const mine: { row: StretchRow; from: number }[] = []
     let dot: Dot = 'g'
     const daySpans: Span[] = []
-    for (const { s, span } of stretches) {
+    for (const entry of stretches) {
+      const { s, span } = entry
       const cut = clip(span, a, b)
       if (!cut) continue
       const d = dotOf(s.level)
@@ -327,7 +341,7 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
         when: cut[0] === a && cut[1] >= b ? 'all day' : `${hhmm(cut[0])} to ${cut[1] >= a + 86_400_000 - 60_000 ? '24:00' : hhmm(cut[1])}`,
         figure: rangeText(s), who: s.who ?? null,
         kind: s.kind, title: storyOf(s).title, meant: storyOf(s).meant, review: storyOf(s).review,
-        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, stretchId: `${s.nodeId}|${s.kind}|${s.level}|${span[0]}`, x0: frac(cut[0]), x1: frac(cut[1]),
+        key: `${s.nodeId}|${s.kind}|${s.level}|${cut[0]}`, stretchId: runOf.get(entry)!, x0: frac(cut[0]), x1: frac(cut[1]),
       }
       mine.push({ row, from: cut[0] })
     }
@@ -399,14 +413,17 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
     const worstLine = `${dayText(worstAt)} at ${hhmm(worstAt)}: ${WHAT[top.s.kind] ?? top.s.kind}${fig}${top.s.who ? `, mostly ${top.s.who}` : ''}`
     const work = nodeDayShown.get(id) ?? []
     const shownDays = work.filter(Boolean).length
+    const seen = stretches.filter((x) => x.s.nodeId === id && x.s.kind !== 'deadLetters')
+    const shownTimes = new Set(seen.map((x) => runOf.get(x))).size
+    const shownHours = total(merge(seen.map((x) => x.span))) / HOUR
     const strip = [6, 5, 4, 3, 2, 1, 0].map((i) => {
       const d = weekDays[i]
       const w = work[i]
       return { day: d.label.split(' ')[0], label: d.label, dot: !d.hasData ? 'n' as Dot : w ? w.dot : 'g' as Dot, hours: w ? total(merge(w.spans)) / HOUR : 0 }
     })
     const row: HotspotRow = {
-      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours, times: mine.length, days: shownDays,
-      tests: `Problems on ${plural(shownDays, 'day')} and ${plural(mine.length, 'separate time')}, and it matters: ${matters}.`,
+      nodeId: id, name: byNode.get(id)!.name, dot: dotOf(Math.min(...mine.map((x) => x.s.level))), hours: shownHours, times: shownTimes, days: shownDays,
+      tests: `Problems on ${plural(shownDays, 'day')} and ${plural(shownTimes, 'separate time')}, and it matters: ${matters}.`,
       kindList, urgent,
       rate: rate > 0 ? `~${formatCount(Math.round(rate))} ${unit === 'requests' ? 'req/s' : 'msg/s'}` : null,
       callers: callers > 0 ? `${plural(callers, 'system')} ${callers === 1 ? 'depends' : 'depend'} on it` : null,
