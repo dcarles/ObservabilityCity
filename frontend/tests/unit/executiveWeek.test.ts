@@ -119,6 +119,16 @@ describe('the week of a pillar', () => {
     expect(weekView({ ...week([mild(1), mild(2), mild(3), mild(4)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx()).hotspots).toEqual([])
   })
 
+  it('counts overlapping serious problems as one time towards the four separate times', () => {
+    const o = (h: number, h2: number, d: number, kind = 'throttled') => stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind, level: 1, from: at(d, h), to: at(d, h2) })
+    // two overlapping pieces count as one time: with only 3 separate runs on 2 days, no hotspot
+    const three = weekView({ ...week([o(1, 3, 1), o(2, 4, 1), o(8, 9, 1), o(2, 3, 2), o(2, 4, 2)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
+    expect(three.hotspots).toEqual([])
+    // four separate runs on 2 days: a hotspot
+    const four = weekView({ ...week([o(1, 3, 1), o(8, 9, 1), o(2, 3, 2), o(8, 9, 2)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
+    expect(four.hotspots.map((h) => h.name)).toEqual(['Ledger DB'])
+  })
+
   it('does not make a hotspot of one long stretch, a quiet system with no urgent problem, or dead letters', () => {
     const once = weekView(week([stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'throttled', level: 1, from: at(0, 1), to: at(0, 9) })]), NOW, ctx())
     expect(once.hotspots).toEqual([])
@@ -132,7 +142,7 @@ describe('the week of a pillar', () => {
 
   it('shows at most five hotspots, busiest and most often unhealthy first, and counts the rest', () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f']
-    const many = ids.flatMap((id, i) => [1, 3, 5, 7].map((h) => stretch({ nodeId: `aa.${id}`, name: `Sys ${id}`, kind: 'errors', level: 1, from: at(0, h), to: at(0, h + 1 + (i === 0 ? 1 : 0)) })))
+    const many = ids.flatMap((id, i) => [0, 3, 6, 9].map((h) => stretch({ nodeId: `aa.${id}`, name: `Sys ${id}`, kind: 'errors', level: 1, from: at(0, h), to: at(0, h + 1 + (i === 0 ? 1 : 0)) })))
     const v = weekView(week(many), NOW)
     expect(v.hotspots).toHaveLength(5)
     expect(v.hotspots[0].name).toBe('Sys a')

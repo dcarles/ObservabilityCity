@@ -392,7 +392,9 @@ export function weekView(week: PillarWeekSnapshot | null, now: Date = new Date()
   const qualifying = [...byNode.keys()].flatMap((id): { row: HotspotRow; score: number }[] => {
     const mine = stretches.filter((x) => x.s.nodeId === id && counts(x.s))
     const days = nodeDays.get(id)?.size ?? 0
-    if (mine.length === 0 || !(days >= 3 || mine.length >= 4)) return []
+    // separate times are runs: problems of one type that overlap or touch are one time, as on the card
+    const seriousTimes = new Set(mine.map((x) => runOf.get(x))).size
+    if (mine.length === 0 || !(days >= 3 || seriousTimes >= 4)) return []
     const urgent = mine.filter((x) => x.s.level === 1).length
     const traffic = ctx?.traffic.get(id)
     const rate = traffic ? Math.max(traffic.rps, traffic.mps) : 0
