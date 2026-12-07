@@ -95,6 +95,19 @@ describe('the week of a pillar', () => {
     expect(v.versus).toEqual({ before: 8 })
   })
 
+  it('counts overlapping or touching problems of one system and type as one, however they were stored', () => {
+    const w = (k: string, l: number, h1: number, h2: number, d = 1) => stretch({ nodeId: 'aa.w', name: 'Worker', kind: k, level: l, from: at(d, h1), to: at(d, h2) })
+    const v = weekView(week([
+      // one night: a wait problem and an oldest-message problem overlapping, then the level changing at the end
+      w('wait', 2, 0, 2), w('oldest', 3, 0, 3), w('wait', 3, 2, 3),
+      // the same type again the next night, and a gap later the same day
+      w('wait', 2, 0, 1, 2), w('wait', 2, 5, 6, 2),
+    ]), NOW)
+    const rows = v.days.flatMap((d) => d.rows).filter((r): r is Extract<typeof r, { type: 'stretch' }> => r.type === 'stretch')
+    expect(problemCount(rows)).toBe(3)
+    expect(weekFilters(rows, v.systems, null, null).systems.map((x) => x.count)).toEqual([3])
+  })
+
   it('shows every day with a problem on a hotspot card, though only the serious ones decide whether it is a hotspot', () => {
     const mild = (d: number) => stretch({ nodeId: 'aa.db', name: 'Ledger DB', kind: 'oldest', level: 3, from: at(d, 4), to: at(d, 5) })
     const v = weekView({ ...week([db(1, 1), db(1, 3), db(1, 5), mild(2), mild(4), mild(6)]), runs: [{ from: at(7, 0), to: at(0, 12), ready: true }] }, NOW, ctx())
