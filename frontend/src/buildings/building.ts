@@ -249,7 +249,7 @@ export class Building {
     this.scaffold.visible = this.construction > 0.02
     this.scaffold.scale.y = Math.max(0.001, this.construction)
     this.lit = lerp(this.lit, live ? this.litTarget(n) : 0, ease(1.5))
-    this.model.setActivity?.(n.cpu ?? clamp(n.load * 0.6, 0, 1))
+    this.model.setActivity?.(this.busy(n) ?? clamp(n.load * 0.6, 0, 1))
     this.updateGate(n, dt)
     this.stale = lerp(this.stale, isGrey(n) ? 1 : 0, ease(3))
     this.errorRate = lerp(this.errorRate, n.errorRate, ease(2))
@@ -317,9 +317,14 @@ export class Building {
     }
   }
 
-  /** How busy the building is, 0 to 1: CPU for apps, utilisation for data stores, load for the rest. Lights switch on floor by floor to match. */
+  /** The server's resource load (the higher of CPU and memory) for a service that has either; null for one with neither. */
+  private busy(n: NodeSnapshot): number | null {
+    return n.cpu != null || n.memory != null ? n.load : null
+  }
+
+  /** How busy the building is, 0 to 1: the higher of CPU and memory for apps, utilisation for data stores, load for the rest. Lights switch on floor by floor to match. */
   private litTarget(n: NodeSnapshot): number {
-    return clamp(n.cpu ?? n.utilisation ?? n.load * 0.6, 0.06, 1)
+    return clamp(this.busy(n) ?? n.utilisation ?? n.load * 0.6, 0.06, 1)
   }
 
   /** A barrier across a data store's drive that comes down while it is turning requests away. */

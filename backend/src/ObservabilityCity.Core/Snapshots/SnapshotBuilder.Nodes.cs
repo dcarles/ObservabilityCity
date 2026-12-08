@@ -85,7 +85,7 @@ public sealed partial class SnapshotBuilder
             : HealthState.Healthy;
 
         return new NodeSnapshot(n.Id, n.Name, n.Kind, n.Service, n.External, health, r.InstancesTotal, r.InstancesHealthy,
-            r.Load, r.Cpu, r.Memory, utilisation, throttled, r.QueueDepth, r.OldestMessageSeconds, r.DeadLetters, r.RequestsPerSecond, r.ErrorRate, r.LatencyMs, n.SlaLatencyMs, n.ErrorAmber, n.ErrorRed,
+            ResourceLoad(r), r.Cpu, r.Memory, utilisation, throttled, r.QueueDepth, r.OldestMessageSeconds, r.DeadLetters, r.RequestsPerSecond, r.ErrorRate, r.LatencyMs, n.SlaLatencyMs, n.ErrorAmber, n.ErrorRed,
             n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r.At, tenants, absent, quiet, ServiceCode: n.ShownServiceCode,
             Routes: RouteSummary.TopRoutes(r.Routes), Methods: RouteSummary.ByMethod(r.Routes), Limit: tenants is null ? r.Limit : null, Parts: parts)
         {
@@ -119,6 +119,9 @@ public sealed partial class SnapshotBuilder
         new(n.Id, n.Name, n.Kind, n.Service, n.External, HealthState.Stale, 0, 0, 0, null, null, null, null, null, null, null, 0, 0, 0,
             n.SlaLatencyMs, n.ErrorAmber, n.ErrorRed, n.ResourceAmber, n.ResourceRed, n.ThrottleAmber, n.ThrottleRed, n.BacklogAmber, n.BacklogRed, n.Calls, n.GatewayCalls, r?.At,
             n.TenantPattern is null ? null : StaleUnits(n, env), absent, ServiceCode: n.ShownServiceCode);
+
+    /// <summary>How busy a service is: the higher of its CPU and memory, as the building shows them. What the lights and chimney follow. With neither measured, the source's own load.</summary>
+    private static double ResourceLoad(NodeReading r) => r.Cpu is null && r.Memory is null ? r.Load : Math.Max(r.Cpu ?? 0, r.Memory ?? 0);
 
     private static string Label(RegistryEnvironment? env, string region) => env?.Scope.Regions.Label(region) ?? region;
 

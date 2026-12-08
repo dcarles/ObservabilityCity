@@ -35,7 +35,7 @@ Each signal has exactly one visual meaning, and it reads the same in every theme
 | Basic resources | Secrets stores, storage, config stores and other resources with no health of their own stand as simple buildings behind their service or in the island's back yard |
 | Instances | One floor for each instance, up to 20 floors (21 or more look the same as 20), with the count on the name board |
 | Instance health | Dark, cracked floors for the share of unhealthy instances, and "5/10 healthy" on the plaque. With instances counted and none healthy, the system is Down |
-| Load | Lit windows, floor by floor from the ground: CPU for apps and workers, capacity used for a database. Chimney smoke thickens with CPU |
+| Load | Lit windows, floor by floor from the ground: the higher of CPU and memory for apps and workers (the snapshot's `load`, set by the server), capacity used for a database. Chimney smoke thickens with the same number |
 | Errors | The rooftop beacon: green, amber or red against the system's own thresholds (red pulses). High CPU, memory or database utilisation, a failed or overdue scheduled job and dead letters in a queue it reads make it amber |
 | Throttling | A lowered barrier gate at a database. Throttling past the red threshold turns the beacon red |
 | Down | A blackout, a "Closed for repairs" sign and a steady red beacon |

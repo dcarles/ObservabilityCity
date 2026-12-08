@@ -140,10 +140,10 @@ How to read the town, as built so far:
 | You see | It means |
 | --- | --- |
 | Number of floors | One floor for each instance, up to 20 floors (21 or more instances look the same as 20) |
-| Lit windows | Lights switch on floor by floor from the ground up. Apps and workers: CPU. Databases: share of provisioned capacity used (capacity %, for example request units on Cosmos DB or consumed capacity on DynamoDB) |
+| Lit windows | Lights switch on floor by floor from the ground up. Apps and workers: the higher of CPU and memory. Databases: share of provisioned capacity used (capacity %, for example request units on Cosmos DB or consumed capacity on DynamoDB) |
 | Dark, cracked floors and an amber plaque | Unhealthy instances ("5/10 healthy") |
 | Rooftop beacon: green, amber, red (red pulses) | Errors, throttling or resource pressure against the system's own thresholds. Amber is a warning (including high CPU, memory or database utilisation), red means errors or throttled requests |
-| Factory (workers) and storage units (databases) | Workers are yellow-brick factories with a FACTORY sign and roof chimneys, databases are storage buildings with a STORAGE sign, both next to the API office. Chimney smoke thickens as CPU climbs. Storage doors light up with database utilisation |
+| Factory (workers) and storage units (databases) | Workers are yellow-brick factories with a FACTORY sign and roof chimneys, databases are storage buildings with a STORAGE sign, both next to the API office. Chimney smoke thickens as CPU or memory climbs. Storage doors light up with database utilisation |
 | Meter bars on the name board | Apps and workers show CPU and memory. Databases show capacity used (capacity %) and the share of throttled requests. An ERR bar shows the failure share (5xx, timeouts and unhandled exceptions; 4xx are not failures and 429 counts as throttling) and a line shows latency against the SLA. Workers also show queue depth and oldest message, and dead letters. Each bar turns amber then red against its thresholds |
 | Lowered barrier gate at a database | Requests are being throttled |
 | Cars on the streets | Requests, drawn as a sample, not a count (at 200 requests a second only a few cars are shown, so more cars means more requests, not an exact number). Blue sedans are internal calls, yellow taxis external ones, all the same size. Cars never touch: in a lane each brakes for the car ahead, and at crossings a car keeps out of any older car's path |

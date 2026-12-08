@@ -114,7 +114,7 @@ export function showTooltip(n: NodeSnapshot | null, x: number, y: number, view: 
     ${row('requests', `<div class="row"><span>requests</span><span>${formatRate(n.requestsPerSecond)}/s</span></div>`)}
     ${row('errors', n.quiet ? `<div class="row"><span>errors</span><span>${QUIET_TEXT}</span></div>` : `<div class="row"><span>errors</span><span class="${n.errorRate >= n.errorRed ? 'bad' : n.errorRate >= n.errorAmber ? 'warn' : ''}">${(n.errorRate * 100).toFixed(2)}%</span></div>`)}
     ${row('latency', n.quiet ? `<div class="row"><span>Latency / SLA</span><span>${QUIET_TEXT}</span></div>` : `<div class="row"><span>Latency / SLA</span><span class="${slow ? 'warn' : ''}">${formatMs(n.latencyMs)} / ${formatMs(n.slaLatencyMs)}</span></div>`)}
-    ${isAbsent(n, 'requests') || isAbsent(n, 'instances') ? '' : `<div class="row"><span>load</span><span>${Math.round(n.load * 100)}%</span></div>`}${tenantRows(n, view)}`
+    ${tenantRows(n, view)}`
   el.hidden = false
   const w = el.offsetWidth, h = el.offsetHeight
   el.style.left = `${Math.min(x + 16, window.innerWidth - w - 8)}px`

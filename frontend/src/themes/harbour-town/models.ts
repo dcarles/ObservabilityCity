@@ -140,7 +140,7 @@ function townhouse(accent: string): BuildingModel {
 // ── Worker: a brick factory with a loading bay, roof units and smoking chimneys ─────────────
 
 function factory(accent: string): BuildingModel {
-  const W = 5 * CELL, D = 4 * CELL, FH = 1.6
+  const W = 4 * CELL, D = 4 * CELL, FH = 1.6
   const brick = flat('#c99a54'), trim = flat('#f4ecd8'), band = flat('#f1ece0'), chim = flat('#a2503b')
   let activity = 0.4
   const smoke: THREE.Mesh[] = []
@@ -148,7 +148,7 @@ function factory(accent: string): BuildingModel {
     smoke.push(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#f4f4f4', transparent: true, opacity: 0.8, roughness: 1, flatShading: true })))
   }
   smoke.forEach(animated)
-  const CHIMNEYS = [{ x: 1.9, h: 3.4 }, { x: 1.0, h: 2.6 }]
+  const CHIMNEYS = [{ x: 1.6, h: 3.4 }, { x: 0.8, h: 2.6 }]
   const stack = (x: number, h: number) => group(
     cyl(0.34, 0.46, h, chim, { x, y: 0.14, z: -1.4 }, 10),
     cyl(0.4, 0.4, 0.14, trim, { x, y: 0.14 + h - 0.4, z: -1.4 }, 10),
@@ -166,7 +166,7 @@ function factory(accent: string): BuildingModel {
     box(W + 0.2, 1.7, D + 0.2, brick),
     box(W + 0.34, 0.14, D + 0.34, band, { y: 1.7 }),
     box(W + 0.22, 0.2, 0.02, new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.9 }), { y: 0.05, z: D / 2 + 0.11 }),
-    roller(-1.7), roller(-0.1),
+    roller(-1.5), roller(-0.1),
     doorway(0.8, 1.25, D / 2 + 0.1, '#2f3a46'),
     awning(1.1, 1.3, D / 2 + 0.55, accent),
     box(W + 1.6, 0.08, 1.8, flat('#cfc8b8'), { z: D / 2 + 1.0 }),
@@ -186,10 +186,10 @@ function factory(accent: string): BuildingModel {
   const roof = group(
     parapet(W, D),
     ...CHIMNEYS.map((c) => stack(c.x, c.h)),
-    unit(-0.4, -0.2), unit(-1.8, 0.7),
+    unit(-0.4, -0.2), unit(-1.6, 0.7),
     box(3.4, 1.2, 0.16, flat(accent), { x: -0.6, y: 0.14, z: D / 2 - 0.5 }),
     board,
-    at(mast(1.5), 2.2, 0.14, 1.3),
+    at(mast(1.5), 1.8, 0.14, 1.3),
     ...smoke,
   )
   return {
@@ -201,7 +201,7 @@ function factory(accent: string): BuildingModel {
       return { object: box(W, FH, D, material), uniforms }
     },
     roof,
-    beaconAt: v(2.2, 1.7, 1.3),
+    beaconAt: v(1.8, 1.7, 1.3),
     door: v(0, 0, D / 2 + 1.7),
     doorDir: v(0, 0, 1),
     plaque: { position: v(W / 2 - 0.7, 0.55, D / 2 + 0.25), width: 1.5 },

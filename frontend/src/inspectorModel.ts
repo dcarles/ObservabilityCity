@@ -146,7 +146,6 @@ function ownRows(n: NodeSnapshot, nameOf: (id: string) => string, cloud?: string
   if (split) rows.push({ label: 'Comes from', value: `${split}${n.inboundEstimated ? ' (estimated)' : ' (measured)'}`, tone: '' })
   if (!isAbsent(n, 'errors')) rows.push(n.quiet ? { label: 'Errors', value: QUIET_TEXT, tone: '' } : { label: 'Errors', value: pct(n.errorRate, 2), tone: n.errorRate >= n.errorRed ? 'bad' : n.errorRate >= n.errorAmber ? 'warn' : '' })
   if (!isAbsent(n, 'latency')) rows.push(n.quiet ? { label: 'Latency / SLA', value: QUIET_TEXT, tone: '' } : { label: 'Latency / SLA', value: `${formatMs(n.latencyMs)} / ${formatMs(n.slaLatencyMs)}`, tone: n.latencyMs > n.slaLatencyMs ? 'warn' : '' })
-  if (!isAbsent(n, 'requests') && !isAbsent(n, 'instances')) rows.push({ label: 'Load', value: pct(n.load), tone: '' })
   const hot = (v: number) => (v >= n.resourceRed ? 'bad' : v >= n.resourceAmber ? 'warn' : '') as Tone
   if (n.cpu != null && !isAbsent(n, 'cpu')) rows.push({ label: 'CPU', value: pct(n.cpu), tone: hot(n.cpu) })
   if (n.memory != null && !isAbsent(n, 'memory')) rows.push({ label: 'Memory', value: pct(n.memory), tone: hot(n.memory) })

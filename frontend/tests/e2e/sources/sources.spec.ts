@@ -51,7 +51,7 @@ test.describe('a live town with some signals configured', () => {
     await expect(rows).toContainText('Requests')
     await expect(rows).toContainText('Errors')
     await expect(rows).toContainText('Latency / SLA')
-    for (const label of ['Instances', 'CPU', 'Memory', 'Capacity used', 'Throttled', 'Waiting', 'Oldest message', 'Dead letters', 'Load'])
+    for (const label of ['Instances', 'CPU', 'Memory', 'Capacity used', 'Throttled', 'Waiting', 'Oldest message', 'Dead letters'])
       await expect(rows).not.toContainText(label)
     await page.evaluate(() => (window as any).city.step(1))
     const api = await page.evaluate(() => (window as any).city.inspect('aa.orders-api'))
