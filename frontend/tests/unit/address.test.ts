@@ -10,8 +10,8 @@ describe('the view in the address', () => {
   })
 
   it('writes islands sorted, and layers that differ from the usual', () => {
-    const layers = { ...DEFAULT_LAYERS, traffic: false, workers: false, dependencies: true }
-    expect(withView('?env=prod', { islands: ['pay', 'ldg'], layers })).toBe('?env=prod&islands=ldg,pay&hide=traffic,workers&show=dependencies')
+    const layers = { ...DEFAULT_LAYERS, traffic: false, messaging: false, dependencies: true }
+    expect(withView('?env=prod', { islands: ['pay', 'ldg'], layers })).toBe('?env=prod&islands=ldg,pay&hide=traffic,messaging&show=dependencies')
   })
 
   it('replaces an older choice and keeps everything else', () => {

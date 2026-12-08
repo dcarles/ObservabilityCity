@@ -1,9 +1,7 @@
-// The layer toggles in the top bar, as pure functions. A layer is a family of things the town draws; turning one off hides it and stops
-// its traffic, so a busy town can be read one family at a time. The state lives in the address (?hide=traffic,workers and ?show=dependencies).
+// The layer toggles in the top bar, as pure functions. A layer is a family of moving pictures the town draws (the cars, the boats, the dependency arcs); turning one off hides only that. Databases and workers
+// are essential systems and are always drawn. The state lives in the address (?hide=traffic,messaging and ?show=dependencies).
 
-import type { NodeKind } from './types'
-
-export type Layer = 'traffic' | 'messaging' | 'databases' | 'workers' | 'dependencies'
+export type Layer = 'traffic' | 'messaging' | 'dependencies'
 
 export interface LayerInfo {
   id: Layer
@@ -16,9 +14,7 @@ export interface LayerInfo {
 
 export const LAYERS: readonly LayerInfo[] = [
   { id: 'traffic', label: 'Traffic', hint: 'The cars: requests on the roads', on: true },
-  { id: 'messaging', label: 'Messaging', hint: 'Boats, crates, the dead-letter pen and the broker counts line', on: true },
-  { id: 'databases', label: 'Databases', hint: 'Data stores and caches, with their tenant yards', on: true },
-  { id: 'workers', label: 'Workers', hint: 'Workers and scheduled jobs', on: true },
+  { id: 'messaging', label: 'Messaging', hint: 'The boats: messages sailing between islands', on: true },
   { id: 'dependencies', label: 'Dependencies', hint: 'An arc between islands that call each other, thicker for more traffic', on: false },
 ]
 
@@ -49,26 +45,6 @@ export function layerParams(state: LayerState): { hide: string; show: string } {
 
 export function toggleLayer(state: LayerState, layer: Layer): LayerState {
   return { ...state, [layer]: !state[layer] }
-}
-
-/** The layer a kind of building belongs to, or null for the buildings no toggle hides (APIs, the gateway, the broker, egress). */
-export function layerOfKind(kind: NodeKind): 'databases' | 'workers' | null {
-  switch (kind) {
-    case 'Database':
-    case 'Cache':
-      return 'databases'
-    case 'Worker':
-    case 'Function':
-      return 'workers'
-    default:
-      return null
-  }
-}
-
-/** Whether a building of this kind is drawn. */
-export function buildingShown(kind: NodeKind, state: LayerState): boolean {
-  const layer = layerOfKind(kind)
-  return layer === null || state[layer]
 }
 
 /** The button's label: "Layers" when all is as usual, else how many are off. */

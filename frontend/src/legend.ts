@@ -213,7 +213,7 @@ export const LEGEND: readonly LegendSection[] = [
     title: 'The buttons',
     tab: 'controls',
     entries: [
-      { id: 'btn-layers', sees: 'Layers', means: 'Show or hide a family of things', more: 'Traffic, messaging, databases, workers, and the dependency arcs (off until you turn them on).', tone: 'neutral', icon: '🗂️' },
+      { id: 'btn-layers', sees: 'Layers', means: 'Show or hide a family of things', more: 'Traffic (the cars), messaging (the boats) and the dependency arcs (off until you turn them on).', tone: 'neutral', icon: '🗂️' },
       { id: 'btn-theme', sees: 'Theme picker', means: 'Harbour, works or space station', tone: 'neutral', icon: '🎨' },
       { id: 'btn-quality', sees: 'Quality', means: 'Less detail for a slower computer', tone: 'neutral', icon: '🎚️' },
       { id: 'btn-search', sees: 'Search ( / )', means: 'Find a system or island', tone: 'neutral', icon: '🔎' },

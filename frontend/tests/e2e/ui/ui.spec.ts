@@ -193,7 +193,7 @@ test.describe('the layers', () => {
     await expect(page.locator('#layers-button')).toContainText(/^Layers\s/)
     await expect(page.locator('#layers-button')).not.toContainText('off')
     await page.locator('#layers-button').click()
-    for (const l of ['traffic', 'messaging', 'databases', 'workers'])
+    for (const l of ['traffic', 'messaging'])
       await expect(page.locator(`#layer-${l} input`)).toBeChecked()
     await expect(page.locator('#layer-dependencies input')).not.toBeChecked()
   })
@@ -214,26 +214,17 @@ test.describe('the layers', () => {
     expect(page.url()).not.toContain('hide=')
   })
 
-  test('Databases off hides the stores, and they cannot be hovered or clicked', async ({ town, page }) => {
-    await town.open()
-    const before = await page.evaluate(() => (window as any).city.town.hitMeshes().length)
+  test('the menu offers no Databases or Workers layer, and an old address that hides them changes nothing', async ({ town, page }) => {
+    await town.open('&hide=databases,workers')
     await page.locator('#layers-button').click()
-    await page.locator('#layer-databases').click()
+    await expect(page.locator('#layer-traffic')).toBeVisible()
+    await expect(page.locator('#layer-databases')).toHaveCount(0)
+    await expect(page.locator('#layer-workers')).toHaveCount(0)
     const layers = await page.evaluate(() => (window as any).city.inspectLayers())
-    expect(layers.hiddenBuildings).toEqual(expect.arrayContaining(['aa.orders-db', 'bb.ledger-db', 'cc.notify-db', 'hub.customer-db']))
-    expect(layers.hiddenBuildings).not.toContain('aa.orders-api')
-    expect(await page.evaluate(() => (window as any).city.town.hitMeshes().length)).toBeLessThan(before)
+    expect(layers.layers).toEqual({ traffic: true, messaging: true, dependencies: false })
   })
 
-  test('Workers off hides the workers and nothing else', async ({ town, page }) => {
-    await town.open()
-    await page.locator('#layers-button').click()
-    await page.locator('#layer-workers').click()
-    const hidden = (await page.evaluate(() => (window as any).city.inspectLayers())).hiddenBuildings as string[]
-    expect(hidden.sort()).toEqual(['aa.orders-worker', 'bb.ledger-worker', 'cc.notify-worker'])
-  })
-
-  test('Messaging off hides the boats and the harbours', async ({ town, page }) => {
+  test('Messaging off hides only the boats, the harbours stay', async ({ town, page }) => {
     await town.open()
     await town.step(10)
     const on = await page.evaluate(() => (window as any).city.inspectLayers())
@@ -245,25 +236,26 @@ test.describe('the layers', () => {
     const off = await page.evaluate(() => (window as any).city.inspectLayers())
     expect(off.boatsDrawn).toBe(false)
     expect(off.boats).toBe(0)
-    expect(off.harbours.some((h: boolean) => h)).toBe(false)
+    expect(off.harbours.every((h: boolean) => h)).toBe(true)
   })
 
   test('the layers in the address are the layers on the page', async ({ town, page }) => {
-    await town.open('&hide=traffic,workers&show=dependencies')
+    await town.open('&hide=traffic,messaging&show=dependencies')
     const layers = (await page.evaluate(() => (window as any).city.inspectLayers())).layers
-    expect(layers).toEqual({ traffic: false, messaging: true, databases: true, workers: false, dependencies: true })
+    expect(layers).toEqual({ traffic: false, messaging: false, dependencies: true })
     await expect(page.locator('#layers-button')).toContainText('2 off')
     expect((await page.evaluate(() => (window as any).city.overlay())).visible).toBe(true)
   })
 
   test('layers keep working after the island filter changes the town', async ({ town, page }) => {
-    await town.open('&hide=databases')
+    await town.open('&hide=traffic')
     await page.locator('#islands-button').click()
     await page.locator('#islands-list [data-id="aa"]').click()
     await page.waitForFunction(() => (window as any).city.seen.last.view.islands.join() === 'aa')
     await town.step(1)
-    const hidden = (await page.evaluate(() => (window as any).city.inspectLayers())).hiddenBuildings as string[]
-    expect(hidden).toContain('aa.orders-db')
+    const layers = (await page.evaluate(() => (window as any).city.inspectLayers())) as { layers: { traffic: boolean }; cars: number }
+    expect(layers.layers.traffic).toBe(false)
+    expect(layers.cars).toBe(0)
   })
 })
 
