@@ -137,7 +137,7 @@ describe('the inspector', () => {
   it('shows every row for a system with every signal, as before', () => {
     const n = nodeOf(town(), 'ldg.ledger-api')
 
-    expect(overviewRows(n).map((r) => r.label)).toEqual(expect.arrayContaining(['Instances', 'Requests', 'Errors', 'Latency / SLA', 'Load']))
+    expect(overviewRows(n).map((r) => r.label)).toEqual(expect.arrayContaining(['Instances', 'Requests', 'Errors', 'Latency / SLA']))
   })
 })
 

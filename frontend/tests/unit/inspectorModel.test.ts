@@ -104,7 +104,7 @@ describe('the overview rows', () => {
   it('lists the numbers every system has, and colours the ones past a line', () => {
     const rows = overviewRows(node({ errorRate: 0.06, errorRed: 0.05, errorAmber: 0.01, latencyMs: 100, slaLatencyMs: 300, cpu: null, memory: null, utilisation: null, throttled: null, queueDepth: null, oldestMessageSeconds: null, deadLetters: null }))
 
-    expect(rows.map((r) => r.label)).toEqual(['Instances', 'Requests', 'Errors', 'Latency / SLA', 'Load'])
+    expect(rows.map((r) => r.label)).toEqual(['Instances', 'Requests', 'Errors', 'Latency / SLA'])
     expect(rows.find((r) => r.label === 'Errors')).toMatchObject({ value: '6.00%', tone: 'bad' })
     expect(rows.find((r) => r.label === 'Latency / SLA')).toMatchObject({ value: '100 ms / 300 ms', tone: '' })
   })

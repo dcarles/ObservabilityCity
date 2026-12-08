@@ -74,12 +74,12 @@ function officeBlock(accent: string): BuildingModel {
 }
 
 function productionHall(accent: string): BuildingModel {
-  const W = 5 * CELL, D = 4 * CELL, FH = 1.6
+  const W = 4 * CELL, D = 4 * CELL, FH = 1.6
   let activity = 0.4
   const smoke: THREE.Mesh[] = []
   for (let i = 0; i < 8; i++) smoke.push(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#e9e9e6', transparent: true, opacity: 0.8, roughness: 1, flatShading: true })))
   smoke.forEach(animated)
-  const STACKS = [{ x: 1.9, h: 3.8 }, { x: 1.0, h: 2.9 }]
+  const STACKS = [{ x: 1.6, h: 3.8 }, { x: 0.8, h: 2.9 }]
   const stack = (x: number, h: number) => group(
     cyl(0.34, 0.46, h, flat('#9a4a36'), { x, y: 0.14, z: -1.4 }, 10),
     cyl(0.42, 0.42, 0.14, flat('#e9e3d2'), { x, y: 0.14 + h - 0.4, z: -1.4 }, 10),
@@ -89,9 +89,9 @@ function productionHall(accent: string): BuildingModel {
     box(W + 0.2, 1.7, D + 0.2, flat('#b5573d')),
     box(W + 0.34, 0.14, D + 0.34, flat('#e8e2d0'), { y: 1.7 }),
     hazardStrip(W + 0.22, 0.05, D / 2 + 0.11),
-    rollerDoor(1.5, 1.4, -1.7, D / 2 + 0.1), rollerDoor(1.5, 1.4, -0.1, D / 2 + 0.1),
-    box(0.8, 1.25, 0.14, flat('#2f3a46', { roughness: 0.4 }), { x: 1.8, z: D / 2 + 0.1 }),
-    box(1.1, 0.1, 0.8, flat(accent), { x: 1.8, y: 1.3, z: D / 2 + 0.5 }),
+    rollerDoor(1.5, 1.4, -1.5, D / 2 + 0.1), rollerDoor(1.5, 1.4, -0.1, D / 2 + 0.1),
+    box(0.8, 1.25, 0.14, flat('#2f3a46', { roughness: 0.4 }), { x: 1.6, z: D / 2 + 0.1 }),
+    box(1.1, 0.1, 0.8, flat(accent), { x: 1.6, y: 1.3, z: D / 2 + 0.5 }),
     apron(W + 1.6, 1.8, D / 2 + 1.0),
   )
   // a sawtooth roof: a row of slanted skylights
@@ -101,7 +101,7 @@ function productionHall(accent: string): BuildingModel {
     saw(0.6), saw(-0.2),
     ...STACKS.map((c) => stack(c.x, c.h)),
     box(3.2, 1.1, 0.16, flat(accent), { x: -0.8, y: 0.14, z: D / 2 - 0.5 }),
-    at(mast(1.5), 2.2, 0.14, 1.3),
+    at(mast(1.5), 1.8, 0.14, 1.3),
     ...smoke,
   )
   return {
@@ -113,7 +113,7 @@ function productionHall(accent: string): BuildingModel {
       return { object: box(W, FH, D, material), uniforms }
     },
     roof,
-    beaconAt: v(2.2, 1.9, 1.3),
+    beaconAt: v(1.8, 1.9, 1.3),
     door: v(0, 0, D / 2 + 1.7),
     doorDir: v(0, 0, 1),
     plaque: { position: v(W / 2 - 0.7, 0.55, D / 2 + 0.25), width: 1.5 },

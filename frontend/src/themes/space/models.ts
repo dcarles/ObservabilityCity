@@ -72,14 +72,14 @@ function habitat(accent: string): BuildingModel {
 }
 
 function fabricator(accent: string): BuildingModel {
-  const W = 5 * CELL, D = 4 * CELL, FH = 1.6
+  const W = 4 * CELL, D = 4 * CELL, FH = 1.6
   let activity = 0.4
   const plasma: THREE.Mesh[] = []
   for (let i = 0; i < 8; i++) {
     plasma.push(new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: '#7be3ff', transparent: true, opacity: 0.7, toneMapped: false, depthWrite: false })))
   }
   plasma.forEach(animated)
-  const STACKS = [{ x: 1.9, h: 3.0 }, { x: 1.0, h: 2.3 }]
+  const STACKS = [{ x: 1.6, h: 3.0 }, { x: 0.8, h: 2.3 }]
   const stack = (x: number, h: number) => group(
     cyl(0.4, 0.5, h, flat('#4a5388', { metalness: 0.3 }), { x, y: 0.14, z: -1.4 }, 12),
     cyl(0.52, 0.52, 0.12, glow(CYAN), { x, y: 0.14 + h * 0.55, z: -1.4 }, 12),
@@ -93,7 +93,7 @@ function fabricator(accent: string): BuildingModel {
     pad(4.4),
     box(W + 0.2, 1.7, D + 0.2, flat('#4d5798', { metalness: 0.25 }), { y: 0.26 }),
     box(W + 0.34, 0.14, D + 0.34, flat(PLATE), { y: 1.96 }),
-    shutter(-1.7), shutter(-0.1),
+    shutter(-1.5), shutter(-0.1),
     airlock(0.8, 1.25, D / 2 + 0.12, '#ffb830'),
     box(W + 1.6, 0.06, 1.8, flat(PLATE), { y: 0.26, z: D / 2 + 1.0 }),
   )
@@ -102,7 +102,7 @@ function fabricator(accent: string): BuildingModel {
     ...STACKS.map((c) => stack(c.x, c.h)),
     box(3.4, 0.9, 0.16, flat(accent), { x: -0.6, y: 0.14, z: D / 2 - 0.5 }),
     cyl(0.5, 0.5, 0.5, flat(PLATE), { x: -1.2, y: 0.14, z: -0.2 }, 14),
-    at(mast(1.5), 2.2, 0.14, 1.3),
+    at(mast(1.5), 1.8, 0.14, 1.3),
     ...plasma,
   )
   return {
@@ -114,7 +114,7 @@ function fabricator(accent: string): BuildingModel {
       return { object: box(W, FH, D, material), uniforms }
     },
     roof,
-    beaconAt: v(2.2, 1.7, 1.3),
+    beaconAt: v(1.8, 1.7, 1.3),
     door: v(0, 0, D / 2 + 1.7),
     doorDir: v(0, 0, 1),
     plaque: { position: v(W / 2 - 0.7, 0.6, D / 2 + 0.25), width: 1.5 },
