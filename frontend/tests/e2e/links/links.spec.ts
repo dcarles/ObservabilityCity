@@ -81,7 +81,7 @@ test.describe('connectors follow real links', () => {
     expect(await town.mostBoats(120)).toBeGreaterThan(0)
   })
 
-  test('the broker has one billboard: its counts are the last line, and the Messaging layer hides them', async ({ town, page }) => {
+  test('the broker has one billboard: its counts are the last line, and the Messaging layer leaves them', async ({ town, page }) => {
     await town.open()
     await town.step(2)
     // the counts sit on the broker's own billboard (there is no separate board)
@@ -89,7 +89,8 @@ test.describe('connectors follow real links', () => {
     await page.locator('#layers-button').click()
     await page.locator('#layer-messaging').click()
     await town.step(1)
-    expect((await town.hub()).sign.counts).toBeNull()
+    // Messaging hides only the boats: the counts stay
+    expect((await town.hub()).sign.counts).toBe('3 topics · 3 subscriptions · 3 piers')
     await page.locator('#layer-messaging').click()
     await town.step(1)
     expect((await town.hub()).sign.counts).toBe('3 topics · 3 subscriptions · 3 piers')
