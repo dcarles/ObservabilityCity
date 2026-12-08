@@ -41,7 +41,7 @@ import { DependencyOverlay } from './overlay'
 import { ServiceSign, summariseService, type ServiceSummary } from './service'
 import { AssetBuilding, summariseAsset, type AssetSummary } from './assets'
 import type { TenantView } from '../tenants'
-import { DEFAULT_LAYERS, buildingShown, type LayerState } from '../layers'
+import { DEFAULT_LAYERS, type LayerState } from '../layers'
 import { edgeLinks, edgeMode, signLines, type EdgeMode } from '../edgeTraffic'
 import { Signpost } from './signpost'
 import { Gantry } from './gantry'
@@ -670,11 +670,11 @@ export class Town {
     return broker?.model.signText ?? portSignText(this.brokerName)
   }
 
-  /** The broker's counts, as the last line of its billboard: nothing when nothing is configured or the Messaging layer is off. */
+  /** The broker's counts, as the last line of its billboard: nothing when nothing is configured. */
   private applyPortLine(): void {
     // the counts are the town's, not one broker's (a topic does not say which broker holds it): they stand on the first broker, the hub's port, and with several brokers say they are the town's
     const broker = [...this.buildings.values()].find((b) => b.kind === 'Broker')
-    broker?.setExtra(this.layers.messaging ? portCountsLine(this.port, this.brokerCount > 1) : null)
+    broker?.setExtra(portCountsLine(this.port, this.brokerCount > 1))
   }
 
   /** Which region each service in several is shown as (see regions.ts); a service not listed shows its worst region. */
@@ -1629,21 +1629,13 @@ export class Town {
   }
 
   /**
-   * Shows or hides whole families of things. Traffic stops and its cars go; Messaging hides the boats, crates, pen and port board; Databases
-   * and Workers hide those buildings, and the cars that were headed to or from them.
+   * Shows or hides the moving pictures: Traffic stops and hides the cars, Messaging stops and hides the boats (the harbours, crates, pen and port
+   * board stay), Dependencies draws the arcs. No building is ever hidden.
    */
   setLayers(state: LayerState): void {
     this.layers = state
-    const hidden = new Set<Building>()
-    for (const b of this.buildings.values()) {
-      const shown = buildingShown(b.kind, state)
-      b.root.visible = shown
-      if (!shown) hidden.add(b)
-    }
     this.cars.setEnabled(state.traffic)
-    this.cars.setHidden(hidden)
     this.boats.setEnabled(state.messaging)
-    for (const isl of this.islands) if (isl.harbour) isl.harbour.group.visible = state.messaging
     this.applyPortLine()
     this.overlay.visible = state.dependencies
   }
@@ -1688,10 +1680,9 @@ export class Town {
   }
 
   /** What the layers show right now, as plain values. For tests. */
-  inspectLayers(): { layers: LayerState; hiddenBuildings: string[]; cars: number; boats: number; boatsDrawn: boolean; harbours: boolean[]; overlay: boolean } {
+  inspectLayers(): { layers: LayerState; cars: number; boats: number; boatsDrawn: boolean; harbours: boolean[]; overlay: boolean } {
     return {
       layers: this.layers,
-      hiddenBuildings: [...this.buildings].filter(([, b]) => !b.root.visible).map(([id]) => id),
       cars: this.cars.count, boats: this.boats.count, boatsDrawn: this.boats.object.visible,
       harbours: this.islands.filter((i) => i.harbour).map((i) => i.harbour!.group.visible),
       overlay: this.overlay.visible,
