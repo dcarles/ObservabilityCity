@@ -1,6 +1,17 @@
 import * as THREE from 'three'
 import { palette } from '../themes/active'
 
+/** The most windows on one wall that the shader ranks one by one; a wider wall falls back to the per-window dice. */
+export const MAX_RANKED_WINDOWS = 16
+
+/**
+ * How many of a wall's windows are lit for a lit share: the share times the windows, rounded up (45% of 8 is 4). Nothing lit at 0, all at 1.
+ * The shader works the same sum; which windows light is the seed's ranking, so only the count is the same for every building.
+ */
+export function litWindowCount(share: number, windows: number): number {
+  return Math.max(0, Math.min(windows, Math.ceil(share * windows - 1e-3)))
+}
+
 /** Per-floor knobs the shader reads. Tweened by the building each frame. */
 export interface WindowUniforms {
   uLit: { value: number }
@@ -57,7 +68,12 @@ export function makeWindowMaterial(spec: WindowSpec): { material: THREE.MeshStan
   const cell = spec.cell ?? 1.2
   const win = spec.win ?? [0.62, 0.78]
   const odd = (n: number | undefined) => (n === undefined ? 0 : Math.round(n / cell) % 2 === 1 ? 0.5 : 0)
-  const key = `win|${cell}|${win}|${spec.floorHeight}|${odd(spec.width)}|${odd(spec.depth)}|${spec.radial ?? 0}|${spec.brick ? 1 : 0}`
+  // windows on each wall (0 = not known, or too many to rank: the wall lights by the old per-window dice)
+  const cols = (size: number | undefined) => {
+    const n = spec.radial ?? (size === undefined ? 0 : Math.round(size / cell))
+    return n >= 1 && n <= MAX_RANKED_WINDOWS ? n : 0
+  }
+  const key = `win|${cell}|${win}|${spec.floorHeight}|${odd(spec.width)}|${odd(spec.depth)}|${spec.radial ?? 0}|${spec.brick ? 1 : 0}|${cols(spec.width)}|${cols(spec.depth)}`
 
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, {
@@ -67,6 +83,8 @@ export function makeWindowMaterial(spec: WindowSpec): { material: THREE.MeshStan
       uOffX: { value: odd(spec.width) },
       uOffZ: { value: odd(spec.depth) },
       uRadial: { value: spec.radial ?? 0 },
+      uColsX: { value: cols(spec.width) },
+      uColsZ: { value: cols(spec.depth) },
       uBrick: { value: spec.brick ? 1 : 0 },
       uLodNear: { value: 0.07 },
       uLodFar: { value: 0.3 },
@@ -86,7 +104,7 @@ varying vec3 vObjNormal;
 varying vec3 vLocal;
 varying vec2 vWinUv;
 uniform float uGlow;
-uniform float uLit, uDark, uStale, uSeed, uOffX, uOffZ, uRadial, uBrick, uLodNear, uLodFar;
+uniform float uLit, uDark, uStale, uSeed, uOffX, uOffZ, uRadial, uBrick, uLodNear, uLodFar, uColsX, uColsZ;
 uniform vec2 uCell, uWin;
 uniform vec3 uGlass, uLitColor, uDeadColor, uTrim;
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -121,8 +139,27 @@ float crack = 0.0;`,
     wall *= 0.92 + 0.08 * (course * 0.5 + joint * 0.5);
   }
   wall = mix(wall, uTrim, clamp(band, 0.0, 1.0) * 0.85);
-  float h = hash21(cellId + uSeed);
-  winLit = inGlass * step(h, uLit) * (1.0 - uDark) * (1.0 - uStale);
+  // How many windows of this wall's floor are lit: the share times the windows, rounded up. Which ones: the seed ranks the wall's windows and the first ones light.
+  // A wall whose window count is not known (or is over 16) lights by a roll for each window instead.
+  float cols = uRadial > 0.5 ? uRadial : (alongX ? uColsX : uColsZ);
+  float lit;
+  if (cols > 0.5) {
+    float col = uRadial > 0.5 ? mod(cellId.x, cols) : cellId.x + floor(cols * 0.5);
+    float faceKey = (alongX ? 0.0 : 37.0) + (vObjNormal.x + vObjNormal.z > 0.0 ? 0.0 : 71.0);
+    float mine = hash21(vec2(col + faceKey, 5.0) + uSeed);
+    float rank = 0.0;
+    for (int j = 0; j < 16; j++) {
+      float other = float(j);
+      if (other < cols && other != col) {
+        float theirs = hash21(vec2(other + faceKey, 5.0) + uSeed);
+        rank += (theirs < mine || (theirs == mine && other < col)) ? 1.0 : 0.0;
+      }
+    }
+    lit = step(rank + 0.5, ceil(uLit * cols - 0.001));
+  } else {
+    lit = step(hash21(cellId + uSeed), uLit);
+  }
+  winLit = inGlass * lit * (1.0 - uDark) * (1.0 - uStale);
   vec3 deadWall = mix(wall, uDeadColor * 1.4, 0.75);
   wall = mix(wall, deadWall, uDark);
   float gray = dot(wall, vec3(0.299, 0.587, 0.114));
