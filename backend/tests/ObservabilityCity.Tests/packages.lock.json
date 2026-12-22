@@ -568,7 +568,7 @@
         "type": "Project",
         "dependencies": {
           "ObservabilityCity.Core": "[1.0.0, )",
-          "YamlDotNet": "[18.1.1, )"
+          "YamlDotNet": "[18.1.2, )"
         }
       },
       "observabilitycity.contracts": {
@@ -579,7 +579,7 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting.Abstractions": "[10.0.16, )",
           "ObservabilityCity.Contracts": "[1.0.0, )",
-          "YamlDotNet": "[18.1.1, )"
+          "YamlDotNet": "[18.1.2, )"
         }
       },
       "observabilitycity.host": {
@@ -596,7 +596,7 @@
           "Azure.Identity": "[1.21.0, )",
           "ObservabilityCity.Adapters.Fake": "[1.0.0, )",
           "ObservabilityCity.Core": "[1.0.0, )",
-          "YamlDotNet": "[18.1.1, )"
+          "YamlDotNet": "[18.1.2, )"
         }
       },
       "template.adapters": {
@@ -638,9 +638,9 @@
       },
       "YamlDotNet": {
         "type": "CentralTransitive",
-        "requested": "[18.1.1, )",
-        "resolved": "18.1.1",
-        "contentHash": "K/mJp2XLo+4WXQqCIQmY1wBg5rUOq/sNcVUqF5jukMswYKVVzOPMVMDTBfTCOvyLIk9CXSVemJBaIMu2aDHQIg=="
+        "requested": "[18.1.2, )",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       }
     }
   }
